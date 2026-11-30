@@ -1,0 +1,52 @@
+[nanoui-controls](../README.md) › [Docs](README.md)
+
+# Choices
+
+One choice out of a few or several: `segmented` and `tabStrip` among labels, `cardChoice` among what the app draws.
+
+## segmented
+
+One choice out of a few, as one bordered group, the chosen option filled with the accent: nanoui's `ui.segmented` with the keyboard, counts and icons. Each option is a `Choice`, which `tabStrip` takes too: a `label`, an `icon`, a `count` in a badge (or a spinner while it is `loading`, and in the danger color with `alert`), `disabled`, and a `tooltip`.
+
+```zig
+const ranges = [_]controls.Choice{ .{ .label = "Today" }, .{ .label = "Week", .count = 12 } };
+if (controls.segmented(c, &ranges, &range, .{ .label = "Range" })) refilter();
+```
+
+- It returns true when a click or a key changed the choice, which shows in the frame it is made in.
+- It is one stop for Tab. The arrows, Home and End choose, passing disabled options; the keys it moves by are used up even at an end, and are its own when nanoui offers them first as shortcuts. Enter is the app's. A click chooses and gives it the keyboard; its ring shows as `setFocusRingShows` says.
+- A screen reader hears each option as a radio button, with its count or `loading_text` as its value and the group's `label` after it.
+- `segmentedOf` keeps the choice as a value of an enum, an option for each of its values in their order.
+- It is one row as wide as its options, for a few short ones: it doesn't shrink or wrap, and in a narrower parent it runs past its edge. For more options, or long ones, a `tabStrip` scrolls.
+- `size` or `text_size`, `background` and `border`, `px` and `py`, `max_count` (past it, "999+"), `disabled` and `scale`. Its corners follow the kit's radius and the app's shape.
+
+## cardChoice
+
+One choice out of several, as cards of one width that run on to new rows where the width ends, each card's content the app's: a theme's preview, a picture, lines of its own. `segmented` and `tabStrip` choose among labels; this among what the app draws.
+
+```zig
+var cc = controls.cardChoice(c, &names, &theme, .{ .cell_width = 132, .label = "Theme" });
+while (cc.next()) |i| {
+    preview(c, themes[i]);
+    ui.text(c, names[i], .{ .size = 12, .weight = .semibold });
+}
+if (cc.end()) save();
+```
+
+- `index` is a `*usize`, or a `*?usize` for a choice that may be none. `next` opens each card, a column for its content, and returns its index; `end` returns true when a click or a key changed the choice. `isChosen(i)` says whether card `i` is the one.
+- It is one stop for Tab, heard as radio buttons named by `labels`, with the group's `label` after each; the content isn't heard on its own. Left and Right choose the card before and after, Up and Down the one a row up or down, Home and End the first and the last, passing cards in `disabled_cards`; a click chooses a card and gives it the keyboard. The chosen card is tinted in the accent and outlined in it.
+- `cell_width` (160), `fill` to share each row's width, `gap` and `row_gap` (8), `card`, a `Surface` over its own look (the theme's surface and border, 8 points of padding, 6 between), `disabled` and `scale`.
+
+## tabStrip
+
+Tabs on a rule, each a name with a count in a badge, the chosen one in full text with an accent bar under it: the kit's `tabs` with the keyboard and counts. It takes `Choice`s, as `segmented` does, and its keys and clicks are the same.
+
+```zig
+const tabs = [_]controls.Choice{ .{ .label = "Reviews", .count = 3 }, .{ .label = "Failed", .count = 1, .alert = true }, .{ .label = "Work", .loading = true } };
+if (controls.tabStrip(c, &tabs, &tab, .{})) scrollToTop();
+```
+
+- A screen reader hears the tabs as a list, named by `label` ("Views"), and each as a tab in it, with its count or `loading_text` as its value.
+- `tabStripOf` keeps the tab as an enum's value. `tabStripOpen` leaves the tabs' line open for a button at its end; its `end()` draws the rule and says whether the tab changed.
+- Tabs too many for the strip scroll sideways, by the wheel (either way) and the trackpad, between chevrons at its ends that page through them; the chosen tab, by a click, the keys or the caller, is scrolled into view. Tabs that fit have no chevrons.
+- `size` or `text_size`, `max_count`, `disabled` and `scale`.

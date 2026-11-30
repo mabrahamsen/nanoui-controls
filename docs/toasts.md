@@ -1,0 +1,18 @@
+[nanoui-controls](../README.md) › [Docs](README.md)
+
+# toasts
+
+Short messages that come and go in a corner of the window, over everything else. The app keeps them (`Toasts`, in fixed buffers: showing one never allocates) and draws them once a frame, last.
+
+```zig
+_ = s.toasts.show("Moved to the Trash.", .{ .action = "Undo", .tag = undo, .payload = file_id });
+// ...
+if (controls.toasts(c, &s.toasts, .{})) |hit| if (hit.tag == undo) restore(hit.payload);
+```
+
+- `show(message, ToastShow)` adds one and returns its id: `status` (an icon and an edge in its color), `title`, `action` (a button's words), `seconds` (4; 0 stays until closed), and the caller's `tag` and `payload`. The same toast shown again starts its time again instead of showing twice. At most 6 are kept, a seventh pushing out the oldest; their texts are copied in and cut short past fixed lengths.
+- `close(id)` slides one out, `dismiss(id)` removes it at once, and `items()` lists them.
+- `toasts(c, &list, opts)` returns the toast whose action was clicked (`id`, `tag`, `payload`), which then closes. Clicks, the wheel and scrollbars over a toast stop at it, never reaching what is beneath. A toast's time doesn't run while the pointer rests on it; they slide in and out, at once with reduced motion.
+- The stack keeps within the window's height: the oldest show first, and one that doesn't fit after them waits until they go, its time not running and not yet said.
+- A screen reader hears each toast once as it comes ("title. text"). Tab reaches its action and its close button (`close_text`), and a click on either leaves the keyboard where it was, as the toast goes.
+- `corner` (top or bottom, left, center or right), `width` (narrowed to fit the window), `margin`, `size` or `text_size`, `layer` (over popovers, under tooltips) and `scale`.

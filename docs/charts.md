@@ -1,0 +1,173 @@
+[nanoui-controls](../README.md) › [Docs](README.md)
+
+# Charts
+
+The charts draw what the caller keeps, a history or a few figures. What they share:
+
+- **Sizes:** `width` and `height` are a `ui.Length`, as `kit.progress`'s width is. `.fill`, the default width, takes the parent's width, or in a row the room the rest leaves, so a chart sits beside a label as is. A bar across (`breakdown`, `meter`, a bar list's bars) takes its `height` as a `ui.Length` too, in points before `scale` for most. Round charts (`donut`, `gauge`) take a `diameter`, as `size` is a `kit.Size` wherever a chart has one.
+- **Colors** come from the theme: bars and lines in its accent, tracks as the kit's progress bar's, legend labels muted. A `ramp` is a list of colors from the bottom to the top (or the first segment to the last), blended between, such as cool to hot; `rampColor` gives the color at a place on one, for a legend or a label in the same color.
+- **Histories** (`trend`, `line`, `stat`) are oldest first. One kept in a ring, where a new reading takes the oldest's place, is read from its oldest reading with `head`, without copying it. With fewer readings than slots, they sit on the right.
+- **Scale:** every chart with a scale (`trend`, `line`, `bars` with `units`, `barList`) takes it the same way. `min` is the value at the bottom and `max` at the top, unless the data goes higher: then the top rises to it, so a quiet history doesn't fill the chart and a loud one isn't cut off. `fixed_max` keeps the top at `max`, and a null `max` takes the data's largest. `meter` and `gauge` take a `min` and `max` too, for a value in its own units.
+- **Lines at values:** `value_lines` (`ValueLine`) draws lines across at values, such as half or a limit, with a label each, behind the bars or lines.
+- **Inspecting:** an `interactive` chart (`bars`, `line`) follows the pointer, and takes the keyboard on a click or Tab: Left, Right, Home and End move on from the slot pointed at, until the pointer moves again; they are its own, used up even at an end. With nothing to point at, Tab passes it by. `current` is the slot it points at; call `tooltip` with what it shows, and the chart says it in a tooltip there and to a screen reader. It is adjustable to a screen reader: swiping up and down steps through its slots, saying each.
+- **Screen readers:** with a `label` ("CPU history"), a chart is one image, and its `value_text` ("62 °C, peak 81 °C") is what it shows; a meter and a gauge say their value as a percentage unless given one. Without a label, a chart is a decoration and is left out, unless it is interactive: then it is called its `chart_text` ("Chart"), so give it a label.
+- **Motion:** `breakdown`, `donut`, `gauge` and `meter` ease to new values, as the kit's progress bar does, unless the system asks for reduced motion.
+- **Bad figures:** a part that is negative (where there is no room below zero) or not a number counts as nothing, a reading that is not a number or is infinite leaves its slot empty or breaks its line, and parts that add up to more than their bar are squeezed to fit. `gap = 0` means no gap and no seams on every chart that has one.
+- **`scale`** multiplies a chart's lengths for apps that zoom their layout with `c.setZoom`, as the grid's does: the kit has no sizes for charts. Charts with text (`legend`, `barList`, `stat`) take the kit's `size` for it.
+
+## trend
+
+A history drawn as bars, right-aligned in `capacity` slots, scaled to its peak, the older bars fainter. A compact chart for a row or a tile; for one to point at, use `line` or `bars`.
+
+```zig
+controls.trend(c, temps, .{ .capacity = 60, .min = 20, .max = 110, .label = "Temperature", .value_text = "62 °C" });
+```
+
+- `color` colors every bar, or `ramp` each by its height.
+- `baseline` keeps a reading at `min` showing as a line, and `fade` is the oldest bar's opacity, rising to 1 at the newest (null for none).
+- With more readings than slots, it shows the newest, scaled to them.
+- It is drawn with `bars`, so it takes their `axis`, `start_text` and `end_text`, and `interactive` with `tips`, one a reading shown, oldest first, said in a tooltip and to a screen reader.
+
+## line
+
+One or more histories (`LineSeries`) drawn as lines across `capacity` places, each filled under as an area with `area`, its opacity. A reading that is not a number breaks its line. It is drawn with `ui.canvas`, and ends with `end`, after a tooltip if one is wanted.
+
+```zig
+var l = controls.line(c, &.{
+    .{ .values = read, .head = read_head, .area = 0.15 },
+    .{ .values = write, .head = write_head, .color = t.success },
+}, .{ .capacity = 60, .max = 40, .interactive = true, .label = "Network traffic" });
+if (l.current) |i| if (l.reading(0, i)) |r| l.tooltip(c.print("read {d:.1} MB/s", .{r}));
+l.end();
+```
+
+- With `interactive`, the current reading is marked by a line down through it and a dot on each series; with a history shorter than the chart, only slots with a reading are stopped on. `l.reading(series, slot)` is a series' reading in a slot, ring or not.
+- `line_width` is the lines' width.
+- `axis`, `start_text` and `end_text`, as `bars` takes them: the value lines' labels beside the chart, and times under it.
+
+## bars
+
+A row of `count` slots, built with `next` and `end` as the grid's rows are. `slot.bar` draws a bar of parts (`BarPart`, a `value` and a `color`) in a slot, each `value` of the slot's height; a slot can be left empty, and its `box` styled.
+
+```zig
+var b = controls.bars(c, .{ .count = 60, .height = .{ .px = 64 }, .interactive = true, .label = "Disk" });
+while (b.next()) |slot| slot.bar(&.{
+    .{ .value = read[slot.index], .color = t.primary },
+    .{ .value = write[slot.index], .color = t.success },
+});
+if (b.current) |i| b.tooltip(c.print("{d:.1} MB/s", .{read[i] + write[i]}));
+b.end();
+```
+
+- Parts stack up from zero, the first nearest it. With room `below` zero (a share of the height), negative parts go down from it: a loss, a change down.
+- **Units:** with `units`, parts are values on a scale from `min` to `max` (a bar of 40 on a scale of 0 to 100 is 40% of the height), and value lines are placed on it. Unless `fixed_max`, the top rises to the tallest bar, so none is cut off, and a null `max` takes it. A `min` below zero leaves room for negative parts at the same scale; one above zero starts the bars there, as a temperature from 20 does.
+- **A short history:** with `readings`, fewer readings than slots sit at the right, the newest last. `next` gives only their slots, `slot.reading` is the reading in each, and with `interactive`, only they can be pointed at or stepped through, `current` being a reading.
+- **An axis:** `axis = .start` or `.end` puts the value lines' labels in a gutter beside the chart, level with their lines, leaving out one that would overlap the one above it; `start_text` and `end_text` go under the chart at its ends ("−60 s", "now").
+- `gap` is the room between slots, a hairline of one point by default.
+- `baseline` is the shortest bar, as a share of the height: a bar shorter than it is drawn that tall, so a reading of zero still shows as a line in its first part's color. `fade` is the leftmost slot's opacity, rising to 1 at the rightmost, for a history whose older bars are fainter.
+- What is drawn before the first `next` (absolute) sits behind the bars.
+
+## breakdown
+
+A bar across, broken down into parts from the left.
+
+```zig
+controls.breakdown(c, &.{
+    .{ .value = app / total, .color = t.primary },
+    .{ .value = wired / total, .color = t.warning },
+}, .{ .label = "Memory", .value_text = "15 of 24 GB" });
+```
+
+- By default each part is `value` of the bar (0 to 1), and what they leave shows the track.
+- With `whole`, the parts are the whole bar, each its share of their sum: traffic by source, say.
+- One part with a `part_radius` and a `glow` is a level against a maximum, such as a fan's speed.
+- `height` (a `ui.Length`), `radius` (null rounds the ends), `gap` (a hairline by default; 0 for none) and `track`. The gaps are only between parts: short of full, the parts end at their values, the rest of the track after them.
+
+## donut
+
+A ring of parts, clockwise from the top, with a figure (`text`) and a word under it (`caption`) in its middle. Its parts take a share of the ring as a breakdown's do, `whole` included. It is drawn with `ui.canvas`.
+
+```zig
+controls.donut(c, &parts, .{ .diameter = 104, .text = "56%", .caption = "used", .label = "Memory", .value_text = "56% used" });
+```
+
+- `diameter` is its width across, `thickness` the ring's, and `gap` the room between parts.
+
+## barList
+
+Rows (`BarListItem`) of a label, a bar across and a figure (`value_text`), the bars scaled to the largest value or to `max`. With `clickable`, rows light up under the pointer and take the keyboard as buttons do (Tab, then Enter), and it returns the row clicked.
+
+```zig
+if (controls.barList(c, &folders, .{ .clickable = true })) |i| open(folders[i]);
+```
+
+- `label_width` and `value_width` are the columns either side of the bars, and `bar_height` the bars' height; labels too long are cut short. The bars scale to `max`, rising to the largest item unless `fixed_max`; a null `max` takes the largest.
+- An item's `key` keeps its row's keyboard focus and easing on it as the list re-sorts. A clickable row takes Enter or Space.
+- **Richer rows:** an item can lead with an `icon`, in a slot of its own so labels line up, in its `icon_color`, or a `badge` ("P", "GPU"), a boxed `pill` in `badge_color` or the row's color; end with a muted `detail` after its figure ("max 94"), in a `detail_width` column; and color and weigh its figure (`value_color`, `value_weight`). A screen reader hears the figure and the detail.
+- **Levels:** `min` starts the scale above zero (a temperature from 20); `ramp` colors each bar by its level, `track`, `glow` and `bar_radius` (null rounds the ends of the bar and its level) style them, and `style = .meter` draws each row's bar as a meter of `segments`, lit to its level.
+- **Plain rows,** as a monitor draws its levels: `padded = false` takes the rows' content out to the list's edges, `text_size` sets the labels' size in points (the figures, details, badges and icons follow it), `show_labels = false` shows only the badges in the label column (the label still names its row to a screen reader), and `label_width = 0` leaves the column out.
+
+## meter
+
+A row of `segments`, like LEDs, lit up to a value from 0 to 1: segment `i` of `n` lights when its middle, `(i + 0.5) / n`, is at most the value.
+
+```zig
+controls.meter(c, load, .{ .ramp = &heat, .glow = 0.6, .label = "CPU load" });
+controls.meter(c, 1, .{ .ramp = &hues, .gap = 0, .radius = 0, .segments = 48 }); // a strip of the hues
+```
+
+- Lit segments take `color`, or `ramp` by their place, and `glow` in it; unlit ones are the `track`.
+- With a `gap` of 0, lit all the way, it is a strip of colors in steps, for the gradients nanoui can't fill, such as under a slider. Its segments overlap by a point, so no seams show, and a `radius` rounds only the strip's ends.
+- `zones` labels equal runs of the segments, one a run ("<20", "<40", "80+"), with a wider `zone_gap` between runs: a scale in bands.
+- `min` and `max` take a value in its own units (a temperature from 20 to 110). `height` is a `ui.Length`, and a null `radius` rounds the segments' ends.
+- A value that isn't a number (NaN) is a reading not known: no segment is lit, at once, as a gauge shows none, and a screen reader hears nothing for it.
+
+## gauge
+
+A ring of ticks from the bottom left round to the bottom right, lit up to a value from 0 to 1, with a figure (`text`) and a word under it (`caption`) in its middle, as the donut has. It is drawn with `ui.canvas`.
+
+```zig
+controls.gauge(c, score, .{ .ramp = &strength, .text = "B", .caption = "62 bits", .label = "Strength" });
+```
+
+- Lit ticks take `color`, or `ramp` by their place, with a `glow` behind them (null is 0.16 in the app's shape, 0 none); unlit ones are the `track`. The figure is in the value's color, in a shade that reads as text.
+- `diameter` is its width across and `ticks` how many; their length, width and glow keep in proportion to the diameter, within its box. `min` and `max` take a value in its own units. `inner_line` draws a thin circle inside them.
+- A screen reader hears its value as a percentage, unless given a `value_text`.
+
+## stat
+
+A figure to read at a glance, in a tile: its label, the figure large, how it changed in a kit tag colored by its `status`, and a trend of its `history` under it.
+
+```zig
+controls.stat(c, "Requests", "12,480", .{ .change = "+8%", .status = .success, .history = per_minute });
+```
+
+- `size` (`.md` by default) sizes the figure at twice the kit's text at that size. `card` is the tile's `Surface` (the theme's surface, border and radius by default), and `null` leaves it out.
+- At `.xs` without a tile, it is a compact reading: the label a caption, and the figure a point over the kit's text, for readings packed in rows with `flow`'s `stat`. `mono` writes the figure in the monospaced font.
+- `value_status` colors the figure in a status's shade that reads as text, for one that says how something stands: without a tile, a reading such as "Thermal: Degraded" in the warning color. `value_color` goes over it, used as given. `text_size` sets the figure's size in points, over `size`'s.
+- A label or detail too long for the stat's width is cut short and shows whole in a tooltip; with `wrap`, they wrap instead.
+- A row of stats shares it, each `.fill` wide; with the row's `itemsStretch`, the tiles are one height.
+- `unit` follows the figure, smaller and muted ("87" then "%"); `detail` is a muted line under it ("over the last hour"), which a screen reader hears after the figure; and `loading` shows a spinner in place of a figure not yet known, so it never reads as 0 (a screen reader hears `loading_text`).
+- `key` puts a dot before the label in the color of the series the stat reads in a chart beside it.
+- `scale` multiplies its lengths, as the charts'. Its history takes a scale as a trend does (`history_min`, `history_max`, `history_fixed_max`) and `history_ramp`.
+- `statButton` draws a stat that can be clicked, to lead to more: it lightens under the pointer, takes the keyboard as a button does (Tab, then Enter or Space), is a button to a screen reader, and returns its `ui.Interaction`.
+
+## legend
+
+What a chart's colors stand for: a swatch and a label each, side by side, running on to a new line where the legend's width ends, as text wraps.
+
+```zig
+var l = controls.legend(c, .{});
+l.item(t.primary, "App 9.6 GB");
+l.itemDetail(t.warning, "Wired 2.7 GB", "▲4.2");
+l.trailing("Free 10.5 GB");
+l.end();
+```
+
+- `itemDetail` adds a smaller, fainter detail after the label, such as a peak.
+- An item wider than the legend has a line to itself, its label cut short with "…" to fit and its detail kept; it shows whole in a tooltip, and a screen reader hears it whole.
+- `trailing` puts text at the end of the last line, such as what the items leave.
+- `size` (`.xs` by default) sizes the labels and swatches, or `text_size` in points over it, `mono` lines up figures, and `color` is the labels' color. `gap` is the room between items, `row_gap` between lines.
+- `shape` draws its items' swatches as squares, dots or lines, for a line chart's series.
+- `width = .fit` makes it only as wide as its items, for a legend beside a chart's title; they still run on where the parent's width ends.
+- `controls.legendSwatch(c, color, .{ .shape = .square | .dot | .line })` draws a legend's swatch on its own, sized by `size` or `text_size` as the legend's, in a chart's title, a table's cell or a tooltip.

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-nanoui-controls is a Zig library of controls for [nanoui](https://github.com/justrach/nanoui) apps that `nanoui.kit` doesn't have. [README.md](README.md) says what it offers and how apps use it; [CONTRIBUTING.md](CONTRIBUTING.md) has the workflow and the conventions for writing a control.
+nanoui-controls is a Zig library of controls for [nanoui](https://github.com/justrach/nanoui) apps that `nanoui.kit` doesn't have. [README.md](README.md) says what it offers and how apps use it, and [docs/](docs/README.md) has a page for each control; [CONTRIBUTING.md](CONTRIBUTING.md) has the workflow and the conventions for writing a control.
 
 ## Commands
 
@@ -11,7 +11,7 @@ zig fmt build.zig build.zig.zon src examples tests   # format
 zig build test                                       # run the tests; must pass before every commit
 zig build test-snapshots                             # compare drawings with tests/snapshots
 zig build test-snapshots -Dupdate-snapshots          # write them anew, when a look changes on purpose
-zig build docs                                       # build the API docs into zig-out/docs
+zig build docs                                       # build the API reference into zig-out/docs
 zig build example                                    # run the example app
 ```
 
@@ -19,6 +19,7 @@ zig build example                                    # run the example app
 
 - `src/controls.zig`: the module root, which re-exports each control.
 - `src/<control>.zig`: one file per control (`grid.zig`, `pager.zig`, `sidebar.zig`, `splitter.zig`, `form.zig`, `swatches.zig`, `flow.zig`, `trend.zig`, `gauge.zig`, `pill.zig`, `caption.zig`, `panel.zig`, `callout.zig`, `notice.zig`, `segmented.zig`, `card_choice.zig`, `tab_strip.zig`, `toasts.zig`, `chips.zig`, `icon_tile.zig`, `header.zig`, `input_box.zig`), with its tests at the bottom or in `src/<control>_tests.zig`; the grid's parts are in `src/grid_*.zig` (its columns sized by hand in `grid_widths.zig`), the sidebar's keys and counts in `src/sidebar_keys.zig` and `src/sidebar_count.zig`, and the form's sections in `src/form_sections.zig`, `focus.zig` takes the keyboard for the grid, the sidebar and the swatches and says when every control's ring shows, `custom.zig` exports it, `measure.zig` and the surface's drawing for an app's own controls, `shape.zig` holds the app's shape that the controls' own corners and glows take, the boxed controls draw in a `Surface` (`surface.zig`) and with `parts.zig` (a status's color and icon, a shade of it that reads as text, a dot, saying once, text cut short or centered) and `buttons.zig` (the kit's buttons made focusable and named), `choices.zig` keeps one choice of a few for `segmented` and `tabStrip` (`Choice`, the keys, a click), `format.zig` writes figures as people read them, and the charts share `chart.zig` (`BarPart`, ramps, arcs, value lines, a box's last size, inspecting with the pointer and the keys).
+- `docs/`: the guide, a page for each control or family (`choices.md`, `chips.md`, `charts.md`) and for what they share (`keyboard.md`, `shape.md`, `surface.md`, `format.md`, `custom.md`), listed in `docs/README.md`.
 - `tests/snapshots.zig`, `tests/snapshots/*.png`, `tests/fonts`: the snapshot tests, their drawings and the fonts they draw with.
 - `examples/gallery/`: the example app, a view for each kind of control picked from a sidebar (`grid.zig`, `groups.zig`, `form.zig`, `sidebar.zig`, `charts.zig`, `status.zig`, `choices.zig`).
 - `build.zig.zon`: the version and the pinned nanoui release.
@@ -29,6 +30,6 @@ zig build example                                    # run the example app
 
 - Follow the control conventions in CONTRIBUTING.md: a call in a frame, state kept by the caller, colors from `kit.tokens(c)`, nanoui's public API only, tests with `ui.Tester` in the same file.
 - Match the surrounding code's style: doc comments say what a thing is or does, in plain sentences.
-- A new or changed control updates the README (its table and section) and `CHANGELOG.md`.
+- A new or changed control updates its page in `docs/` and `CHANGELOG.md`; a new one also gets a row in the README's table and a line in `docs/README.md`.
 - A change to how a control looks updates its snapshots (`-Dupdate-snapshots`); look at the new PNGs before committing them.
 - Branches are named `dev/<issue-number>-<description>`, and commits reference the issue.
