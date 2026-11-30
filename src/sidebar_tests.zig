@@ -28,7 +28,7 @@ pub const Mail = struct {
         defer root.end();
         if (m.start_focused and !m.started) c.focusNext(false);
         m.started = true;
-        var sb = sidebar(c, "mail", m.selected, .{ .choose_on_enter = m.choose_on_enter });
+        var sb = sidebar(c, "mail", m.selected, .{ .choose_on_enter = m.choose_on_enter, .label = "Mail" });
         m.focused = sb.focused;
         sb.heading("Mailboxes");
         if (m.drafts) sb.item("drafts", "Drafts", .{ .icon = "doc" });
@@ -204,7 +204,7 @@ test "the marker slides to the row chosen, and rests there" {
     try std.testing.expectApproxEqAbs(t.findText("travel").?.y + t.findText("travel").?.h / 2, rest + 14, 2);
 }
 
-test "a screen reader hears each row, the selected one selected, and the headings" {
+test "a screen reader hears the rows as a list, the selected one selected, and the headings" {
     var m: Mail = .{};
     var t: ui.Tester = undefined;
     try start(&m, &t);
@@ -213,6 +213,11 @@ test "a screen reader hears each row, the selected one selected, and the heading
     defer arena.deinit();
     var list: std.ArrayList(ui.access.Element) = .empty;
     try ui.access.tree(&t.ctx, arena.allocator(), &list);
+    // A list of them, named, each in it.
+    const mail = list.orderedRemove(0);
+    try std.testing.expectEqual(ui.access.Role.list, mail.role);
+    try std.testing.expectEqualStrings("Mail", mail.label);
+    for (list.items) |e| try std.testing.expectEqual(mail.id, e.container);
     // A heading, two mailboxes, the group's heading and its three folders.
     try std.testing.expectEqual(@as(usize, 7), list.items.len);
     try std.testing.expectEqualStrings("Mailboxes", list.items[0].label);
@@ -356,10 +361,15 @@ const Kinds = struct {
     }
 };
 
+/// What a screen reader hears in the sidebar, which is a list: its rows
+/// and headings, each in it.
 pub fn elements(t: *ui.Tester, arena: std.mem.Allocator) ![]const ui.access.Element {
     var list: std.ArrayList(ui.access.Element) = .empty;
     try ui.access.tree(&t.ctx, arena, &list);
-    return list.items;
+    const sb = list.items[0];
+    try std.testing.expectEqual(ui.access.Role.list, sb.role);
+    for (list.items[1..]) |e| try std.testing.expectEqual(sb.id, e.container);
+    return list.items[1..];
 }
 
 test "a disabled row is dimmed, takes no click, is passed by the keys, and is said as disabled" {

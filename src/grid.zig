@@ -229,6 +229,9 @@ pub const Options = struct {
     /// A group's rows fade in as it opens; false shows them at once, as
     /// reduced motion does.
     fade_in: bool = true,
+    /// What the rows are ("Pull requests"): a screen reader hears them as
+    /// a list by this name, each row in it.
+    label: []const u8 = "",
     /// What a screen reader says of a heading whose group is open, and
     /// folded.
     expanded_text: []const u8 = "expanded",
@@ -378,6 +381,7 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
         g.last = g.rows_end;
         select.useKeys(&g, before, keys.useKeys(c, own.focused, opts.selected, g.rows_end, n));
         g.plain = ui.div(c).column().wFull().gap(row_gap * k).pt(row_gap * k);
+        ui.access.describe(c, g.plain.?.index, .{ .role = .list, .label = opts.label });
         sketched = n;
     } else {
         // The list's scroll and height as the last frame left them, to
@@ -412,7 +416,10 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
         const pad = row_gap * k;
         g.first = @min(opts.count, @as(usize, @intFromFloat(@floor(@max(0, offset - pad) / pitch))));
         g.last = @min(opts.count, @as(usize, @intFromFloat(@ceil(@max(0, offset + view_h - pad) / pitch))));
+        const at: u32 = @intCast(c.nodes.items.len);
         g.list = ui.list(c, .{ .count = opts.count, .row_height = lay_mod.rowHeight(opts) * k, .gap = row_gap * k, .padding = .{ .top = pad, .right = lay_mod.scrollbar_gutter }, .scroll_to = scroll_to });
+        // A list to a screen reader, the rows in it.
+        ui.access.describe(c, at, .{ .role = .list, .label = opts.label });
         sketched = @max(1, @as(usize, @intFromFloat(@ceil(view_h / pitch))));
     }
     g.typed = keys.useTyping(c, own.focused, lay_mod.state(c, keys.Typing), opts.count);

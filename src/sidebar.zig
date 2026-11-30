@@ -64,6 +64,9 @@ pub const Options = struct {
     icons_only: bool = false,
     /// Between the rows, in points before `scale`.
     gap: f32 = 2,
+    /// What the rows are ("Sections"): a screen reader hears them as a
+    /// list of tabs by this name.
+    label: []const u8 = "",
     /// What a screen reader says of a group's heading or a branch while
     /// its rows show, and while they are folded away.
     expanded_text: []const u8 = "expanded",
@@ -251,6 +254,7 @@ pub fn sidebarOf(comptime Key: type, c: *ui.Context, id: []const u8, selected: ?
     const own = focus.takeIf(c, outer, hadRows(c).rows);
     ui.key(c, id);
     const inner = ui.div(c).column().wFull().gap(opts.gap * k);
+    ui.access.describe(c, inner.index, .{ .role = .list, .label = opts.label });
     var kept = state(c).*;
     if (!own.focused) {
         kept.cursor = 0;

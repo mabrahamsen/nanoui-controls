@@ -342,3 +342,37 @@ test "in a short window, toasts that don't fit wait, their time not running, and
     try std.testing.expectEqual(ids[shown], x.list.items()[0].id);
     try std.testing.expect(x.list.items()[0].announced);
 }
+
+test "a toast holds the wheel and clicks from the page behind it" {
+    const T = struct {
+        list: Toasts = .{},
+        page_id: u64 = 0,
+        clicks: u32 = 0,
+        fn view(x: *@This(), c: *ui.Context) void {
+            ui.key(c, "page");
+            const page = ui.div(c).column().sizeFull().scrollY();
+            x.page_id = page.id();
+            for (0..40) |_| {
+                const row = ui.div(c).wFull().h(40);
+                if (row.clicked()) x.clicks += 1;
+                row.end();
+            }
+            page.end();
+            _ = toasts(c, &x.list, .{});
+        }
+    };
+    var x: T = .{};
+    _ = x.list.show("Saved", .{});
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 600, .height = 400 });
+    defer t.deinit();
+    t.settle(1);
+    const r = t.findText("Saved").?;
+    t.scroll(r.x + 2, r.y + 2, -40);
+    try std.testing.expectEqual(@as(f32, 0), t.ctx.scroll.get(x.page_id) orelse 0);
+    t.click(r.x + 2, r.y + 2);
+    try std.testing.expectEqual(@as(u32, 0), x.clicks);
+    // Beside it, the page scrolls.
+    t.scroll(20, 20, -40);
+    try std.testing.expectEqual(@as(f32, 40), t.ctx.scroll.get(x.page_id) orelse 0);
+}

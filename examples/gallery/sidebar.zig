@@ -49,6 +49,7 @@ pub const Tuning = struct {
             .scale = @floatCast(s.scale),
             .choose_on_enter = s.choose_on_enter,
             .icons_only = narrowed or s.icons_only,
+            .label = "Views",
         };
     }
 

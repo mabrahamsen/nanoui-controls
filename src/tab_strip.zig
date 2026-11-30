@@ -35,6 +35,9 @@ pub const Options = struct {
     max_count: usize = 999,
     /// What a screen reader says of a tab still loading its count.
     loading_text: []const u8 = "loading",
+    /// What the tabs choose between ("Views"): a screen reader hears them
+    /// as a list of tabs by this name.
+    label: []const u8 = "",
     /// Dimmed, it doesn't change or take the keyboard, and is said to be
     /// unavailable.
     disabled: bool = false,
@@ -110,6 +113,7 @@ pub fn tabStripOpen(c: *ui.Context, tabs: []const Choice, index: *usize, opts: O
     const view_id = c.node(view.index).id;
     const offset = c.scroll_x.get(view_id) orelse 0;
     const tabs_row = ui.div(c).row().gap(2 * k).itemsCenter();
+    ui.access.describe(c, tabs_row.index, .{ .role = .list, .label = opts.label });
     var chosen: ?ui.Rect = null;
     for (tabs, 0..) |tab, i| {
         const on = index.* == i;

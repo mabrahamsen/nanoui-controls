@@ -2,6 +2,21 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## 0.10.2
+
+### Added
+
+- Grid, sidebar and tab strip: `label`, what the rows or the tabs are. A screen reader hears a grid's rows as a list by that name, each row in it, and a sidebar's rows and a tab strip's tabs as a list of tabs.
+
+### Changed
+
+- Built on nanoui 0.14.13, which an app using these controls must pin too. Icons are anti-aliased a little differently: the close button's ×, a stepper's − and +, and the pager's chevrons by a pixel's shade.
+- A header's title is a first-level heading to a screen reader.
+
+### Fixed
+
+- Toasts: the wheel over a toast scrolled the page behind it. A toast now keeps the pointer and the wheel from what is behind it, its time still stopping while the pointer rests on it.
+
 ## 0.10.1
 
 ### Added

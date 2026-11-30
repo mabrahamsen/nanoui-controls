@@ -1,7 +1,7 @@
 //! A header: what a window or a pane is, at its top. An icon tile, a
 //! title and a muted subtitle under it, left open after them for the
 //! pane's own pills and buttons, which sit at its end. A screen reader
-//! hears the title as a heading. In a narrow pane the title and the
+//! hears the title as a first-level heading. In a narrow pane the title and the
 //! subtitle are cut short with an ellipsis, whole in a tooltip, and what
 //! is at the end keeps its room. Narrowed (`narrow`), as over a sidebar
 //! narrowed to its icons, it is the tile alone.
@@ -68,7 +68,7 @@ pub fn header(c: *ui.Context, opts: Options) ui.Div {
         defer box.end();
         if (opts.icon.len > 0) tile_mod.iconTile(c, opts.icon, tile);
         kit.tooltip(c, parts.still(c, box), opts.title, .{ .placement = .right });
-        ui.access.describe(c, box.index, .{ .role = .static_text, .label = opts.title, .header = true });
+        ui.access.describe(c, box.index, .{ .role = .static_text, .label = opts.title, .header = true, .level = 1 });
         return bar;
     }
     if (opts.icon.len > 0) tile_mod.iconTile(c, opts.icon, tile);
@@ -82,8 +82,8 @@ pub fn header(c: *ui.Context, opts: Options) ui.Div {
 }
 
 /// `text` on its own line, cut short with an ellipsis where the room
-/// ends and then whole in a tooltip; a heading to a screen reader, or
-/// plain text.
+/// ends and then whole in a tooltip; a first-level heading to a screen
+/// reader, or plain text.
 fn line(c: *ui.Context, text: []const u8, style: ui.TextStyle, heading: bool) void {
     var cut = style;
     cut.truncate = .ellipsis;
@@ -91,7 +91,7 @@ fn line(c: *ui.Context, text: []const u8, style: ui.TextStyle, heading: bool) vo
     defer box.end();
     ui.text(c, text, cut);
     if (measure.cutOff(c, text, cut)) kit.tooltip(c, parts.still(c, box), text, .{});
-    ui.access.describe(c, box.index, .{ .role = .static_text, .label = text, .header = heading });
+    ui.access.describe(c, box.index, .{ .role = .static_text, .label = text, .header = heading, .level = if (heading) 1 else 0 });
 }
 
 const Pane = struct {
@@ -125,7 +125,7 @@ test "a header's tile, title and subtitle lead, and what the caller adds sits at
     try std.testing.expectApproxEqAbs(@as(f32, 400), end.x + end.w + 8, 1);
 }
 
-test "a screen reader hears the title as a heading, then the subtitle" {
+test "a screen reader hears the title as a first-level heading, then the subtitle" {
     var x: Pane = .{};
     var t: ui.Tester = undefined;
     try t.init(std.testing.allocator, .init(&x, Pane.view), .{ .width = 420, .height = 80 });
@@ -137,6 +137,7 @@ test "a screen reader hears the title as a heading, then the subtitle" {
     try ui.access.tree(&t.ctx, arena.allocator(), &list);
     try std.testing.expectEqualStrings("Backups", list.items[0].label);
     try std.testing.expect(list.items[0].header);
+    try std.testing.expectEqual(@as(u8, 1), list.items[0].level);
     try std.testing.expectEqualStrings("~/Documents/Projects", list.items[1].label);
     try std.testing.expect(!list.items[1].header);
 }
@@ -165,7 +166,7 @@ test "narrowed, the header is its tile alone, centered, its title in a tooltip a
     var list: std.ArrayList(ui.access.Element) = .empty;
     try ui.access.tree(&t.ctx, arena.allocator(), &list);
     var heading: ?ui.Rect = null;
-    for (list.items) |e| if (std.mem.eql(u8, e.label, "Backups") and e.header) {
+    for (list.items) |e| if (std.mem.eql(u8, e.label, "Backups") and e.header and e.level == 1) {
         heading = e.rect;
     };
     // Centered in the pane, between its padding.

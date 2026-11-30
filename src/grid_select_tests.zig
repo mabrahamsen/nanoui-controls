@@ -262,6 +262,51 @@ test "a screen reader hears rows, which are selected, and how the rows are sorte
     try std.testing.expectEqualStrings("", fruit.?.value);
 }
 
+test "a screen reader hears the rows as a list by the grid's label, the titles outside it" {
+    const Named = struct {
+        max_rows: ?usize = null,
+        fn view(n: *@This(), c: *ui.Context) void {
+            const root = ui.div(c).column().sizeFull();
+            defer root.end();
+            var g = grid(c, &Fruit.columns, .{ .count = 3, .label = "Fruit bowl", .max_rows = n.max_rows });
+            while (g.next()) |row| {
+                g.cell();
+                ui.text(c, Fruit.names[row.index], .{});
+                g.cell();
+                ui.text(c, "1", .{});
+                g.cell();
+            }
+            g.end();
+        }
+    };
+    // Scrolling, and as tall as its rows.
+    for ([_]?usize{ null, 3 }) |max_rows| {
+        var n: Named = .{ .max_rows = max_rows };
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&n, Named.view), .{ .width = 400, .height = 300 });
+        defer t.deinit();
+        t.settle(1);
+        var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+        defer arena.deinit();
+        var out: std.ArrayList(ui.access.Element) = .empty;
+        try ui.access.tree(&t.ctx, arena.allocator(), &out);
+        var bowl: ?ui.access.Element = null;
+        for (out.items) |e| if (e.role == .list) {
+            bowl = e;
+        };
+        try std.testing.expectEqualStrings("Fruit bowl", bowl.?.label);
+        var rows: usize = 0;
+        for (out.items) |e| {
+            if (e.role == .row) {
+                rows += 1;
+                try std.testing.expectEqual(bowl.?.id, e.container);
+            }
+            if (std.mem.eql(u8, e.label, "Fruit")) try std.testing.expectEqual(@as(u64, 0), e.container);
+        }
+        try std.testing.expectEqual(@as(usize, 3), rows);
+    }
+}
+
 test "a grid whose rows aren't clickable is a table to read" {
     const Table = struct {
         clickable: bool = false,
