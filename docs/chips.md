@@ -1,0 +1,33 @@
+[nanoui-controls](../README.md) › [Docs](README.md)
+
+# Chips
+
+Values typed as chips, `chipInput`, and an option shown as a chip, `chip`.
+
+## chipInput
+
+The caller's values as chips, each with a × to remove it, then a field to type the next one into; the caller keeps the values and the field's `ui.TextBuffer`, and applies what the call returns.
+
+```zig
+const r = controls.chipInput(c, times, &field, .{ .placeholder = "9:00", .invalid = bad });
+for (r.added) |v| try addTime(v);
+if (r.removed) |i| removeTime(i);
+```
+
+- A separator (`separators`, "," by default) or Enter ends a chip, and pasting text with separators makes several. Backspace in the empty field removes the last. `added` are the chips made this frame, trimmed and never empty; `removed` the index of one closed; `focused` whether the field has the keyboard.
+- The chips wrap where the width ends, and the field starts a new line when less than `field_width` is left. A chip is never wider than the field: a longer one ends in "…", keeping its ×, shows whole in a tooltip and is said whole.
+- `invalid`, one flag a chip kept by the caller, draws a chip that doesn't read in the danger color, said with `invalid_text`. `inherited` values come first, muted and without a ×, `inherited_note` saying what they are.
+- Tab reaches each ×, named with `remove_text` ("Remove {}"), and Space or Enter removes its chip, the field taking the keyboard.
+- `placeholder` and `add_placeholder`, `width`, `size` or `text_size`, `mono`, `disabled` (the chips without a × or a field) and `scale`.
+
+## chip
+
+An option shown as a chip that is on or off: on, it is outlined and tinted in the accent with a ✓; off, it is plain. A row of them can be a `flow`'s cells.
+
+```zig
+if (controls.chip(c, "Mine only", &mine, .{})) refilter();
+```
+
+- A click, or Space or Enter once Tab reaches it, turns it; it returns true when it did.
+- A screen reader hears a checkbox, with `on_text` or `off_text`.
+- `swatch` puts a color dot before the label; `size` or `text_size`, `disabled` and `scale`.

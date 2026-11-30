@@ -2,6 +2,12 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## Unreleased
+
+### Changed
+
+- The README is an overview: the controls in a table, installing, using one and what they share. How each control is used, its options, its keys and what a screen reader hears are in `docs/`, a page for each control or family and for what they share, which the package includes.
+
 ## 0.12.1
 
 ### Changed

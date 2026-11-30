@@ -20,7 +20,7 @@ Controls follow the conventions of `nanoui.kit`, so any of them could move into 
 - **nanoui's public API only:** `nanoui.ui` and `nanoui.kit`, nothing from the app.
 - **Tested next to its code** with `ui.Tester`, in `src/<control>_tests.zig` when the tests would make the file long. Files stay under 600 lines.
 - **Drawn in a snapshot test** (`tests/snapshots.zig`), in light and dark, so a change to how it looks shows up in review.
-- **Documented:** doc comments on every public declaration, and a row in the README's table of controls.
+- **Documented:** doc comments on every public declaration, a page in `docs/` (or a section in its family's page) saying how it is used, its options, its keys and what a screen reader hears, listed in `docs/README.md`, and a row in the README's table of controls.
 
 ### Naming
 
