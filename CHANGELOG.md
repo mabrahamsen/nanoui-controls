@@ -2,6 +2,12 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## 0.12.1
+
+### Changed
+
+- Built on nanoui 0.14.13, which an app using these controls must pin too. The controls work as before.
+
 ## 0.12.0
 
 ### Added
