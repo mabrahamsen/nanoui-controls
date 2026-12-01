@@ -62,9 +62,9 @@ pub const Options = struct {
     /// No box: the icon and the text alone, without tint, border or
     /// padding, for a note among other content.
     plain: bool = false,
-    /// The tint's and the border's opacity.
-    fill: f32 = 0.06,
-    edge: f32 = 0.25,
+    /// How opaque the tint and the border are, from 0 (clear) to 1.
+    tint_opacity: f32 = 0.06,
+    border_opacity: f32 = 0.25,
     /// Padding across and down, and the gap after the icon, in points
     /// before `scale`.
     px: f32 = 12,
@@ -95,7 +95,7 @@ pub fn calloutOpen(c: *ui.Context, text: []const u8, opts: Options) ui.Div {
     const said = if (opts.title.len > 0) c.print("{s}. {s}", .{ opts.title, text }) else text;
     if (opts.announce orelse (opts.status == .danger or opts.status == .warning)) parts.announceOnce(c, said);
     var r = ui.div(c).row().gap(opts.gap * k);
-    if (!opts.plain) r = r.px(opts.px * k).py(opts.py * k).rounded((opts.radius orelse shape_mod.corner(t.radius)) * k).bg(col.alpha(opts.fill)).border(col.alpha(opts.edge));
+    if (!opts.plain) r = r.px(opts.px * k).py(opts.py * k).rounded((opts.radius orelse shape_mod.corner(t.radius)) * k).bg(col.alpha(opts.tint_opacity)).border(col.alpha(opts.border_opacity));
     c.node(r.index).style.width = surface.scaled(opts.width, k);
     // With a title, the icon stays by it, as the kit's alert's does.
     const top = if (opts.icon_align) |a| a == .top else opts.title.len > 0;
