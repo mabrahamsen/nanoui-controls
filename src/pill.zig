@@ -54,9 +54,9 @@ pub const Options = struct {
     /// The label in the monospaced font, so figures line up from pill to
     /// pill.
     mono: bool = false,
-    /// The tint's and the border's opacity.
-    fill: f32 = 0.08,
-    edge: f32 = 0.4,
+    /// How opaque the tint and the border are, from 0 (clear) to 1.
+    tint_opacity: f32 = 0.08,
+    border_opacity: f32 = 0.4,
     /// Padding across and down, the gap after the lead, and a box's
     /// corners, in points before `scale`; null follows `size` (9, 4, 6 and
     /// 5 at `.xs`).
@@ -97,9 +97,9 @@ pub fn pillOpen(c: *ui.Context, label: []const u8, opts: Options) ui.Div {
     const col = parts.statusColor(t, opts.status, opts.color, .accent);
     // The label in a shade that reads on the tint; a color the caller
     // gives, as it is.
-    const ink = if (opts.color == null) parts.readable(t, col, opts.fill) else col;
+    const ink = if (opts.color == null) parts.readable(t, col, opts.tint_opacity) else col;
     const l = lengths(opts);
-    var p = ui.div(c).row().gap(l.gap * k).px(l.px * k).py(l.py * k).bg(col.alpha(opts.fill)).border(col.alpha(opts.edge));
+    var p = ui.div(c).row().gap(l.gap * k).px(l.px * k).py(l.py * k).bg(col.alpha(opts.tint_opacity)).border(col.alpha(opts.border_opacity));
     p = switch (opts.shape) {
         .capsule => p.itemsCenter().roundedFull(),
         .box => p.center().rounded(l.radius * k),

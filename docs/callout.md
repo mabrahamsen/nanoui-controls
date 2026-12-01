@@ -13,4 +13,4 @@ if (controls.callout(c, "The disk is full.", .{ .status = .danger, .closable = t
 - `closable` adds a ✕ at its end, named `close_text` to a screen reader and reached by Tab; `callout` returns true when it is clicked.
 - `calloutOpen` leaves it open after its text for a button ("Retry"); the caller ends it, and draws its own ✕ if it wants one.
 - A screen reader hears its title and text as one. `announce` says them when it appears or changes, once; by default a danger or a warning callout is said, and others aren't.
-- `width` (`.fill`, or `.auto` for as wide as its text), `plain` for the icon and text without the box, `icon_align`, `text_color`, `size` or `text_size`, `icon_size`, `fill`, `edge`, `px`, `py`, `gap`, `radius` and `scale`.
+- `width` (`.fill`, or `.auto` for as wide as its text), `plain` for the icon and text without the box, `icon_align`, `text_color`, `size` or `text_size`, `icon_size`, `tint_opacity`, `border_opacity`, `px`, `py`, `gap`, `radius` and `scale`.
