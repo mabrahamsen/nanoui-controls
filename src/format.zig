@@ -176,39 +176,53 @@ pub const DayWords = struct {
     months: [12][]const u8 = .{ "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" },
 };
 
+/// Where a zone's clocks were, in seconds east of UTC (3600 in Oslo in
+/// winter and 7200 in summer, -18000 in New York in winter), at the
+/// moment written and at now: each is read at its own, so a moment on the
+/// other side of a change to or from summer time keeps its day and its
+/// hour. The app gives them, from its system, as nanoui doesn't say them.
+pub const Offsets = struct {
+    /// At `unix`, the moment written.
+    at: i32,
+    /// At `now`.
+    now: i32,
+
+    /// One offset for both, for a zone without summer time, or UTC (0).
+    pub fn one(offset: i32) Offsets {
+        return .{ .at = offset, .now = offset };
+    }
+};
+
 /// "Today", "Yesterday", "Tomorrow", or "2026-03-01": the day `unix`
-/// falls on, seen from `now`, both in seconds since 1970 (UTC), read in
-/// a zone `offset` seconds east of UTC (3600 in Oslo in winter, -18000 in
-/// New York); for a list's day headings. The app gives the offset, from
-/// its system, as nanoui doesn't say it; near a change to or from summer
-/// time a time on the other side of it reads an hour off.
-pub fn dayBuf(buf: []u8, unix: i64, now: i64, offset: i32, words: DayWords) []const u8 {
-    const at = civil(unix, offset);
-    if (near(at.day, civil(now, offset).day, words)) |w| return std.fmt.bufPrint(buf, "{s}", .{w}) catch "?";
+/// falls on, seen from `now`, both in seconds since 1970 (UTC), each read
+/// at its offset in `offsets`; for a list's day headings.
+pub fn dayBuf(buf: []u8, unix: i64, now: i64, offsets: Offsets, words: DayWords) []const u8 {
+    const at = civil(unix, offsets.at);
+    if (near(at.day, civil(now, offsets.now).day, words)) |w| return std.fmt.bufPrint(buf, "{s}", .{w}) catch "?";
     return std.fmt.bufPrint(buf, "{d}-{d:0>2}-{d:0>2}", .{ at.year, at.month, at.date }) catch "?";
 }
 
-pub fn day(c: *ui.Context, unix: i64, now: i64, offset: i32, words: DayWords) []const u8 {
+pub fn day(c: *ui.Context, unix: i64, now: i64, offsets: Offsets, words: DayWords) []const u8 {
     var buf: [64]u8 = undefined;
-    return c.print("{s}", .{dayBuf(&buf, unix, now, offset, words)});
+    return c.print("{s}", .{dayBuf(&buf, unix, now, offsets, words)});
 }
 
 /// "Today 21:05", "Yesterday 23:40", "Mon 9 Nov 14:02", "9 Nov 2025
 /// 14:02": `unix` as `day` sees it, with its time on a 24-hour clock; a
 /// weekday and a date past the days near today, and the year when it
 /// isn't `now`'s. For a list of times in the last weeks.
-pub fn dayTimeBuf(buf: []u8, unix: i64, now: i64, offset: i32, words: DayWords) []const u8 {
-    const at = civil(unix, offset);
-    const today = civil(now, offset);
+pub fn dayTimeBuf(buf: []u8, unix: i64, now: i64, offsets: Offsets, words: DayWords) []const u8 {
+    const at = civil(unix, offsets.at);
+    const today = civil(now, offsets.now);
     if (near(at.day, today.day, words)) |w| return std.fmt.bufPrint(buf, "{s} {d:0>2}:{d:0>2}", .{ w, at.hour, at.minute }) catch "?";
     const month = words.months[at.month - 1];
     if (at.year == today.year) return std.fmt.bufPrint(buf, "{s} {d} {s} {d:0>2}:{d:0>2}", .{ words.weekdays[at.weekday], at.date, month, at.hour, at.minute }) catch "?";
     return std.fmt.bufPrint(buf, "{d} {s} {d} {d:0>2}:{d:0>2}", .{ at.date, month, at.year, at.hour, at.minute }) catch "?";
 }
 
-pub fn dayTime(c: *ui.Context, unix: i64, now: i64, offset: i32, words: DayWords) []const u8 {
+pub fn dayTime(c: *ui.Context, unix: i64, now: i64, offsets: Offsets, words: DayWords) []const u8 {
     var buf: [64]u8 = undefined;
-    return c.print("{s}", .{dayTimeBuf(&buf, unix, now, offset, words)});
+    return c.print("{s}", .{dayTimeBuf(&buf, unix, now, offsets, words)});
 }
 
 /// A moment as a calendar and a clock read it: its day since 1970, the
@@ -336,31 +350,52 @@ test "days near today in words, and others as dates, in the zone given" {
     var b: [64]u8 = undefined;
     // Wednesday 25 November 2026, 21:05 UTC.
     const now: i64 = 1795640700;
-    try std.testing.expectEqualStrings("Today", dayBuf(&b, now - 3600, now, 0, .{}));
-    try std.testing.expectEqualStrings("Yesterday", dayBuf(&b, now - 86400, now, 0, .{}));
-    try std.testing.expectEqualStrings("Tomorrow", dayBuf(&b, now + 86400, now, 0, .{}));
-    try std.testing.expectEqualStrings("2026-11-22", dayBuf(&b, now - 3 * 86400, now, 0, .{}));
+    try std.testing.expectEqualStrings("Today", dayBuf(&b, now - 3600, now, .one(0), .{}));
+    try std.testing.expectEqualStrings("Yesterday", dayBuf(&b, now - 86400, now, .one(0), .{}));
+    try std.testing.expectEqualStrings("Tomorrow", dayBuf(&b, now + 86400, now, .one(0), .{}));
+    try std.testing.expectEqualStrings("2026-11-22", dayBuf(&b, now - 3 * 86400, now, .one(0), .{}));
     // Three hours east of UTC, now is 00:05 on Thursday: an hour before
     // is Wednesday there, and the next evening is today's.
-    try std.testing.expectEqualStrings("Yesterday", dayBuf(&b, now - 3600, now, 3 * 3600, .{}));
-    try std.testing.expectEqualStrings("Today", dayBuf(&b, now + 20 * 3600, now, 3 * 3600, .{}));
-    try std.testing.expectEqualStrings("I dag", dayBuf(&b, now, now, 0, .{ .today = "I dag" }));
-    try std.testing.expectEqualStrings("1970-01-01", dayBuf(&b, -86400 * 10, now, 0, .{}));
-    try std.testing.expectEqualStrings("?", dayBuf(b[0..4], now - 3 * 86400, now, 0, .{}));
+    try std.testing.expectEqualStrings("Yesterday", dayBuf(&b, now - 3600, now, .one(3 * 3600), .{}));
+    try std.testing.expectEqualStrings("Today", dayBuf(&b, now + 20 * 3600, now, .one(3 * 3600), .{}));
+    try std.testing.expectEqualStrings("I dag", dayBuf(&b, now, now, .one(0), .{ .today = "I dag" }));
+    try std.testing.expectEqualStrings("1970-01-01", dayBuf(&b, -86400 * 10, now, .one(0), .{}));
+    try std.testing.expectEqualStrings("?", dayBuf(b[0..4], now - 3 * 86400, now, .one(0), .{}));
 }
 
 test "times of day with their day, a weekday and date further back, and a year when it differs" {
     var b: [64]u8 = undefined;
     const now: i64 = 1795640700; // Wednesday 25 November 2026, 21:05 UTC
-    try std.testing.expectEqualStrings("Today 21:05", dayTimeBuf(&b, now, now, 0, .{}));
-    try std.testing.expectEqualStrings("Today 22:05", dayTimeBuf(&b, now, now, 3600, .{}));
-    try std.testing.expectEqualStrings("Yesterday 23:40", dayTimeBuf(&b, now - 21 * 3600 - 25 * 60, now, 0, .{}));
-    try std.testing.expectEqualStrings("Tomorrow 07:00", dayTimeBuf(&b, now + 9 * 3600 + 55 * 60, now, 0, .{}));
-    try std.testing.expectEqualStrings("Mon 9 Nov 14:02", dayTimeBuf(&b, now - 16 * 86400 - 7 * 3600 - 3 * 60, now, 0, .{}));
-    try std.testing.expectEqualStrings("31 Dec 2025 23:59", dayTimeBuf(&b, 1767225540, now, 0, .{}));
-    try std.testing.expectEqualStrings("16:05", dayTimeBuf(&b, now, now, -5 * 3600, .{})[6..]);
+    try std.testing.expectEqualStrings("Today 21:05", dayTimeBuf(&b, now, now, .one(0), .{}));
+    try std.testing.expectEqualStrings("Today 22:05", dayTimeBuf(&b, now, now, .one(3600), .{}));
+    try std.testing.expectEqualStrings("Yesterday 23:40", dayTimeBuf(&b, now - 21 * 3600 - 25 * 60, now, .one(0), .{}));
+    try std.testing.expectEqualStrings("Tomorrow 07:00", dayTimeBuf(&b, now + 9 * 3600 + 55 * 60, now, .one(0), .{}));
+    try std.testing.expectEqualStrings("Mon 9 Nov 14:02", dayTimeBuf(&b, now - 16 * 86400 - 7 * 3600 - 3 * 60, now, .one(0), .{}));
+    try std.testing.expectEqualStrings("31 Dec 2025 23:59", dayTimeBuf(&b, 1767225540, now, .one(0), .{}));
+    try std.testing.expectEqualStrings("16:05", dayTimeBuf(&b, now, now, .one(-5 * 3600), .{})[6..]);
     const norsk: DayWords = .{ .weekdays = .{ "søn", "man", "tir", "ons", "tor", "fre", "lør" }, .months = .{ "jan", "feb", "mar", "apr", "mai", "jun", "jul", "aug", "sep", "okt", "nov", "des" } };
-    try std.testing.expectEqualStrings("man 9 nov 14:02", dayTimeBuf(&b, now - 16 * 86400 - 7 * 3600 - 3 * 60, now, 0, norsk));
+    try std.testing.expectEqualStrings("man 9 nov 14:02", dayTimeBuf(&b, now - 16 * 86400 - 7 * 3600 - 3 * 60, now, .one(0), norsk));
+}
+
+test "a moment on the other side of a change to or from summer time keeps its own day and hour" {
+    var b: [64]u8 = undefined;
+    // Oslo went to summer time (3600 to 7200) at 01:00 UTC on Sunday 29
+    // March 2026. 23:30 on Saturday the 28th, read on Monday the 30th.
+    const spring: i64 = 1774737000; // 22:30 UTC
+    const monday: i64 = 1774872000; // 12:00 UTC
+    const after: Offsets = .{ .at = 3600, .now = 7200 };
+    try std.testing.expectEqualStrings("2026-03-28", dayBuf(&b, spring, monday, after, .{}));
+    try std.testing.expectEqualStrings("Sat 28 Mar 23:30", dayTimeBuf(&b, spring, monday, after, .{}));
+    // At now's offset alone, it read an hour later, a day later.
+    try std.testing.expectEqualStrings("Yesterday 00:30", dayTimeBuf(&b, spring, monday, .one(7200), .{}));
+    // It went back (7200 to 3600) at 01:00 UTC on Sunday 25 October:
+    // 00:30 that night, read at noon the same day.
+    const autumn: i64 = 1792881000; // 22:30 UTC on the 24th
+    const sunday: i64 = 1792929600; // 12:00 UTC
+    const back: Offsets = .{ .at = 7200, .now = 3600 };
+    try std.testing.expectEqualStrings("Today", dayBuf(&b, autumn, sunday, back, .{}));
+    try std.testing.expectEqualStrings("Today 00:30", dayTimeBuf(&b, autumn, sunday, back, .{}));
+    try std.testing.expectEqualStrings("Yesterday 23:30", dayTimeBuf(&b, autumn, sunday, .one(3600), .{}));
 }
 
 test "paths in the home folder start with ~, and others are as they are" {
@@ -388,8 +423,8 @@ test "each also writes into the frame's memory" {
             ui.text(c, span(c, 45, .{}), .{});
             ui.text(c, tilde(c, "/Users/ann/Documents", "/Users/ann"), .{});
             ui.text(c, in(c, 12 * 60, .{}), .{});
-            ui.text(c, day(c, 1795640700, 1795640700, 0, .{}), .{});
-            ui.text(c, dayTime(c, 1795640700, 1795640700, 0, .{}), .{});
+            ui.text(c, day(c, 1795640700, 1795640700, .one(0), .{}), .{});
+            ui.text(c, dayTime(c, 1795640700, 1795640700, .one(0), .{}), .{});
         }
     };
     var x: T = .{};
