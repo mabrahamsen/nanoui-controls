@@ -164,7 +164,7 @@ l.trailing("Free 10.5 GB");
 l.end();
 ```
 
-- `itemDetail` adds a smaller, fainter detail after the label, such as a peak.
+- `itemDetail` adds a detail after the label, a point smaller in the labels' color, such as a peak.
 - An item wider than the legend has a line to itself, its label cut short with "…" to fit and its detail kept; it shows whole in a tooltip, and a screen reader hears it whole.
 - `trailing` puts text at the end of the last line, such as what the items leave.
 - `size` (`.xs` by default) sizes the labels and swatches, or `text_size` in points over it, `mono` lines up figures, and `color` is the labels' color. `gap` is the room between items, `row_gap` between lines.

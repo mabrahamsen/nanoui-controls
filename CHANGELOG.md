@@ -8,6 +8,10 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 - The README is an overview: the controls in a table, installing, using one and what they share. How each control is used, its options, its keys and what a screen reader hears are in `docs/`, a page for each control or family and for what they share, which the package includes.
 
+### Fixed
+
+- Bar list and legend: a row's or an item's detail is drawn in the theme's muted text, or in the legend's labels' color. They were faded, under 4.5 to 1 on the theme's surfaces in light and dark.
+
 ## 0.12.1
 
 ### Changed

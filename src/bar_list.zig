@@ -225,7 +225,7 @@ pub fn barList(c: *ui.Context, items: []const Item, opts: Options) ?usize {
         if (details) {
             const d = ui.div(c).w(opts.detail_width * k).row().justifyEnd();
             defer d.end();
-            ui.text(c, it.detail, .{ .size = text - 2, .mono = true, .color = t.muted.alpha(0.8), .truncate = .ellipsis });
+            ui.text(c, it.detail, .{ .size = text - 2, .mono = true, .color = t.muted, .truncate = .ellipsis });
         }
         const value = if (it.detail.len > 0) c.print("{s}, {s}", .{ it.value_text, it.detail }) else it.value_text;
         ui.access.describe(c, row.index, .{ .role = if (opts.clickable) .button else .static_text, .label = it.label, .value = value });

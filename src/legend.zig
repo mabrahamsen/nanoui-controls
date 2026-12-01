@@ -116,8 +116,8 @@ pub const Legend = struct {
         l.itemDetail(color, label, "");
     }
 
-    /// As `item`, with `detail` after the label, smaller and fainter,
-    /// such as a peak ("▲4.2").
+    /// As `item`, with `detail` after the label, a point smaller in the
+    /// labels' color, such as a peak ("▲4.2").
     pub fn itemDetail(l: *Legend, color: ui.Color, label: []const u8, detail: []const u8) void {
         const c = l.c;
         const k = l.opts.scale;
@@ -190,7 +190,7 @@ pub const Legend = struct {
 
     fn detailStyle(l: *const Legend) ui.TextStyle {
         const s = l.labelStyle();
-        return .{ .size = s.size - 1, .mono = s.mono, .color = s.color.?.alpha(0.7) };
+        return .{ .size = s.size - 1, .mono = s.mono, .color = s.color };
     }
 };
 
