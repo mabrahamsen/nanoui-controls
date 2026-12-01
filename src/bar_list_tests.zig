@@ -48,7 +48,9 @@ test "a bar list's rows lead with an icon or a badge, end with a detail, and the
     defer arena.deinit();
     var list: std.ArrayList(ui.access.Element) = .empty;
     try ui.access.tree(&t.ctx, arena.allocator(), &list);
-    try std.testing.expectEqualStrings("70 °C, max 94", list.items[0].value);
+    // After the list the rows are in.
+    try std.testing.expectEqual(ui.access.Role.list, list.items[0].role);
+    try std.testing.expectEqualStrings("70 °C, max 94", list.items[1].value);
 }
 
 test "a bar list's detail is drawn in the theme's muted text, unfaded" {
@@ -194,10 +196,12 @@ test "a bar list without labels shows its badges in their column, and its labels
     defer arena.deinit();
     var list: std.ArrayList(ui.access.Element) = .empty;
     try ui.access.tree(&t.ctx, arena.allocator(), &list);
-    // One element a row: the badge isn't heard on its own.
-    try std.testing.expectEqual(@as(usize, 2), list.items.len);
-    try std.testing.expectEqualStrings("CPU temperature", list.items[0].label);
-    try std.testing.expectEqualStrings("Fan", list.items[1].label);
+    // The list, and one element a row in it: the badge isn't heard on
+    // its own.
+    try std.testing.expectEqual(@as(usize, 3), list.items.len);
+    try std.testing.expectEqual(ui.access.Role.list, list.items[0].role);
+    try std.testing.expectEqualStrings("CPU temperature", list.items[1].label);
+    try std.testing.expectEqualStrings("Fan", list.items[2].label);
 }
 
 test "unpadded, a bar list's rows run to its edges, at the caller's text size, figures in their weight and icons in their color" {

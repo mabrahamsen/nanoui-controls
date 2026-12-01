@@ -32,6 +32,9 @@ pub const Options = struct {
     previous_text: []const u8 = "Previous page",
     next_text: []const u8 = "Next page",
     page_text: []const u8 = "Page",
+    /// What the pages are of ("Search results"): a screen reader hears
+    /// the buttons as a list by this name, each button in it.
+    label: []const u8 = "",
     /// Multiplies the pager's lengths, its buttons' too, for an app that
     /// zooms its layout along with `c.setZoom`, which zooms text.
     scale: f32 = 1,
@@ -51,6 +54,7 @@ pub fn pager(c: *ui.Context, page: *usize, pages: usize, opts: Options) bool {
     const box = ui.div(c).row().itemsCenter().gap(4 * k).p(2 * k).rounded(shape_mod.corner(t.radius) * k);
     // Not a button: Enter and Space are left for what comes after it.
     const it = c.interact(box.index, .{ .focusable = true, .text = true });
+    ui.access.describe(c, box.index, .{ .role = .list, .label = opts.label });
     if (focus.showRing(c, it.focused)) {
         c.node(box.index).style.border = focus.ring(c);
         c.node(box.index).style.border_width = focus.ringWidth(c);
@@ -186,10 +190,30 @@ const Pages = struct {
     fn view(p: *Pages, c: *ui.Context) void {
         const root = ui.div(c).column().sizeFull().p(10);
         defer root.end();
-        if (pager(c, &p.page, p.pages, .{ .scale = p.scale })) p.changed += 1;
+        if (pager(c, &p.page, p.pages, .{ .scale = p.scale, .label = "Results" })) p.changed += 1;
         if (c.input.key != null) p.leaked += 1;
     }
 };
+
+test "a screen reader hears the pager's buttons as a list by its label" {
+    var p: Pages = .{ .page = 4 };
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&p, Pages.view), .{ .width = 500, .height = 100 });
+    defer t.deinit();
+    t.settle(1);
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    var out: std.ArrayList(ui.access.Element) = .empty;
+    try ui.access.tree(&t.ctx, arena.allocator(), &out);
+    const results = out.items[0];
+    try std.testing.expectEqual(ui.access.Role.list, results.role);
+    try std.testing.expectEqualStrings("Results", results.label);
+    // The arrows and the numbers, each in it; the ellipses aren't heard.
+    try std.testing.expect(out.items.len > 3);
+    for (out.items[1..]) |e| try std.testing.expectEqual(results.id, e.container);
+    try std.testing.expectEqualStrings("Previous page", out.items[1].label);
+    try std.testing.expectEqualStrings("Next page", out.items[out.items.len - 1].label);
+}
 
 test "a click on a pager's page gives it the keyboard, and the keys it takes are its own" {
     var p: Pages = .{};

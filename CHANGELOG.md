@@ -4,9 +4,17 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ## Unreleased
 
+### Added
+
+- Bar list, legend and pager: `label`. A screen reader hears the rows, the items or the page buttons as a list by that name, each in it; they were loose elements.
+- Toasts: `time_bar` on `show`, a thin bar along the toast's foot in its status's color that empties as its time runs and stands still while it is stopped, so the user sees how long an action is offered. With reduced motion it empties a second at a time; a toast with `seconds = 0` has none.
+
 ### Changed
 
-- The README is an overview: the controls in a table, installing, using one and what they share. How each control is used, its options, its keys and what a screen reader hears are in `docs/`, a page for each control or family and for what they share, which the package includes.
+- Swatches that `wrap`: Up and Down move a row, staying where no swatch is above or below, as `cardChoice`'s keys do. They moved one swatch, as Left and Right.
+- Chips: a chip's × takes a click anywhere from the gap before it to the chip's end and the chip's whole height, 25 points across, where it took one in its 14-point circle. It looks as before.
+
+- The README is an overview: the controls in a table, installing, using one and what they share. How each control is used, its options, its keys and what a screen reader hears are in `docs/`, a page for each control or family and for what they share, which the package includes. The charts' page says how to box an inspectable chart's plot without hiding its keyboard ring.
 
 ### Fixed
 
