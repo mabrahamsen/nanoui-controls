@@ -11,5 +11,5 @@ if (controls.swatches(c, &colors, &chosen, .{})) apply(colors[chosen.?].color);
 - A click chooses one, and so do Left, Right (or Up and Down, as a radio group's keys), Home and End once the row has the keyboard, which it takes as the grid does: from a click, from Tab, or from `c.focusNext`. While it has the keyboard, the ring is the accent, or the app's `focus_ring` when it sets one.
 - Each is named in a tooltip and to a screen reader, as a radio button, the chosen one selected, with the row's `label` ("Accent color") said after it.
 - `disabled` dims them: no clicks or keys, and said as disabled. Swatches with no colors don't take Tab.
-- The row is as wide as its colors and runs past a narrower parent. `wrap` makes it as wide as its parent instead, the swatches wrapping onto as many rows as they need, `gap` apart across and down; the keys still go through them in order.
+- The row is as wide as its colors and runs past a narrower parent. `wrap` makes it as wide as its parent instead, the swatches wrapping onto as many rows as they need, `gap` apart across and down. Left and Right still go through them in order, and Up and Down move a row, staying where no swatch is above or below, as `cardChoice`'s do.
 - `size` is a `kit.Size`, in step with the kit's controls; `border` and `selected_border` color the edges.

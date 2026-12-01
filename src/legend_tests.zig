@@ -187,3 +187,32 @@ test "a legend's detail is drawn in its labels' color, unfaded, a point smaller"
         try std.testing.expectEqual(sizes[0] - 1, sizes[1]);
     }
 }
+
+test "a screen reader hears a legend's items as a list by its label" {
+    const T = struct {
+        fn view(_: *@This(), c: *ui.Context) void {
+            var l = legend_mod.legend(c, .{ .label = "Memory" });
+            l.item(red, "App 9.6 GB");
+            l.itemDetail(blue, "Wired 2.7 GB", "▲4.2");
+            l.end();
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 400, .height = 100 });
+    defer t.deinit();
+    t.settle(1);
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    var out: std.ArrayList(ui.access.Element) = .empty;
+    try ui.access.tree(&t.ctx, arena.allocator(), &out);
+    // The list, and in it each label and the detail after its label.
+    try std.testing.expectEqual(@as(usize, 4), out.items.len);
+    const memory = out.items[0];
+    try std.testing.expectEqual(ui.access.Role.list, memory.role);
+    try std.testing.expectEqualStrings("Memory", memory.label);
+    for (out.items[1..]) |e| try std.testing.expectEqual(memory.id, e.container);
+    try std.testing.expectEqualStrings("App 9.6 GB", out.items[1].label);
+    try std.testing.expectEqualStrings("Wired 2.7 GB", out.items[2].label);
+    try std.testing.expectEqualStrings("▲4.2", out.items[3].label);
+}
