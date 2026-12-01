@@ -51,6 +51,17 @@ test "a bar list's rows lead with an icon or a badge, end with a detail, and the
     try std.testing.expectEqualStrings("70 °C, max 94", list.items[0].value);
 }
 
+test "a bar list's detail is drawn in the theme's muted text, unfaded" {
+    var x: Levels = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Levels.view), .{ .width = 500, .height = 200 });
+    defer t.deinit();
+    t.settle(1);
+    const muted = kit.tokens(&t.ctx).muted;
+    try std.testing.expectEqual(@as(f32, 1), muted.a);
+    try std.testing.expectEqual(muted, colorOf(&t, "max 94").?);
+}
+
 test "a bar list as meters lights each row's segments to its level" {
     var x: Levels = .{ .style = .meter };
     var t: ui.Tester = undefined;
@@ -159,6 +170,15 @@ fn startPlain(x: *Plain, t: *ui.Tester) !void {
 fn styleOf(t: *ui.Tester, s: []const u8) ?ui.TextStyle {
     for (t.ctx.nodes.items) |n| switch (n.content) {
         .text => |tx| if (std.mem.eql(u8, tx.str, s)) return tx.style,
+        else => {},
+    };
+    return null;
+}
+
+/// The color the first text that reads `s` is drawn in.
+fn colorOf(t: *ui.Tester, s: []const u8) ?ui.Color {
+    for (t.ctx.nodes.items) |n| switch (n.content) {
+        .text => |tx| if (std.mem.eql(u8, tx.str, s)) return tx.color,
         else => {},
     };
     return null;

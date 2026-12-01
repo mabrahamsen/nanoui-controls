@@ -151,3 +151,39 @@ test "a legend's labels and swatches take text_size in points over size" {
     try std.testing.expect(squares[1][0] > squares[0][0]);
     try std.testing.expectEqual(squares[1][0], squares[1][1]);
 }
+
+test "a legend's detail is drawn in its labels' color, unfaded, a point smaller" {
+    const T = struct {
+        color: ?ui.Color = null,
+        fn view(x: *@This(), c: *ui.Context) void {
+            var l = legend_mod.legend(c, .{ .color = x.color });
+            l.itemDetail(red, "Read", "▲4");
+            l.end();
+        }
+    };
+    for ([_]?ui.Color{ null, .hex(0x334155) }) |color| {
+        var x: T = .{ .color = color };
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 400, .height = 200 });
+        defer t.deinit();
+        t.settle(1);
+        var label: ?ui.Color = null;
+        var detail: ?ui.Color = null;
+        var sizes: [2]f32 = undefined;
+        for (t.ctx.nodes.items) |node| switch (node.content) {
+            .text => |tx| if (std.mem.eql(u8, tx.str, "Read")) {
+                label = tx.color;
+                sizes[0] = tx.style.size;
+            } else if (std.mem.eql(u8, tx.str, "▲4")) {
+                detail = tx.color;
+                sizes[1] = tx.style.size;
+            },
+            else => {},
+        };
+        // The theme's muted text, or the caller's color, for both.
+        const want = color orelse kit.tokens(&t.ctx).muted;
+        try std.testing.expectEqual(want, label.?);
+        try std.testing.expectEqual(want, detail.?);
+        try std.testing.expectEqual(sizes[0] - 1, sizes[1]);
+    }
+}
