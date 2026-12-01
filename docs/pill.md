@@ -13,6 +13,6 @@ controls.pill(c, "P", .{ .shape = .box, .tooltip = "Performance cores" });
 - `max_width` cuts a long label short with "…", whole in a tooltip and to a screen reader.
 - `lead` is a dot that glows (`dim` draws it faint, the off beat of a blink; `glow` sets its glow, 0 a plain dot, null 0.8 in the app's shape) or an icon. `shape` is `.capsule` or `.box`.
 - `size` (`.xs`) sets the label a point under the kit's text, and its padding, gap and corners follow it; `text_size`, `px`, `py`, `gap`, `radius` and `height` set them one by one. `pillLengths(opts)` gives them, to measure a pill before drawing it.
-- `mono` writes the label in the monospaced font, so figures line up from pill to pill; `weight`, and `fill` and `edge`, the tint's and border's opacity.
+- `mono` writes the label in the monospaced font, so figures line up from pill to pill; `weight`, and `tint_opacity` and `border_opacity`, how opaque the tint and the border are.
 - `pillOpen` leaves it open after its label, for a button in it; the caller ends it.
 - A screen reader hears its label, or `value_text` in its place for a symbol or an abbreviation, and its `tooltip` after it. It takes no keyboard.

@@ -30,9 +30,9 @@ pub const Options = struct {
     radius: ?f32 = null,
     /// The icon's size; null takes 45% of its side.
     icon_size: ?f32 = null,
-    /// The tint's and the border's opacity.
-    fill: f32 = 0.12,
-    edge: f32 = 0.45,
+    /// How opaque the tint and the border are, from 0 (clear) to 1.
+    tint_opacity: f32 = 0.12,
+    border_opacity: f32 = 0.45,
     /// A glow of the color around a lit tile, this opaque (0 for none),
     /// `glow_blur` wide.
     glow: f32 = 0,
@@ -74,8 +74,8 @@ pub fn iconTileOpen(c: *ui.Context, opts: Options) IconTileOpen {
     const col = parts.statusColor(t, opts.status, opts.color, .accent);
     const size = opts.size * k;
     var tile = ui.div(c).w(size).h(size).rounded((opts.radius orelse shape_mod.corner(opts.size * 0.28)) * k).center()
-        .bg(if (opts.lit) col.alpha(opts.fill) else t.surface)
-        .border(if (opts.lit) col.alpha(opts.edge) else t.border);
+        .bg(if (opts.lit) col.alpha(opts.tint_opacity) else t.surface)
+        .border(if (opts.lit) col.alpha(opts.border_opacity) else t.border);
     if (opts.lit and opts.glow > 0) tile = tile.shadow(.{ .color = col.alpha(opts.glow), .blur = opts.glow_blur * k, .y = 0 });
     if (opts.label.len > 0) ui.access.describe(c, tile.index, .{ .role = .image, .label = opts.label }) else ui.access.hide(c, tile.index);
     return .{ .box = tile, .icon_size = (opts.icon_size orelse opts.size * 0.45) * k, .icon_color = if (opts.lit) col else opts.icon_color orelse t.muted };
