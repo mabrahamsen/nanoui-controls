@@ -16,6 +16,7 @@ if (controls.segmented(c, &ranges, &range, .{ .label = "Range" })) refilter();
 - It returns true when a click or a key changed the choice, which shows in the frame it is made in.
 - It is one stop for Tab. The arrows, Home and End choose, passing disabled options; the keys it moves by are used up even at an end, and are its own when nanoui offers them first as shortcuts. Enter is the app's. A click chooses and gives it the keyboard; its ring shows as `setFocusRingShows` says.
 - A screen reader hears each option as a radio button, with its count or `loading_text` as its value and the group's `label` after it.
+- A `Choice`'s `loading` means its count is on its way: set it only while a request is out, not when nothing was asked or when the request failed. While it is on, nanoui draws the window at every refresh of the display, so one left on keeps an idle window busy; this holds for `tabStrip`'s too.
 - `segmentedOf` keeps the choice as a value of an enum, an option for each of its values in their order.
 - It is one row as wide as its options, for a few short ones: it doesn't shrink or wrap, and in a narrower parent it runs past its edge. For more options, or long ones, a `tabStrip` scrolls.
 - `size` or `text_size`, `background` and `border`, `px` and `py`, `max_count` (past it, "999+"), `disabled` and `scale`. Its corners follow the kit's radius and the app's shape.

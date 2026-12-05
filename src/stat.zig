@@ -80,7 +80,9 @@ pub const Options = struct {
     /// stat reads in a chart beside it; null draws none.
     key: ?ui.Color = null,
     /// A spinner in place of the figure, which isn't known yet: a figure
-    /// still loading never reads as 0.
+    /// still loading never reads as 0. On only while a request for it is out: off when nothing
+    /// was asked and when the request failed. While it is on, nanoui
+    /// draws the window at every refresh of the display.
     loading: bool = false,
     /// What a screen reader says while it is loading.
     loading_text: []const u8 = "loading",

@@ -112,6 +112,9 @@ pub const Item = struct {
     count_style: CountStyle = .plain,
     /// A spinner in the count's place, as its count isn't known yet: a
     /// count still loading never reads as 0, so `count` is ignored.
+    /// On only while a request for it is out: off when nothing
+    /// was asked and when the request failed. While it is on, nanoui
+    /// draws the window at every refresh of the display.
     loading: bool = false,
     /// Shown dimmed, it can't be chosen, and the keys pass it by: a place
     /// that is there but not now (an account offline).

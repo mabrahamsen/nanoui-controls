@@ -17,7 +17,9 @@ pub const Choice = struct {
     /// How many it holds, in a badge after the label; null for none.
     count: ?usize = null,
     /// A spinner in the count's place, for a count still loading: it
-    /// never reads as 0.
+    /// never reads as 0. On only while a request for it is out: off when nothing
+    /// was asked and when the request failed. While it is on, nanoui
+    /// draws the window at every refresh of the display.
     loading: bool = false,
     /// The count in the danger color, when above 0.
     alert: bool = false,
