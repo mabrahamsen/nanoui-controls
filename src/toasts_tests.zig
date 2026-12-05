@@ -369,3 +369,94 @@ test "the wheel over a toast leaves the page beneath it where it was" {
     t.settle(1);
     try std.testing.expect(t.findText("Row 0") == null or t.findText("Row 0").?.y < top);
 }
+
+/// The time bar's rect and the toast's, as drawn: the bar is the one box
+/// in the primary color, the toast the one in the popover's.
+fn timeBar(t: *ui.Tester) struct { bar: ?ui.Rect, box: ui.Rect } {
+    const tk = nanoui.kit.tokens(&t.ctx);
+    var bar: ?ui.Rect = null;
+    var box: ui.Rect = undefined;
+    for (t.ctx.nodes.items) |node| if (node.style.background) |b| {
+        if (std.meta.eql(b, tk.primary)) bar = t.ctx.rects.get(node.id).?;
+        if (std.meta.eql(b, tk.popover)) box = t.ctx.rects.get(node.id).?;
+    };
+    return .{ .bar = bar, .box = box };
+}
+
+/// One toast of 4 seconds with a time bar, on a plain page.
+const Timed = struct {
+    list: Toasts = .{},
+    still: bool = false,
+    fn view(x: *@This(), c: *ui.Context) void {
+        c.reduced_motion = x.still;
+        ui.div(c).sizeFull().end();
+        _ = toasts(c, &x.list, .{});
+    }
+};
+
+test "a toast's time bar runs along its foot, empties as its time passes, and stands still while it is stopped" {
+    var x: Timed = .{};
+    _ = x.list.show("Saved", .{ .seconds = 4, .time_bar = true });
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Timed.view), .{ .width = 600, .height = 400 });
+    defer t.deinit();
+    t.settle(1);
+    var at = timeBar(&t);
+    const first = at.bar.?;
+    // From the toast's left edge, at its foot, nearly full.
+    try std.testing.expectApproxEqAbs(at.box.x, first.x, 0.5);
+    try std.testing.expectApproxEqAbs(at.box.y + at.box.h, first.y + first.h, 0.5);
+    try std.testing.expect(first.w < at.box.w and first.w > at.box.w / 2);
+    // While its time runs, the window draws on.
+    try std.testing.expect(t.ctx.animating);
+    t.time += 1;
+    t.frame();
+    const later = timeBar(&t).bar.?;
+    try std.testing.expectApproxEqAbs(first.w - at.box.w / 4, later.w, 2);
+    // The pointer on it: the bar stands still.
+    const r = t.findText("Saved").?;
+    t.moveTo(r.x + 2, r.y + 2);
+    t.frame();
+    const held = timeBar(&t).bar.?.w;
+    t.time += 2;
+    t.frame();
+    at = timeBar(&t);
+    try std.testing.expectEqual(held, at.bar.?.w);
+}
+
+test "a toast without time or without the option has no time bar" {
+    for ([_]toast_mod.Show{ .{ .seconds = 0, .time_bar = true }, .{ .seconds = 4 } }) |opts| {
+        var x: Timed = .{};
+        _ = x.list.show("Saved", opts);
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, Timed.view), .{ .width = 600, .height = 400 });
+        defer t.deinit();
+        t.settle(1);
+        try std.testing.expect(t.hasText("Saved"));
+        try std.testing.expect(timeBar(&t).bar == null);
+    }
+}
+
+test "with reduced motion a toast's time bar empties a second at a time" {
+    var x: Timed = .{ .still = true };
+    _ = x.list.show("Saved", .{ .seconds = 4, .time_bar = true });
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Timed.view), .{ .width = 600, .height = 400 });
+    defer t.deinit();
+    t.frame();
+    t.frame();
+    var at = timeBar(&t);
+    try std.testing.expectApproxEqAbs(at.box.w, at.bar.?.w, 0.5);
+    // Half a second on, still the whole of it; a second and a half on,
+    // three quarters.
+    t.time += 0.5;
+    t.frame();
+    at = timeBar(&t);
+    try std.testing.expectApproxEqAbs(at.box.w, at.bar.?.w, 0.5);
+    t.time += 1;
+    t.frame();
+    at = timeBar(&t);
+    try std.testing.expectApproxEqAbs(at.box.w * 3 / 4, at.bar.?.w, 0.5);
+    // It wakes the window only as the next second passes.
+    try std.testing.expect(!t.ctx.animating);
+}

@@ -235,6 +235,10 @@ const ChipLook = struct {
 fn chip_(c: *ui.Context, v: []const u8, s: ChipLook) bool {
     const t = kit.tokens(c);
     const k = s.k;
+    const py: f32 = 2;
+    // A chip that closes is as tall as one that doesn't, without its
+    // padding down, so the × takes clicks from its top to its bottom.
+    const line = c.text.lineHeight(.{ .size = s.style.size, .mono = s.style.mono, .weight = .regular });
     const box = pill_mod.pillOpen(c, v, .{
         .color = s.color,
         .text_size = s.style.size,
@@ -243,22 +247,29 @@ fn chip_(c: *ui.Context, v: []const u8, s: ChipLook) bool {
         .tint_opacity = 0.12,
         .border_opacity = 0.35,
         .px = chip_px,
-        .py = 2,
-        .gap = close_gap,
+        .py = if (s.closes) 0 else py,
+        .gap = if (s.closes) 0 else close_gap,
+        .height = if (s.closes) line / k + 2 * py else null,
         .tooltip = s.tooltip,
         .max_width = s.max_width,
         .scale = k,
     });
     defer box.end();
     if (!s.closes) return false;
-    var x = ui.div(c).w(close_w * k).h(close_w * k).center().roundedFull().control();
-    const xi = focus.button(c, x.index, true);
+    // The box that takes the click: the gap before the ×, the × and the
+    // padding after it, as tall as the chip. The × draws in its 14
+    // points, its wash and ring with it.
+    c.node(box.index).style.padding.right = 0;
+    const hit = ui.div(c).row().hFull().itemsCenter().pl(close_gap * k).pr(chip_px * k).control();
+    defer hit.end();
+    const xi = focus.button(c, hit.index, true);
+    var x = ui.div(c).w(close_w * k).h(close_w * k).center().roundedFull();
     if (xi.hovered) x = x.bg(t.muted.alpha(0.25));
     if (focus.showRing(c, xi.focused)) x = x.border(focus.ring(c)).borderW(focus.ringWidth(c));
     defer x.end();
     const at = std.mem.indexOf(u8, s.remove_text, "{}");
     const name = if (at) |a| c.print("{s}{s}{s}", .{ s.remove_text[0..a], v, s.remove_text[a + 2 ..] }) else c.print("{s} {s}", .{ s.remove_text, v });
-    ui.access.describe(c, x.index, .{ .role = .button, .label = name });
+    ui.access.describe(c, hit.index, .{ .role = .button, .label = name });
     ui.icon(c, "xmark", .{ .size = 8 * k, .color = t.muted });
     return xi.clicked;
 }

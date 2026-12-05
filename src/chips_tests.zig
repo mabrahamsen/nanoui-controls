@@ -126,6 +126,34 @@ test "a chip's × is named, removes the chip on a click, and with Tab and Enter 
     try std.testing.expect(x.focused);
 }
 
+test "a chip's × takes a click anywhere from the gap before it to the chip's end, top to bottom" {
+    var x: Times = .{};
+    defer x.deinit();
+    for ([_][]const u8{ "9:00", "21:30" }) |v| {
+        try x.chips.append(std.testing.allocator, try std.testing.allocator.dupe(u8, v));
+        try x.invalid.append(std.testing.allocator, false);
+    }
+    var t: ui.Tester = undefined;
+    try start(&x, &t, Times.view);
+    defer t.deinit();
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    var hit: ?ui.Rect = null;
+    for (try elements(&t, &arena)) |e| if (std.mem.eql(u8, e.label, "Remove 9:00")) {
+        hit = e.rect;
+    };
+    const r = hit.?;
+    // The gap, the × and the padding after it: 3 + 14 + 8 points, and
+    // taller than the × itself.
+    try std.testing.expectApproxEqAbs(@as(f32, 25), r.w, 0.5);
+    try std.testing.expect(r.h > 14);
+    // Its far corner, outside the × drawn in the middle of it.
+    t.click(r.x + r.w - 1, r.y + 1);
+    t.settle(1);
+    try std.testing.expectEqual(@as(usize, 1), x.chips.items.len);
+    try std.testing.expectEqualStrings("21:30", x.chips.items[0]);
+}
+
 test "chips wrap onto new lines in a narrow box, the field on a line of its own when little is left" {
     const T = struct {
         buf: ui.TextBuffer = .{},

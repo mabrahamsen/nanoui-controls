@@ -5,7 +5,9 @@
 //! the kit's radio group keeps its option, is ringed. A click chooses one;
 //! so do Left, Right, Home and End while the row has the keyboard, which
 //! it takes as the grid does: from a click, from Tab, or from
-//! `c.focusNext` just before it.
+//! `c.focusNext` just before it. Up and Down move as Left and Right in
+//! one row, and a row up or down in swatches that wrap, as a card
+//! choice's keys: where no swatch is above or below, they stay.
 //!
 //!     const colors = [_]controls.Swatch{ .{ .color = red, .label = "Red" }, .{ .color = blue, .label = "Blue" } };
 //!     if (controls.swatches(c, &colors, &chosen, .{})) apply(colors[chosen.?].color);
@@ -29,8 +31,8 @@ pub const Options = struct {
     /// Between the swatches, in points before `scale`.
     gap: f32 = 6,
     /// As wide as the parent, the swatches wrapping onto as many rows as
-    /// they need, with `gap` between the rows too. The keys still go
-    /// through them in order.
+    /// they need, with `gap` between the rows too. Left and Right still go
+    /// through them in order, and Up and Down move a row.
     wrap: bool = false,
     /// Each swatch's edge; null takes the theme's border.
     border: ?ui.Color = null,
@@ -70,10 +72,15 @@ pub fn swatches(c: *ui.Context, colors: []const Swatch, selected: *?usize, opts:
     const at: ?usize = if (selected.*) |i| (if (i < colors.len) i else null) else null;
     if (own.focused and colors.len > 0) focus.keysOf(c, &.{ .left, .right, .up, .down, .home, .end });
     if (own.focused and colors.len > 0) if (c.input.key) |key| {
+        // Up and Down move a row in swatches that wrap, staying where no
+        // swatch is there; in one row, they move as Left and Right, as a
+        // radio group's keys.
+        const step: usize = if (rows) |f| f.per_row else 1;
         switch (key) {
-            // Up and Down as Left and Right, as a radio group's keys.
-            .left, .up => selected.* = if (at) |i| i -| 1 else 0,
-            .right, .down => selected.* = if (at) |i| @min(i + 1, colors.len - 1) else 0,
+            .left => selected.* = if (at) |i| i -| 1 else 0,
+            .right => selected.* = if (at) |i| @min(i + 1, colors.len - 1) else 0,
+            .up => selected.* = if (at) |i| (if (i >= step) i - step else i) else 0,
+            .down => selected.* = if (at) |i| (if (i + step < colors.len) i + step else i) else 0,
             .home => selected.* = 0,
             .end => selected.* = colors.len - 1,
             else => {},
@@ -371,5 +378,30 @@ test "with wrap, swatches wrap onto rows in a narrow parent, keeping their gap, 
     for (0..palette.len) |i| {
         t.key(.right);
         try std.testing.expectEqual(@as(?usize, i), x.chosen);
+    }
+}
+
+test "with wrap, Up and Down move a row, and stay where no swatch is there" {
+    const T = struct {
+        const five = palette ++ [_]Swatch{.{ .color = .hex(0xa855f7), .label = "Purple" }};
+        chosen: ?usize = 1,
+        fn view(x: *@This(), c: *ui.Context) void {
+            const box = ui.div(c).column().w(70);
+            defer box.end();
+            if (c.frame == 0) c.focusNext(false);
+            _ = swatches(c, &five, &x.chosen, .{ .wrap = true });
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 300, .height = 120 });
+    defer t.deinit();
+    t.settle(2);
+    // Two to a row: 0 1 / 2 3 / 4. Nothing is under 3, so Down stays.
+    const Key = @TypeOf(t.ctx.input.key.?);
+    const steps = [_]struct { Key, usize }{ .{ .down, 3 }, .{ .down, 3 }, .{ .left, 2 }, .{ .down, 4 }, .{ .up, 2 }, .{ .up, 0 }, .{ .up, 0 } };
+    for (steps) |s| {
+        t.key(s[0]);
+        try std.testing.expectEqual(@as(?usize, s[1]), x.chosen);
     }
 }

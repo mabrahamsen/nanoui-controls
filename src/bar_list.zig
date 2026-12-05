@@ -90,6 +90,9 @@ pub const Options = struct {
     /// Room round each row's content, as a list of rows to click has; false
     /// takes the content out to the list's edges.
     padded: bool = true,
+    /// What the rows are ("Sensors"): a screen reader hears them as a list
+    /// by this name, each row in it.
+    label: []const u8 = "",
     /// The bars' color; null takes the theme's accent.
     color: ?ui.Color = null,
     /// Colors from an empty bar to a full one: each bar takes the color
@@ -136,6 +139,7 @@ pub fn barList(c: *ui.Context, items: []const Item, opts: Options) ?usize {
     const max = chart.scaleTop(opts.min, opts.max, opts.fixed_max, largest);
     const col = ui.div(c).column().wFull().gap(opts.gap * k);
     defer col.end();
+    ui.access.describe(c, col.index, .{ .role = .list, .label = opts.label });
     var clicked: ?usize = null;
     const text = opts.text_size orelse opts.size.text();
     // Slots and columns only when a row has something for them, so the
@@ -246,7 +250,7 @@ const Folders = struct {
     fn view(f: *Folders, c: *ui.Context) void {
         const root = ui.div(c).column().w(400);
         defer root.end();
-        if (barList(c, &items, .{ .clickable = true })) |i| f.clicked = i;
+        if (barList(c, &items, .{ .clickable = true, .label = "Folders" })) |i| f.clicked = i;
         if (c.input.key != null) f.leaked += 1;
         if (c.changed) f.changed += 1;
     }
@@ -284,7 +288,7 @@ test "a bar list scales its bars to the largest, and draws none for a bad value"
     try std.testing.expect(t.hasText("Photos") and t.hasText("40 GB"));
 }
 
-test "a clickable bar list says which row was clicked, and names each row" {
+test "a clickable bar list says which row was clicked, and names each row in a list" {
     var f: Folders = .{};
     var t: ui.Tester = undefined;
     try t.init(std.testing.allocator, .init(&f, Folders.view), .{ .width = 500, .height = 200 });
@@ -296,10 +300,17 @@ test "a clickable bar list says which row was clicked, and names each row" {
     defer arena.deinit();
     var list: std.ArrayList(ui.access.Element) = .empty;
     try ui.access.tree(&t.ctx, arena.allocator(), &list);
-    try std.testing.expectEqual(@as(usize, 3), list.items.len);
-    try std.testing.expectEqual(ui.access.Role.button, list.items[0].role);
-    try std.testing.expectEqualStrings("Photos", list.items[0].label);
-    try std.testing.expectEqualStrings("40 GB", list.items[0].value);
+    // A list by its label, and its three rows in it.
+    try std.testing.expectEqual(@as(usize, 4), list.items.len);
+    const folders = list.items[0];
+    try std.testing.expectEqual(ui.access.Role.list, folders.role);
+    try std.testing.expectEqualStrings("Folders", folders.label);
+    for (list.items[1..]) |e| {
+        try std.testing.expectEqual(ui.access.Role.button, e.role);
+        try std.testing.expectEqual(folders.id, e.container);
+    }
+    try std.testing.expectEqualStrings("Photos", list.items[1].label);
+    try std.testing.expectEqualStrings("40 GB", list.items[1].value);
 }
 
 test "a clickable bar list's rows take the keyboard, and Enter clicks one" {

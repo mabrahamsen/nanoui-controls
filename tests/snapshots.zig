@@ -1310,14 +1310,14 @@ test "segmented groups and tab strips, light and dark" {
 }
 
 /// Toasts in the bottom right corner: a plain one, each status, a title,
-/// and an action.
+/// and an action with its time running out.
 const Toasting = struct {
     list: controls.Toasts = .{},
 
     fn view(x: *Toasting, c: *ui.Context) void {
         if (x.list.n == 0) {
             _ = x.list.show("Saved.", .{ .seconds = 0 });
-            _ = x.list.show("Restored 120 files.", .{ .status = .success, .action = "Undo", .seconds = 0 });
+            _ = x.list.show("Restored 120 files.", .{ .status = .success, .action = "Undo", .seconds = 8, .time_bar = true });
             _ = x.list.show("The repository is locked by another client.", .{ .status = .danger, .title = "Backup failed", .seconds = 0 });
         }
         ui.div(c).sizeFull().end();

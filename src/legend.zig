@@ -41,6 +41,9 @@ pub const Options = struct {
     /// As wide as its parent, or only as wide as its items: they still
     /// run on to a new line where the parent's width ends.
     width: Width = .fill,
+    /// What the colors are the key to ("Memory"): a screen reader hears
+    /// the items as a list by this name, each item in it.
+    label: []const u8 = "",
 
     pub const Width = enum { fill, fit };
 };
@@ -54,9 +57,11 @@ pub fn legend(c: *ui.Context, opts: Options) Legend {
         const room = if (chart.lastSize(c, probe.index)) |s| s.w else c.size.w;
         probe.end();
         const box = ui.div(c).column().gap(opts.row_gap * opts.scale);
+        ui.access.describe(c, box.index, .{ .role = .list, .label = opts.label });
         return .{ .c = c, .box = box, .opts = opts, .width = room };
     }
     const box = ui.div(c).column().wFull().gap(opts.row_gap * opts.scale);
+    ui.access.describe(c, box.index, .{ .role = .list, .label = opts.label });
     // The width as the last frame laid it out; until then, the window's.
     const width = if (chart.lastSize(c, box.index)) |s| s.w else c.size.w;
     return .{ .c = c, .box = box, .opts = opts, .width = width };

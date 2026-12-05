@@ -4,11 +4,18 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ## Unreleased
 
+### Added
+
+- Bar list, legend and pager: `label`. A screen reader hears the rows, the items or the page buttons as a list by that name, each in it; they were loose elements.
+- Toasts: `time_bar` on `show`, a thin bar along the toast's foot in its status's color that empties as its time runs and stands still while it is stopped, so the user sees how long an action is offered. With reduced motion it empties a second at a time; a toast with `seconds = 0` has none.
+
 ### Changed
 
-- The README is an overview: the controls in a table, installing, using one and what they share. How each control is used, its options, its keys and what a screen reader hears are in `docs/`, a page for each control or family and for what they share, which the package includes.
+- The README is an overview: the controls in a table, installing, using one and what they share. How each control is used, its options, its keys and what a screen reader hears are in `docs/`, a page for each control or family and for what they share, which the package includes. The charts' page says how to box an inspectable chart's plot without hiding its keyboard ring.
 - Format: `day`, `dayTime`, `dayBuf` and `dayTimeBuf` take `Offsets`, the zone's offset at the moment written (`at`) and at now (`now`), in place of one `offset`, and read each moment at its own. A moment on the other side of a change to or from summer time read an hour off, and near midnight a day off: in Oslo, 23:30 on the Saturday before summer time began read on the Monday as "Yesterday 00:30", and now reads "Sat 28 Mar 23:30". `.one(offset)` reads as before, so a call moves over with one change.
 - Callout, pill and iconTile: `fill` and `edge`, the tint's and the border's opacity, are `tint_opacity` and `border_opacity`. `.fill = 0.1` set an opacity on a pill and wouldn't compile on a card, whose `fill` is a `Surface`'s color. They draw as before; a call that set them renames them.
+- Swatches that `wrap`: Up and Down move a row, staying where no swatch is above or below, as `cardChoice`'s keys do. They moved one swatch, as Left and Right.
+- Chips: a chip's × takes a click anywhere from the gap before it to the chip's end and the chip's whole height, 25 points across, where it took one in its 14-point circle. It looks as before.
 
 ### Fixed
 

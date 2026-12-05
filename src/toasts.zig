@@ -46,6 +46,11 @@ pub const Show = struct {
     action: []const u8 = "",
     /// How long it stays, in seconds; 0 stays until it is closed.
     seconds: f32 = 4,
+    /// A thin bar along its foot, in its status's color, that empties as
+    /// its time runs out and stands still while it is stopped, so the user
+    /// sees how long an action is offered. With reduced motion it empties
+    /// a second at a time. None with `seconds` 0.
+    time_bar: bool = false,
     /// The caller's own numbers: which kind of toast it is, and which
     /// thing it is about (an index, an id), given back with its action.
     tag: u32 = 0,
@@ -59,6 +64,7 @@ pub const Toast = struct {
     payload: u64,
     status: kit.Status,
     seconds: f32,
+    time_bar: bool,
 
     // The rest is the toast's own: callers read the texts with the
     // methods.
@@ -111,6 +117,7 @@ pub const Toasts = struct {
             std.mem.eql(u8, x.text(), text) and std.mem.eql(u8, x.title(), title) and std.mem.eql(u8, x.action(), act))
         {
             x.seconds = opts.seconds;
+            x.time_bar = opts.time_bar;
             x.ends = null;
             x.left = opts.seconds;
             x.leaving = false;
@@ -121,7 +128,7 @@ pub const Toasts = struct {
             std.mem.copyForwards(Toast, t.list[0 .. max - 1], t.list[1..max]);
             t.n -= 1;
         }
-        var x: Toast = .{ .id = t.next_id, .tag = opts.tag, .payload = opts.payload, .status = opts.status, .seconds = opts.seconds, .left = opts.seconds };
+        var x: Toast = .{ .id = t.next_id, .tag = opts.tag, .payload = opts.payload, .status = opts.status, .seconds = opts.seconds, .time_bar = opts.time_bar, .left = opts.seconds };
         t.next_id +%= 1;
         x.title_len = @intCast(title.len);
         @memcpy(x.title_buf[0..x.title_len], title);
@@ -261,6 +268,7 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
         const box = ui.div(c).row().wFull().itemsCenter().gap(10 * k).px(12 * k).py(10 * k).rounded(shape_mod.corner(t.radius + 2) * k)
             .bg(t.popover).border(if (toast.status == .neutral) t.border else col.alpha(0.55))
             .shadow(.{ .color = t.shadow.alpha(0.9), .blur = 24 * k, .y = 8 * k }).occlude().motion(f);
+        if (toast.time_bar) c.node(box.index).style.clip = true;
         // Over the page: its clicks, wheel and scrollbars stop at the toast.
         const it = parts.still(c, box);
         defer box.end();
@@ -315,6 +323,7 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
             }
         }
         if (toast.leaving) c.changed = true;
+        if (shown and toast.time_bar and toast.seconds > 0 and toast.height > 0 and !toast.leaving) timeBar(c, toast, w, k);
     }
     // One gone a frame is plenty.
     if (gone) |id| {
@@ -323,6 +332,23 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
     }
     if (std.math.isFinite(soonest)) c.frameIn(soonest);
     return hit;
+}
+
+/// The time `toast` has left as a bar along its foot, `w` wide at full
+/// time; it asks for the frames that move it while its time runs.
+fn timeBar(c: *ui.Context, toast: *const Toast, w: f32, k: f32) void {
+    const still = c.reduced_motion or c.reduce_motion;
+    const running = toast.ends != null;
+    const left: f32 = if (toast.ends) |e| @floatCast(@max(0, e - c.time)) else toast.left;
+    // With reduced motion, a second at a time: the whole seconds left.
+    const shown = if (still) @ceil(left) else left;
+    const share = std.math.clamp(shown / toast.seconds, 0, 1);
+    if (running) {
+        if (still) c.frameIn(@max(0.01, left - @floor(left))) else c.animationFrame();
+    }
+    const h = 2 * k;
+    // From the box's padding to its foot; the box's corners clip its ends.
+    ui.div(c).absolute().offset(-12 * k, toast.height - 10 * k - h).w(w * share).h(h).bg(parts.statusColor(kit.tokens(c), toast.status, null, .accent)).end();
 }
 
 test {
