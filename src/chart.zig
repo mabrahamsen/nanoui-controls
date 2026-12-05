@@ -1,12 +1,14 @@
 //! What the charts share: their part of a bar, ramps of colors, the
-//! kit's track, lines at values and an axis for them, texts under a
-//! chart, and inspecting a chart's slots with the pointer and the keys,
-//! with a tooltip. Not a control of its own.
+//! kit's track, lines at values and an axis for them and their ticks
+//! (`ticks.zig`), texts under a chart, and inspecting a chart's slots
+//! with the pointer and the keys, with a tooltip. Not a control of its
+//! own.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const kit = nanoui.kit;
 const focus = @import("focus.zig");
+const ticks_mod = @import("ticks.zig");
 
 /// One part of a bar: `value` its share, and its color. A part that is
 /// negative or not a number counts as 0, unless the chart has room below
@@ -181,6 +183,8 @@ pub const Axis = enum { none, start, end };
 pub const FrameSpec = struct {
     axis: Axis = .none,
     lines: []const ValueLine = &.{},
+    /// Labelled in the axis too, after the value lines.
+    ticks: ticks_mod.Ticks = .{},
     /// The scale, as `valueLines` takes it.
     lo: f32 = 0,
     hi: f32 = 1,
@@ -223,6 +227,9 @@ pub const Frame = struct {
             for (spec.lines) |l| if (l.label.len > 0) {
                 f.gutter = @max(f.gutter, @ceil(c.text.width(l.label, axis_style)) + 6 * k);
             };
+            for (0..spec.ticks.count) |i| {
+                f.gutter = @max(f.gutter, @ceil(c.text.width(spec.ticks.label(c, i), axis_style)) + 6 * k);
+            }
         }
         if (spec.axis == .start) f.drawGutter(c);
         return f;
@@ -264,7 +271,7 @@ pub const Frame = struct {
 
     /// The labels of the value lines, each level with its line, at the
     /// gutter's edge by the chart; one that would overlap the one above
-    /// it is left out.
+    /// it is left out. Then the ticks', where they overlap none of them.
     fn drawGutter(f: Frame, c: *ui.Context) void {
         const s = f.spec;
         const k = s.scale;
@@ -285,18 +292,38 @@ pub const Frame = struct {
             }
         }.above);
         var last: ?f32 = null;
+        var placed: std.ArrayList(f32) = .empty;
         for (order) |i| {
             const l = s.lines[i];
             if (l.label.len == 0 or !(l.value >= s.lo and l.value <= s.hi)) continue;
             const y = @round(s.top + (s.hi - l.value) / (s.hi - s.lo) * (h - s.top));
             if (last) |prev| if (y - prev < 11 * k) continue;
             last = y;
-            const tw = @ceil(c.text.width(l.label, style));
-            const x = if (s.axis == .start) f.gutter - tw - 4 * k else 4 * k;
-            const d = ui.div(c).absolute().offset(x, std.math.clamp(y - 6 * k, 0, @max(0, h - 12 * k))).h(12 * k);
-            defer d.end();
-            ui.text(c, l.label, style);
+            placed.append(c.alloc(), y) catch {};
+            f.gutterLabel(c, l.label, y, h, style);
         }
+        const tk = s.ticks;
+        var i = tk.count;
+        next: while (i > 0) {
+            i -= 1;
+            const v = tk.at(i);
+            if (!ticks_mod.Ticks.within(v, s.lo, s.hi) or tk.atLine(v, s.lines)) continue;
+            const y = @round(s.top + (s.hi - @min(v, s.hi)) / (s.hi - s.lo) * (h - s.top));
+            for (placed.items) |p| if (@abs(y - p) < 11 * k) continue :next;
+            placed.append(c.alloc(), y) catch {};
+            f.gutterLabel(c, tk.label(c, i), y, h, style);
+        }
+    }
+
+    /// `text` in the gutter, `h` tall, level with `y` and at its edge by
+    /// the chart.
+    fn gutterLabel(f: Frame, c: *ui.Context, text: []const u8, y: f32, h: f32, style: ui.TextStyle) void {
+        const k = f.spec.scale;
+        const tw = @ceil(c.text.width(text, style));
+        const x = if (f.spec.axis == .start) f.gutter - tw - 4 * k else 4 * k;
+        const d = ui.div(c).absolute().offset(x, std.math.clamp(y - 6 * k, 0, @max(0, h - 12 * k))).h(12 * k);
+        defer d.end();
+        ui.text(c, text, style);
     }
 };
 
@@ -305,11 +332,18 @@ pub const Frame = struct {
 /// called `unnamed` (its `chart_text`), and any other is left out, as a
 /// decoration.
 pub fn describe(c: *ui.Context, index: u32, label: []const u8, value: []const u8, interactive: bool, unnamed: []const u8) void {
+    describeScale(c, index, label, value, "", interactive, unnamed);
+}
+
+/// As `describe`, with `hint` said after the value: the chart's scale
+/// ("0 to 50 ms"). nanoui's adjustable elements take no hint, so an
+/// interactive chart is heard without it.
+pub fn describeScale(c: *ui.Context, index: u32, label: []const u8, value: []const u8, hint: []const u8, interactive: bool, unnamed: []const u8) void {
     if (label.len == 0 and !interactive) return ui.access.hide(c, index);
     // An interactive chart is adjustable: a screen reader's swipes step
     // through its slots, saying each one's tooltip as its value.
     if (interactive) return c.adjustable(index, .{ .role = .image, .label = if (label.len > 0) label else unnamed, .value = value });
-    ui.access.describe(c, index, .{ .role = .image, .label = label, .value = value });
+    ui.access.describe(c, index, .{ .role = .image, .label = label, .value = value, .hint = hint });
 }
 
 /// What the pointer or the keys point at in a chart of `count` slots

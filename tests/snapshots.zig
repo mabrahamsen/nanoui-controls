@@ -311,7 +311,7 @@ const Charts = struct {
         {
             const row = ui.div(c).row().wFull().gap(10).h(40);
             defer row.end();
-            controls.trend(c, &history, .{ .capacity = 16, .height = .fill, .value_lines = &.{.{ .value = 0.5 }} });
+            _ = controls.trend(c, &history, .{ .capacity = 16, .height = .fill, .value_lines = &.{.{ .value = 0.5 }} });
             var b = controls.bars(c, .{ .count = read.len, .height = .fill, .gap = 2 });
             while (b.next()) |slot| slot.bar(&.{ .{ .value = read[slot.index], .color = t.primary }, .{ .value = write[slot.index], .color = t.success } });
             b.end();
@@ -1159,6 +1159,31 @@ test "bars with a baseline and a fade, and stats with a key, light and dark" {
     var x: u8 = 0;
     try expectView("charts-keyed", .init(&x, keyedCharts), .{ .height = 170 });
     try expectView("charts-keyed-dark", .init(&x, keyedCharts), .{ .height = 170, .dark = true });
+}
+
+/// Charts with ticks at round values: bars whose top grew to a step,
+/// labelled in an axis with a value line between two ticks; a line
+/// labelled inside, a value line in a tick's place; and a trend from a
+/// min above zero, its axis at its end.
+fn tickedCharts(_: *u8, c: *ui.Context) void {
+    const t = kit.tokens(c);
+    const latency = [_]f32{ 12, 18, 9, 27, 42, 31, 22, 15, 19, 36, 24, 17 };
+    const load = [_]f32{ 22, 35, 30, 58, 64, 41, 77, 92, 70, 66, 48, 55 };
+    const temps = [_]f32{ 41, 44, 52, 61, 58, 66, 72, 69, 63, 57 };
+    const root = ui.div(c).column().sizeFull().p(10).gap(12);
+    defer root.end();
+    var b = controls.bars(c, .{ .count = latency.len, .units = true, .max = 10, .ticks = 6, .tick_units = "ms", .axis = .start, .value_lines = &.{.{ .value = 35, .label = "SLO" }}, .height = .{ .px = 100 }, .gap = 2, .start_text = "-12 s", .end_text = "now" });
+    while (b.next()) |slot| slot.bar(&.{.{ .value = latency[slot.index], .color = t.primary }});
+    b.end();
+    var l = controls.line(c, &.{.{ .values = &load, .area = 0.15 }}, .{ .capacity = load.len, .max = 100, .fixed_max = true, .ticks = 5, .tick_units = "%", .value_lines = &.{.{ .value = 50, .label = "half" }}, .height = .{ .px = 72 } });
+    l.end();
+    _ = controls.trend(c, &temps, .{ .capacity = 12, .min = 20, .max = 60, .ticks = 4, .tick_units = "°C", .axis = .end, .height = .{ .px = 48 }, .fade = null });
+}
+
+test "charts with ticks at round values, light and dark" {
+    var x: u8 = 0;
+    try expectView("charts-ticks", .init(&x, tickedCharts), .{ .height = 300 });
+    try expectView("charts-ticks-dark", .init(&x, tickedCharts), .{ .height = 300, .dark = true });
 }
 
 /// Pills in each status, lead and shape, and a size up; captions with an

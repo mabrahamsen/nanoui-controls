@@ -7,7 +7,7 @@
 //!     const controls = @import("nanoui_controls");
 //!
 //!     var g = controls.grid(c, &columns, .{ .count = files.len, .sort = &sort });
-//!     controls.trend(c, load, .{ .capacity = 60, .label = "CPU load" });
+//!     _ = controls.trend(c, load, .{ .capacity = 60, .label = "CPU load" });
 
 const grid_mod = @import("grid.zig");
 pub const grid = grid_mod.grid;
@@ -55,6 +55,7 @@ pub const BarsSlot = bars_mod.Slot;
 
 const trend_mod = @import("trend.zig");
 pub const trend = trend_mod.trend;
+pub const Trend = trend_mod.Trend;
 pub const TrendOptions = trend_mod.Options;
 
 const line_mod = @import("line.zig");
@@ -249,6 +250,7 @@ test {
     _ = grid_mod;
     _ = pager_mod;
     _ = chart_mod;
+    _ = @import("ticks.zig");
     _ = bars_mod;
     _ = trend_mod;
     _ = line_mod;
