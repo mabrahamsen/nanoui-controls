@@ -8,6 +8,8 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 - Bar list, legend and pager: `label`. A screen reader hears the rows, the items or the page buttons as a list by that name, each in it; they were loose elements.
 - Toasts: `time_bar` on `show`, a thin bar along the toast's foot in its status's color that empties as its time runs and stands still while it is stopped, so the user sees how long an action is offered. With reduced motion it empties a second at a time; a toast with `seconds = 0` has none.
+- Bars, trend and line: `ticks`, the most lines to draw across at round values (steps of 1, 2, 2.5 or 5 times a power of ten), each labelled with its figure and `tick_units` ("50 ms", "50%") in the theme's muted color, in the `axis` when there is one. A top that rises grows on to the next step, so the top line has a label; `fixed_max` keeps its top and finds the steps inside it. Value lines are drawn over them, and a tick at a value line's value isn't drawn. A screen reader hears the scale once, as the chart's hint ("0 to 50 ms"). A chart whose scale rises with its data could say what its scale was only through value lines picked before the call.
+- Bars and line: `top` and `bottom`, the values at the chart's top and bottom this frame, among the fields callers read, to show the scale elsewhere ("peak 42 ms") or place a value line at the top.
 
 ### Changed
 
@@ -16,6 +18,7 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 - Callout, pill and iconTile: `fill` and `edge`, the tint's and the border's opacity, are `tint_opacity` and `border_opacity`. `.fill = 0.1` set an opacity on a pill and wouldn't compile on a card, whose `fill` is a `Surface`'s color. They draw as before; a call that set them renames them.
 - Swatches that `wrap`: Up and Down move a row, staying where no swatch is above or below, as `cardChoice`'s keys do. They moved one swatch, as Left and Right.
 - Chips: a chip's × takes a click anywhere from the gap before it to the chip's end and the chip's whole height, 25 points across, where it took one in its 14-point circle. It looks as before.
+- Trend: returns a `Trend`, its `top` and `bottom` this frame, as `Bars` and `Line` have them. It returned nothing, so a call that ignores it now needs `_ =`.
 
 ### Fixed
 

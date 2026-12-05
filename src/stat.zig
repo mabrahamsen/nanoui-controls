@@ -194,7 +194,7 @@ fn draw(c: *ui.Context, box: ui.Div, label: []const u8, value: []const u8, opts:
     const detail_cut = opts.detail.len > 0 and line(c, opts.detail, .{ .size = opts.size.text() - 1.5, .color = t.muted }, opts.wrap);
     if (opts.history.len > 0) {
         ui.div(c).h(2 * opts.scale).end();
-        trend_mod.trend(c, opts.history, .{
+        _ = trend_mod.trend(c, opts.history, .{
             .capacity = if (opts.history_capacity > 0) opts.history_capacity else opts.history.len,
             .head = opts.history_head,
             .height = .{ .px = @round(opts.size.height() * 0.85) },

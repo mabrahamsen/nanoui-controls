@@ -2,8 +2,8 @@
 //! times a second. Stats sum it up at the top. The CPU's load is a trend
 //! with a line at half and a meter, and how it changed each time is bars
 //! up and down from zero. Network traffic is a line chart of read and
-//! write, filled under; point at it, or click it and use Left and Right,
-//! to read a moment's figures. Memory is a donut and a breakdown by kind
+//! write, filled under, its scale in ticks that rise with it; point at
+//! it, or click it and use Left and Right, to read a moment's figures. Memory is a donut and a breakdown by kind
 //! with a legend that runs on to new lines in a narrow window, disk use
 //! is a list of bars by folder (click one), the fan is a level that
 //! glows, and a strip shows the heat ramp. "Running" pauses the readings,
@@ -87,7 +87,6 @@ pub const Monitor = struct {
     opened: ?usize = null,
 
     const total = 24;
-    const traffic_top = 40;
 
     pub fn view(m: *Monitor, c: *ui.Context) void {
         const t = kit.tokens(c);
@@ -151,7 +150,7 @@ pub const Monitor = struct {
         }
 
         section(c, "CPU", c.print("{d:.0}%", .{load * 100}));
-        controls.trend(c, m.load.slice(), .{
+        _ = controls.trend(c, m.load.slice(), .{
             .capacity = capacity,
             .head = m.load.head,
             .height = .{ .px = 48 },
@@ -196,8 +195,10 @@ pub const Monitor = struct {
             }, .{
                 .capacity = capacity,
                 .height = .{ .px = 72 },
-                .max = traffic_top,
-                .value_lines = &.{ .{ .value = 40, .label = "40" }, .{ .value = 20, .label = "20" } },
+                // The top rises with the traffic, to a round value labelled
+                // in the axis.
+                .max = 10,
+                .ticks = 5,
                 .axis = .end,
                 .start_text = "−15 s",
                 .end_text = "now",
@@ -337,7 +338,7 @@ pub fn catalog(c: *ui.Context, shelf: Shelf) void {
             _ = controls.statButton(c, "statButton", "3", .{ .unit = "alerts", .detail = "click, or Tab and Enter", .size = .sm });
         }
         section(c, "trend", "a history as bars");
-        controls.trend(c, &history, .{ .capacity = 24, .height = .{ .px = 40 }, .ramp = &heat, .value_lines = &.{.{ .value = 0.5, .label = "50%" }} });
+        _ = controls.trend(c, &history, .{ .capacity = 24, .height = .{ .px = 40 }, .ramp = &heat, .value_lines = &.{.{ .value = 0.5, .label = "50%" }} });
         section(c, "line", "histories as lines, filled under");
         {
             var l = controls.line(c, &.{ .{ .values = &history, .area = 0.15 }, .{ .values = &other, .color = t.success } }, .{ .capacity = 16, .height = .{ .px = 64 }, .interactive = true, .label = "Two histories" });

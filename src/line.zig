@@ -17,7 +17,7 @@ const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const kit = nanoui.kit;
 const chart = @import("chart.zig");
-const trend_mod = @import("trend.zig");
+const ticks_mod = @import("ticks.zig");
 
 /// One line of the chart.
 pub const Series = struct {
@@ -46,8 +46,14 @@ pub const Options = struct {
     line_width: f32 = 1.5,
     /// Lines across at these values, behind the lines.
     value_lines: []const chart.ValueLine = &.{},
-    /// The value lines' labels in a gutter at the chart's start or end,
-    /// as `bars`' axis.
+    /// The most lines across at round values, each labelled with its
+    /// figure and `tick_units`, as `bars`' (`ticks`): a top that rises
+    /// grows on to the next of them, and `fixed_max` keeps it. 0 draws
+    /// none.
+    ticks: u8 = 0,
+    tick_units: []const u8 = "",
+    /// The value lines' and the ticks' labels in a gutter at the chart's
+    /// start or end, as `bars`' axis.
     axis: chart.Axis = .none,
     /// Under the chart at its two ends, as `bars`' ("-60 s", "now").
     start_text: []const u8 = "",
@@ -76,9 +82,11 @@ pub fn line(c: *ui.Context, series: []const Series, opts: Options) Line {
             most = @max(most, v);
         }
     }
-    const peak = chart.scaleTop(opts.min, opts.max, opts.fixed_max, most);
+    // The top grown to a tick, unless fixed.
+    const ticks = ticks_mod.scale(opts.min, chart.scaleTop(opts.min, opts.max, opts.fixed_max, most), !(opts.fixed_max and opts.max != null), opts.ticks, opts.tick_units);
+    const peak = ticks.top;
     const pad = inset(opts);
-    const frame: chart.Frame = .open(c, opts.width, .{ .axis = opts.axis, .lines = opts.value_lines, .lo = opts.min, .hi = peak, .top = pad, .start_text = opts.start_text, .end_text = opts.end_text, .scale = k }, opts.height != .px);
+    const frame: chart.Frame = .open(c, opts.width, .{ .axis = opts.axis, .lines = opts.value_lines, .ticks = ticks, .lo = opts.min, .hi = peak, .top = pad, .start_text = opts.start_text, .end_text = opts.end_text, .scale = k }, opts.height != .px);
     const box = ui.div(c);
     frame.size(c, box.index, opts.width, opts.height);
     // The slots before the longest history are empty: the pointer and the
@@ -86,7 +94,11 @@ pub fn line(c: *ui.Context, series: []const Series, opts: Options) Line {
     var longest: usize = 0;
     for (series) |s| longest = @max(longest, @min(s.values.len, opts.capacity));
     const in: chart.Inspect = if (opts.interactive) .beginFrom(c, box.index, opts.capacity, opts.capacity - longest, true) else .{};
-    // The value lines first, so the canvas draws over them.
+    // The ticks and the value lines first, so the canvas draws over them,
+    // and the value lines over the ticks.
+    if (opts.ticks > 0) {
+        ticks_mod.draw(c, ticks, opts.value_lines, chart.linesHeight(c, opts.height, k, box.index), pad, opts.min, peak, opts.axis == .none);
+    }
     if (opts.value_lines.len > 0) {
         const lines_h = chart.linesHeight(c, opts.height, k, box.index);
         chart.valueLines(c, opts.value_lines, lines_h, pad, opts.min, peak, opts.axis == .none);
@@ -139,7 +151,7 @@ pub fn line(c: *ui.Context, series: []const Series, opts: Options) Line {
             cv.circle(.{ .x = x, .y = at.y(f, h, pad) }, 2.5 * k, s.color orelse t.primary);
         }
     };
-    return .{ .current = in.current, .focused = in.focused, .c = c, .box = box, .frame = frame, .opts = opts, .series = series, .inspect = in };
+    return .{ .current = in.current, .focused = in.focused, .top = peak, .bottom = opts.min, .c = c, .box = box, .frame = frame, .opts = opts, .series = series, .inspect = in, .ticks = ticks };
 }
 
 /// How far the readings sit in from the chart's sides and top, so the
@@ -159,6 +171,10 @@ pub const Line = struct {
     current: ?usize,
     /// The chart has the keyboard.
     focused: bool,
+    /// The values at the chart's top and bottom this frame: `max`, or the
+    /// peak above it, grown to a tick with `ticks`; and `min`.
+    top: f32,
+    bottom: f32,
 
     // The rest is the chart's own.
     c: *ui.Context,
@@ -167,6 +183,7 @@ pub const Line = struct {
     opts: Options,
     series: []const Series,
     inspect: chart.Inspect,
+    ticks: ticks_mod.Ticks,
     tip: []const u8 = "",
 
     /// Series `s`'s reading in slot `i`, as drawn: null where it has none,
@@ -194,7 +211,7 @@ pub const Line = struct {
             const x = pad + (if (n <= 1) 1 else @as(f32, @floatFromInt(l.current.?)) / @as(f32, @floatFromInt(n - 1))) * (r.w - 2 * pad);
             l.inspect.tooltip(c, .{ .x = r.x + x - 1, .y = r.y, .w = 2, .h = r.h }, l.tip);
         };
-        chart.describe(c, l.box.index, l.opts.label, if (tip) l.tip else l.opts.value_text, l.opts.interactive, l.opts.chart_text);
+        chart.describeScale(c, l.box.index, l.opts.label, if (tip) l.tip else l.opts.value_text, l.ticks.hint(c), l.opts.interactive, l.opts.chart_text);
         l.box.end();
         l.frame.close(c);
     }

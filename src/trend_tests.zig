@@ -90,7 +90,7 @@ fn levelsWith(values: []const f32, capacity: usize, opts: trend_mod.Options) ![]
         var vs: []const f32 = &.{};
         var o: trend_mod.Options = .{ .capacity = 0 };
         fn view(_: *@This(), c: *ui.Context) void {
-            trend(c, vs, o);
+            _ = trend(c, vs, o);
         }
     };
     T.vs = values;
@@ -148,7 +148,7 @@ test "a trend reads a ring from its head, oldest first" {
 test "a trend's ramp colors each bar by its height" {
     const T = struct {
         fn view(_: *@This(), c: *ui.Context) void {
-            trend(c, &.{ 0, 1 }, .{ .capacity = 2, .fade = null, .ramp = &.{ .hex(0x000000), .hex(0xffffff) } });
+            _ = trend(c, &.{ 0, 1 }, .{ .capacity = 2, .fade = null, .ramp = &.{ .hex(0x000000), .hex(0xffffff) } });
         }
     };
     var x: T = .{};
@@ -187,7 +187,7 @@ fn drawn(values: []const f32, opts: trend_mod.Options) ![10]?struct { f32, f32 }
         fn view(_: *@This(), c: *ui.Context) void {
             const root = ui.div(c).column().w(100);
             defer root.end();
-            trend(c, vs, o);
+            _ = trend(c, vs, o);
         }
     };
     T.vs = values;
@@ -229,8 +229,8 @@ test "a trend's baseline shows a reading at its min, and no fade keeps bars opaq
 test "a trend with a label is one image to a screen reader, with its value" {
     const T = struct {
         fn view(_: *@This(), c: *ui.Context) void {
-            trend(c, &.{ 1, 2, 3 }, .{ .capacity = 10, .label = "Temperature", .value_text = "62 °C, peak 81 °C" });
-            trend(c, &.{ 1, 2, 3 }, .{ .capacity = 10 });
+            _ = trend(c, &.{ 1, 2, 3 }, .{ .capacity = 10, .label = "Temperature", .value_text = "62 °C, peak 81 °C" });
+            _ = trend(c, &.{ 1, 2, 3 }, .{ .capacity = 10 });
         }
     };
     var x: T = .{};
@@ -252,7 +252,7 @@ test "a trend takes an axis and texts under it, and says each reading's tip as i
         fn view(_: *@This(), c: *ui.Context) void {
             const root = ui.div(c).column().w(200).p(10);
             defer root.end();
-            trend(c, &.{ 30, 60, 90 }, .{
+            _ = trend(c, &.{ 30, 60, 90 }, .{
                 .capacity = 5,
                 .min = 20,
                 .max = 110,
