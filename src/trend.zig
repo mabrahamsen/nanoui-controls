@@ -1,15 +1,17 @@
 //! A trend: a history drawn as bars, oldest first, scaled to its peak,
 //! the older bars fainter. A CPU's load, a temperature, traffic over the
 //! last minute. The caller keeps the history, in a slice or a ring, and
-//! adds a reading to it each time one comes.
+//! adds a reading to it each time one comes. It returns its scale this
+//! frame, for a caller to show elsewhere.
 //!
-//!     controls.trend(c, temps, .{ .capacity = 60, .min = 20, .max = 110, .label = "Temperature", .value_text = "62 °C" });
+//!     _ = controls.trend(c, temps, .{ .capacity = 60, .min = 20, .max = 110, .label = "Temperature", .value_text = "62 °C" });
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const kit = nanoui.kit;
 const chart = @import("chart.zig");
 const bars_mod = @import("bars.zig");
+const ticks_mod = @import("ticks.zig");
 
 pub const Options = struct {
     /// How many slots: the history's length when full. A shorter history
@@ -46,8 +48,15 @@ pub const Options = struct {
     fade: ?f32 = 0.35,
     /// Lines across at these values, behind the bars.
     value_lines: []const chart.ValueLine = &.{},
-    /// The value lines' labels in a gutter beside the chart, and texts
-    /// under it, as `bars`' (`axis`, `start_text`, `end_text`).
+    /// The most lines across at round values, each labelled with its
+    /// figure and `tick_units`, as `bars`' (`ticks`): a top that rises
+    /// grows on to the next of them, and `fixed_max` keeps it. 0 draws
+    /// none.
+    ticks: u8 = 0,
+    tick_units: []const u8 = "",
+    /// The value lines' and the ticks' labels in a gutter beside the
+    /// chart, and texts under it, as `bars`' (`axis`, `start_text`,
+    /// `end_text`).
     axis: chart.Axis = .none,
     start_text: []const u8 = "",
     end_text: []const u8 = "",
@@ -64,11 +73,20 @@ pub const Options = struct {
     scale: f32 = 1,
 };
 
+/// What a trend drew: its scale this frame.
+pub const Trend = struct {
+    /// The values at the chart's top and bottom: `max`, or the peak above
+    /// it, grown to a tick with `ticks`; and `min`.
+    top: f32,
+    bottom: f32,
+};
+
 /// Draws `values`, oldest first (from `head`), as a bar each,
 /// right-aligned in `capacity` slots; with more values than slots, the
 /// newest. A value that is not a number or is infinite is no reading: its
-/// slot stays empty, and it doesn't count toward the peak.
-pub fn trend(c: *ui.Context, values: []const f32, opts: Options) void {
+/// slot stays empty, and it doesn't count toward the peak. Returns its
+/// scale, for the caller to show elsewhere ("peak 42 ms").
+pub fn trend(c: *ui.Context, values: []const f32, opts: Options) Trend {
     const col = opts.color orelse kit.tokens(c).primary;
     const shown = @min(values.len, opts.capacity);
     const skip = values.len - shown;
@@ -78,13 +96,18 @@ pub fn trend(c: *ui.Context, values: []const f32, opts: Options) void {
         const v = values[(head + skip + i) % values.len];
         if (std.math.isFinite(v)) most = @max(most, v);
     }
-    const peak = chart.scaleTop(opts.min, opts.max, opts.fixed_max, most);
+    const fixed = opts.fixed_max and opts.max != null;
+    // The ticks in the trend's units, the top grown to one unless fixed.
+    var ticks = ticks_mod.scale(opts.min, chart.scaleTop(opts.min, opts.max, opts.fixed_max, most), !fixed, opts.ticks, opts.tick_units);
+    const peak = ticks.top;
     // Drawn as bars in units from `min`, so the bars rise from the bottom
-    // whatever `min` is, and value lines and an axis sit on the same scale.
+    // whatever `min` is, and value lines, ticks and an axis sit on the
+    // same scale.
     const range = peak - opts.min;
+    ticks.shift = opts.min;
     const lines = c.alloc().alloc(chart.ValueLine, opts.value_lines.len) catch @panic("trend: out of memory");
     for (lines, opts.value_lines[0..lines.len]) |*l, v| l.* = .{ .value = v.value - opts.min, .label = v.label };
-    var b = bars_mod.bars(c, .{
+    var b = bars_mod.barsTicked(c, .{
         .count = opts.capacity,
         .readings = shown,
         .units = true,
@@ -104,7 +127,7 @@ pub fn trend(c: *ui.Context, values: []const f32, opts: Options) void {
         .value_text = opts.value_text,
         .chart_text = opts.chart_text,
         .scale = opts.scale,
-    });
+    }, if (opts.ticks > 0) ticks else null);
     defer b.end();
     if (b.current) |r| if (r < opts.tips.len) b.tooltip(opts.tips[r]);
     while (b.next()) |slot| {
@@ -113,6 +136,7 @@ pub fn trend(c: *ui.Context, values: []const f32, opts: Options) void {
         const base = if (opts.ramp.len > 0) chart.rampColor(opts.ramp, v) else col;
         slot.bar(&.{.{ .value = v * range, .color = base }});
     }
+    return .{ .top = peak, .bottom = opts.min };
 }
 
 /// Where `x` falls between `min` and `peak`, as the charts share it.

@@ -9,8 +9,10 @@ The charts draw what the caller keeps, a history or a few figures. What they sha
 - **Histories** (`trend`, `line`, `stat`) are oldest first. One kept in a ring, where a new reading takes the oldest's place, is read from its oldest reading with `head`, without copying it. With fewer readings than slots, they sit on the right.
 - **Scale:** every chart with a scale (`trend`, `line`, `bars` with `units`, `barList`) takes it the same way. `min` is the value at the bottom and `max` at the top, unless the data goes higher: then the top rises to it, so a quiet history doesn't fill the chart and a loud one isn't cut off. `fixed_max` keeps the top at `max`, and a null `max` takes the data's largest. `meter` and `gauge` take a `min` and `max` too, for a value in its own units.
 - **Lines at values:** `value_lines` (`ValueLine`) draws lines across at values, such as half or a limit, with a label each, behind the bars or lines.
+- **Ticks:** `ticks` on `trend`, `line` and `bars` is the most lines to draw across at round values, steps of 1, 2, 2.5 or 5 times a power of ten, each labelled with its figure, faint in the theme's muted color, so a scale that rises with its data can be read. The step is the smallest that fits that many from `min` to the top; from below zero, they run through zero. A top that rises grows on to the next step, so the top line has a label (42 in steps of 10 grows to 50); with `fixed_max`, the top stays at `max` and the steps are found inside it. Labels take the fewest decimals that tell the steps apart ("0.25", "1,250"), followed by `tick_units` ("50 ms", or "50%" right after a figure). With an `axis`, they sit in it as the value lines' labels do; without one, at the lines' start, above each line or, at the top, under it. Value lines are drawn over them, a tick at a value line's value isn't drawn, and a tick's label that would overlap a value line's or another tick's is left out. 0, the default, draws none.
+- **The scale in the result:** `Bars` and `Line` have `top` and `bottom`, and `trend` returns a `Trend` with the two: the values at the chart's top and bottom this frame, after the top rose or grew to a tick. Show the scale elsewhere with them ("peak 42 ms"), or place a value line at the top the next frame.
 - **Inspecting:** an `interactive` chart (`bars`, `line`) follows the pointer, and takes the keyboard on a click or Tab: Left, Right, Home and End move on from the slot pointed at, until the pointer moves again; they are its own, used up even at an end. With nothing to point at, Tab passes it by. `current` is the slot it points at; call `tooltip` with what it shows, and the chart says it in a tooltip there and to a screen reader. It is adjustable to a screen reader: swiping up and down steps through its slots, saying each. Its keyboard ring is drawn as its plot's border: a border of the app's own around the plot is drawn over the ring, so set it only while `controls.custom.showRing(c, chart.focused)` is false, or put it on a box around the chart.
-- **Screen readers:** with a `label` ("CPU history"), a chart is one image, and its `value_text` ("62 °C, peak 81 °C") is what it shows; a meter and a gauge say their value as a percentage unless given one. Without a label, a chart is a decoration and is left out, unless it is interactive: then it is called its `chart_text` ("Chart"), so give it a label.
+- **Screen readers:** with a `label` ("CPU history"), a chart is one image, and its `value_text` ("62 °C, peak 81 °C") is what it shows; a meter and a gauge say their value as a percentage unless given one. Without a label, a chart is a decoration and is left out, unless it is interactive: then it is called its `chart_text` ("Chart"), so give it a label. A chart with `ticks` says its scale once, as its hint ("0 to 50 ms"), not each tick; an interactive one doesn't, as nanoui's adjustable elements take no hint, so say the scale in its `value_text` if it matters.
 - **Motion:** `breakdown`, `donut`, `gauge` and `meter` ease to new values, as the kit's progress bar does, unless the system asks for reduced motion.
 - **Bad figures:** a part that is negative (where there is no room below zero) or not a number counts as nothing, a reading that is not a number or is infinite leaves its slot empty or breaks its line, and parts that add up to more than their bar are squeezed to fit. `gap = 0` means no gap and no seams on every chart that has one.
 - **`scale`** multiplies a chart's lengths for apps that zoom their layout with `c.setZoom`, as the grid's does: the kit has no sizes for charts. Charts with text (`legend`, `barList`, `stat`) take the kit's `size` for it.
@@ -20,13 +22,16 @@ The charts draw what the caller keeps, a history or a few figures. What they sha
 A history drawn as bars, right-aligned in `capacity` slots, scaled to its peak, the older bars fainter. A compact chart for a row or a tile; for one to point at, use `line` or `bars`.
 
 ```zig
-controls.trend(c, temps, .{ .capacity = 60, .min = 20, .max = 110, .label = "Temperature", .value_text = "62 °C" });
+_ = controls.trend(c, temps, .{ .capacity = 60, .min = 20, .max = 110, .label = "Temperature", .value_text = "62 °C" });
+const scale = controls.trend(c, ping, .{ .capacity = 60, .max = 10, .ticks = 4, .tick_units = "ms", .axis = .end, .label = "Ping" });
+ui.text(c, c.print("up to {d:.0} ms", .{scale.top}), .{});
 ```
 
+- It returns a `Trend`, its `top` and `bottom` this frame; a call that doesn't want them ignores it with `_ =`.
 - `color` colors every bar, or `ramp` each by its height.
 - `baseline` keeps a reading at `min` showing as a line, and `fade` is the oldest bar's opacity, rising to 1 at the newest (null for none).
 - With more readings than slots, it shows the newest, scaled to them.
-- It is drawn with `bars`, so it takes their `axis`, `start_text` and `end_text`, and `interactive` with `tips`, one a reading shown, oldest first, said in a tooltip and to a screen reader.
+- It is drawn with `bars`, so it takes their `ticks` and `tick_units`, `axis`, `start_text` and `end_text`, and `interactive` with `tips`, one a reading shown, oldest first, said in a tooltip and to a screen reader. Its ticks are round values in its own units, from a `min` above zero too.
 
 ## line
 
@@ -43,7 +48,8 @@ l.end();
 
 - With `interactive`, the current reading is marked by a line down through it and a dot on each series; with a history shorter than the chart, only slots with a reading are stopped on. `l.reading(series, slot)` is a series' reading in a slot, ring or not.
 - `line_width` is the lines' width.
-- `axis`, `start_text` and `end_text`, as `bars` takes them: the value lines' labels beside the chart, and times under it.
+- `ticks` and `tick_units`, as `bars` takes them; `l.top` and `l.bottom` are its scale this frame.
+- `axis`, `start_text` and `end_text`, as `bars` takes them: the value lines' and the ticks' labels beside the chart, and times under it.
 
 ## bars
 
@@ -61,8 +67,9 @@ b.end();
 
 - Parts stack up from zero, the first nearest it. With room `below` zero (a share of the height), negative parts go down from it: a loss, a change down.
 - **Units:** with `units`, parts are values on a scale from `min` to `max` (a bar of 40 on a scale of 0 to 100 is 40% of the height), and value lines are placed on it. Unless `fixed_max`, the top rises to the tallest bar, so none is cut off, and a null `max` takes it. A `min` below zero leaves room for negative parts at the same scale; one above zero starts the bars there, as a temperature from 20 does.
+- **Ticks:** with `ticks`, lines at round values on the scale, labelled with their figures and `tick_units`, the top growing to the next of them unless `fixed_max` (see what the charts share, above). `b.top` and `b.bottom` are the scale this frame: in units, or without them, shares of the height.
 - **A short history:** with `readings`, fewer readings than slots sit at the right, the newest last. `next` gives only their slots, `slot.reading` is the reading in each, and with `interactive`, only they can be pointed at or stepped through, `current` being a reading. With more readings than slots, the newest show, as `trend` and `line` show them; `slot.reading` still numbers them from the oldest.
-- **An axis:** `axis = .start` or `.end` puts the value lines' labels in a gutter beside the chart, level with their lines, leaving out one that would overlap the one above it; `start_text` and `end_text` go under the chart at its ends ("−60 s", "now").
+- **An axis:** `axis = .start` or `.end` puts the value lines' labels in a gutter beside the chart, level with their lines, leaving out one that would overlap the one above it, and then the ticks' labels where they overlap none of them; `start_text` and `end_text` go under the chart at its ends ("−60 s", "now").
 - `gap` is the room between slots, a hairline of one point by default.
 - `baseline` is the shortest bar, as a share of the height: a bar shorter than it is drawn that tall, so a reading of zero still shows as a line in its first part's color. `fade` is the leftmost slot's opacity, rising to 1 at the rightmost, for a history whose older bars are fainter.
 - What is drawn before the first `next` (absolute) sits behind the bars.
