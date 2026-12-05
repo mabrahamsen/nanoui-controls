@@ -23,6 +23,7 @@ const ui = nanoui.ui;
 const kit = nanoui.kit;
 const parts = @import("parts.zig");
 const buttons = @import("buttons.zig");
+const focus = @import("focus.zig");
 const measure = @import("measure.zig");
 const shape_mod = @import("shape.zig");
 
@@ -110,9 +111,9 @@ pub const Toasts = struct {
     /// `seconds` again instead of showing twice, comes back if it was
     /// leaving, and is said again.
     pub fn show(t: *Toasts, message: []const u8, opts: Show) u32 {
-        const text = cut(message, max_text);
-        const title = cut(opts.title, max_title);
-        const act = cut(opts.action, max_action);
+        const text = parts.cutAt(message, max_text);
+        const title = parts.cutAt(opts.title, max_title);
+        const act = parts.cutAt(opts.action, max_action);
         for (t.list[0..t.n]) |*x| if (x.status == opts.status and x.tag == opts.tag and x.payload == opts.payload and
             std.mem.eql(u8, x.text(), text) and std.mem.eql(u8, x.title(), title) and std.mem.eql(u8, x.action(), act))
         {
@@ -162,14 +163,6 @@ pub const Toasts = struct {
         return t.list[0..t.n];
     }
 };
-
-/// `s` cut to at most `n` bytes, at a character's start.
-fn cut(s: []const u8, n: usize) []const u8 {
-    if (s.len <= n) return s;
-    var at = n;
-    while (at > 0 and s[at] & 0xC0 == 0x80) at -= 1;
-    return s[0..at];
-}
 
 /// Where the toasts stack.
 pub const Corner = enum { bottom_right, bottom_center, bottom_left, top_right, top_center, top_left };
@@ -234,6 +227,7 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
 
     var hit: ?Hit = null;
     var gone: ?u32 = null;
+    var stops: Stops = .{};
     var soonest: f32 = std.math.inf(f32);
     // The room down the window, and what the toasts shown take of it.
     const room = c.size.h - 2 * m;
@@ -278,10 +272,9 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
             ui.access.hide(c, box.index);
         }
         const said = if (toast.title_len > 0) c.print("{s}. {s}", .{ toast.title(), toast.text() }) else toast.text();
-        if (shown and !toast.announced) {
-            ui.access.announce(c, said);
-            toast.announced = true;
-        }
+        // One that doesn't fit after what else is said in the frame is
+        // said in the next.
+        if (shown and !toast.announced) toast.announced = parts.say(c, said);
         if (toast.status != .neutral) ui.icon(c, parts.statusIcon(toast.status), .{ .size = 14 * k, .color = col });
         {
             // Growing, as a callout's: the text takes the room, and wraps.
@@ -296,10 +289,15 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
         // A click on its buttons leaves the keyboard where it was: the
         // toast goes as it is pressed.
         var keyed = false;
+        var by_keys = false;
+        var first: u64 = 0;
         if (toast.action_len > 0) {
             ui.key(c, c.print("toast-action-{d}", .{toast.id}));
             const act = buttons.button(c, toast.action(), .{ .variant = .ghost, .size = .xs, .keep_keyboard = true });
             keyed = act.focused;
+            by_keys = focus.byKeys(c, act);
+            first = act.id;
+            stops.add(act.id);
             if (act.clicked) {
                 hit = .{ .id = toast.id, .tag = toast.tag, .payload = toast.payload };
                 toast.leaving = true;
@@ -308,7 +306,11 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
         ui.key(c, c.print("toast-close-{d}", .{toast.id}));
         const close = buttons.closeButton(c, opts.close_text, true);
         keyed = keyed or close.focused;
+        by_keys = by_keys or focus.byKeys(c, close);
+        if (first == 0) first = close.id;
+        stops.add(close.id);
         if (close.clicked) toast.leaving = true;
+        if (by_keys) stops.closed = stops.n;
         // Its time passes on the clock while neither the pointer nor the
         // keyboard is on it, not by the frames drawn: a window that draws
         // nothing else wakes only when it is up.
@@ -322,7 +324,12 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
                 if (c.time >= e) toast.leaving = true else soonest = @min(soonest, @as(f32, @floatCast(e - c.time)));
             }
         }
-        if (toast.leaving) c.changed = true;
+        if (toast.leaving) {
+            c.changed = true;
+        } else {
+            stops.firsts[stops.n] = first;
+            stops.n += 1;
+        }
         if (shown and toast.time_bar and toast.seconds > 0 and toast.height > 0 and !toast.leaving) timeBar(c, toast, w, k);
     }
     // One gone a frame is plenty.
@@ -331,8 +338,43 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
         c.changed = true;
     }
     if (std.math.isFinite(soonest)) c.frameIn(soonest);
+    stops.keep(c);
     return hit;
 }
+
+/// The toasts' buttons this frame, for the keyboard as one closes from
+/// the keys.
+const Stops = struct {
+    /// The first button of each toast that stays, in order, and where the
+    /// one closed from the keys was among them.
+    firsts: [max]u64 = undefined,
+    n: usize = 0,
+    closed: ?usize = null,
+    /// Every button.
+    all: [2 * max]u64 = undefined,
+    all_n: usize = 0,
+
+    fn add(s: *Stops, id: u64) void {
+        s.all[s.all_n] = id;
+        s.all_n += 1;
+    }
+
+    /// After a toast closed from the keys, gives the keyboard to the next
+    /// toast's first button, or the one before it; with none left, back
+    /// to where it was before Tab reached the toasts, if that box is still
+    /// there. Keeps where the keyboard is while it isn't on a toast.
+    fn keep(s: *const Stops, c: *ui.Context) void {
+        ui.key(c, "toasts-keys");
+        defer c.next_key = null;
+        const before = &c.state(struct { id: u64 = 0 }, "toasts-keys").id;
+        if (s.closed) |at| {
+            const there = std.mem.indexOfScalar(u64, c.last_focusable_ids.items, before.*) != null;
+            c.focus = if (at < s.n) s.firsts[at] else if (at > 0) s.firsts[at - 1] else if (there) before.* else 0;
+            c.changed = true;
+        }
+        if (c.focus != 0 and std.mem.indexOfScalar(u64, s.all[0..s.all_n], c.focus) == null) before.* = c.focus;
+    }
+};
 
 /// The time `toast` has left as a bar along its foot, `w` wide at full
 /// time; it asks for the frames that move it while its time runs.

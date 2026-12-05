@@ -271,3 +271,69 @@ test "a callout's card goes over its own look: padding, corners, width, fill and
     try std.testing.expect(s.background == null);
     try std.testing.expectEqual(tk.border, s.border.?);
 }
+
+/// A form with a closable callout between two fields.
+const Form = struct {
+    shown: bool = true,
+    first: ui.TextBuffer = .{},
+    second: ui.TextBuffer = .{},
+
+    fn view(x: *Form, c: *ui.Context) void {
+        const root = ui.div(c).column().w(300).p(8).gap(8);
+        defer root.end();
+        _ = ui.textField(c, &x.first, .{ .placeholder = "Before" });
+        if (x.shown and callout(c, "The server stopped.", .{ .closable = true })) x.shown = false;
+        _ = ui.textField(c, &x.second, .{ .placeholder = "After" });
+    }
+
+    fn deinit(x: *Form) void {
+        x.first.deinit();
+        x.second.deinit();
+    }
+};
+
+/// The name of what has the keyboard, to a screen reader.
+fn focused(t: *ui.Tester, arena: std.mem.Allocator) ![]const u8 {
+    var list: std.ArrayList(ui.access.Element) = .empty;
+    try ui.access.tree(&t.ctx, arena, &list);
+    for (list.items) |e| if (e.id == t.ctx.focus) return e.label;
+    return "";
+}
+
+test "closed from the keys, a callout leaves the keyboard on the stop before it, and Tab goes on to what followed it" {
+    var x: Form = .{};
+    defer x.deinit();
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Form.view), .{ .width = 320, .height = 240 });
+    defer t.deinit();
+    t.settle(1);
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    t.key(.tab);
+    t.key(.tab);
+    t.settle(1);
+    try std.testing.expectEqualStrings("Close", try focused(&t, arena.allocator()));
+    try std.testing.expect(t.shortcut(.{ .key = ' ' }));
+    t.settle(1);
+    try std.testing.expect(!x.shown);
+    try std.testing.expectEqualStrings("Before", try focused(&t, arena.allocator()));
+    t.key(.tab);
+    t.settle(1);
+    try std.testing.expectEqualStrings("After", try focused(&t, arena.allocator()));
+    // Closed by the pointer, the keyboard is left as the click left it.
+    x.shown = true;
+    t.ctx.focus = 0;
+    t.settle(1);
+    const close = (try elementNamed(&t, arena.allocator(), "Close")).?;
+    t.click(close.rect.x + close.rect.w / 2, close.rect.y + close.rect.h / 2);
+    t.settle(1);
+    try std.testing.expect(!x.shown);
+    try std.testing.expectEqual(@as(u64, 0), t.ctx.focus);
+}
+
+fn elementNamed(t: *ui.Tester, arena: std.mem.Allocator, name: []const u8) !?ui.access.Element {
+    var list: std.ArrayList(ui.access.Element) = .empty;
+    try ui.access.tree(&t.ctx, arena, &list);
+    for (list.items) |e| if (std.mem.eql(u8, e.label, name)) return e;
+    return null;
+}

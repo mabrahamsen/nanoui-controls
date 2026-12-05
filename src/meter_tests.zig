@@ -90,5 +90,6 @@ test "a meter and a gauge take their own min and max" {
     defer arena.deinit();
     var list: std.ArrayList(ui.access.Element) = .empty;
     try ui.access.tree(&t.ctx, arena.allocator(), &list);
-    for (list.items) |e| try std.testing.expectEqualStrings("50%", e.value);
+    // The value as a figure on a range that isn't 0 to 1, not its share.
+    for (list.items) |e| try std.testing.expectEqualStrings("65", e.value);
 }

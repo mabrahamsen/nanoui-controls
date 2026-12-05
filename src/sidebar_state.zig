@@ -55,7 +55,7 @@ pub fn EntryOf(comptime Key: type) type {
     };
 }
 
-/// The sidebar's `Kept`, found by a key of its own in its inner box: the
+/// The sidebar's `Kept`, found by a key of its own in its outer box: the
 /// same at its start and in `end`, whatever rows are drawn between. The
 /// pointer lasts only until the next state is made, which a row's tooltip
 /// may do, so it isn't kept: use it at once.

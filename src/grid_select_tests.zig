@@ -245,12 +245,12 @@ test "a screen reader hears rows, which are selected, and how the rows are sorte
     var selected: usize = 0;
     var count: ?ui.access.Element = null;
     var fruit: ?ui.access.Element = null;
-    // The grid is a list by its label, its titles and rows in it.
+    // The grid is a list of options by its label, its titles and rows in it.
     const harvest = out.items[0];
-    try std.testing.expectEqual(ui.access.Role.list, harvest.role);
+    try std.testing.expectEqual(ui.access.Role.listbox, harvest.role);
     try std.testing.expectEqualStrings("Harvest", harvest.label);
     for (out.items) |e| {
-        if (e.role == .row) {
+        if (e.role == .option) {
             try std.testing.expectEqual(harvest.id, e.container);
             rows += 1;
             if (e.selected) selected += 1;
@@ -295,13 +295,13 @@ test "a grid whose rows aren't clickable is a table to read" {
     t.settle(1);
     try std.testing.expectEqual(@as(usize, 0), tb.clicked);
     try std.testing.expectEqual(@as(?usize, null), tb.selected);
-    // Still rows to a screen reader.
+    // Still rows to a screen reader, options of the list.
     var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
     defer arena.deinit();
     var out: std.ArrayList(ui.access.Element) = .empty;
     try ui.access.tree(&t.ctx, arena.allocator(), &out);
     var rows: usize = 0;
-    for (out.items) |e| rows += @intFromBool(e.role == .row);
+    for (out.items) |e| rows += @intFromBool(e.role == .option);
     try std.testing.expectEqual(@as(usize, 3), rows);
     // The same rows clickable: the hand, and the click.
     tb.clickable = true;

@@ -92,12 +92,18 @@ pub fn pill(c: *ui.Context, label: []const u8, opts: Options) void {
 /// the caller ends it. A screen reader hears the label, then what was
 /// added, as it is.
 pub fn pillOpen(c: *ui.Context, label: []const u8, opts: Options) ui.Div {
+    return inked(c, label, opts, null);
+}
+
+/// As `pillOpen`, the label in `ink` if given: for a control that tints a
+/// pill in a theme's color and gives its label a shade that reads.
+pub fn inked(c: *ui.Context, label: []const u8, opts: Options, given: ?ui.Color) ui.Div {
     const k = opts.scale;
     const t = kit.tokens(c);
     const col = parts.statusColor(t, opts.status, opts.color, .accent);
     // The label in a shade that reads on the tint; a color the caller
     // gives, as it is.
-    const ink = if (opts.color == null) parts.readable(t, col, opts.tint_opacity) else col;
+    const ink = given orelse if (opts.color == null) parts.readable(t, col, opts.tint_opacity) else col;
     const l = lengths(opts);
     var p = ui.div(c).row().gap(l.gap * k).px(l.px * k).py(l.py * k).bg(col.alpha(opts.tint_opacity)).border(col.alpha(opts.border_opacity));
     p = switch (opts.shape) {

@@ -460,3 +460,48 @@ test "with reduced motion a toast's time bar empties a second at a time" {
     // It wakes the window only as the next second passes.
     try std.testing.expect(!t.ctx.animating);
 }
+
+test "closed from the keys, a toast gives the keyboard to the next toast's button, and the last back to where it was" {
+    const T = struct {
+        list: Toasts = .{},
+        field: ui.TextBuffer = .{},
+        fn view(x: *@This(), c: *ui.Context) void {
+            const page = ui.div(c).sizeFull().p(8);
+            _ = ui.textField(c, &x.field, .{ .width = .{ .px = 160 }, .placeholder = "Name" });
+            page.end();
+            _ = toasts(c, &x.list, .{});
+        }
+    };
+    var x: T = .{};
+    defer x.field.deinit();
+    _ = x.list.show("Moved to the Trash", .{ .action = "Undo", .seconds = 0 });
+    _ = x.list.show("Saved", .{ .seconds = 0 });
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 600, .height = 400 });
+    defer t.deinit();
+    t.settle(1);
+    t.key(.tab);
+    t.settle(1);
+    const field = t.ctx.focus;
+    try std.testing.expect(field != 0);
+    // To the first toast's Undo, which Enter presses: the keyboard goes on
+    // to the next toast's ✕.
+    t.key(.tab);
+    t.key(.enter);
+    t.settle(1);
+    try std.testing.expectEqual(@as(usize, 1), x.list.n);
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    var list: std.ArrayList(ui.access.Element) = .empty;
+    try ui.access.tree(&t.ctx, arena.allocator(), &list);
+    var on: []const u8 = "";
+    for (list.items) |e| if (e.id == t.ctx.focus) {
+        on = e.label;
+    };
+    try std.testing.expectEqualStrings("Close", on);
+    // The last closed, back to the field.
+    t.key(.enter);
+    t.settle(1);
+    try std.testing.expectEqual(@as(usize, 0), x.list.n);
+    try std.testing.expectEqual(field, t.ctx.focus);
+}

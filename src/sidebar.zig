@@ -13,7 +13,8 @@
 //! Up and Down move between rows, branches and group headings, Home and
 //! End go to the ends, Left folds a group or branch and Right opens it,
 //! and Enter or Space chooses. The keys choose a row as they reach it, or, with
-//! `choose_on_enter`, only on Enter or Space.
+//! `choose_on_enter`, only on Enter or Space. A screen reader hears the
+//! row at the keys as the keyboard comes and as they move.
 //!
 //!     var sb = controls.sidebar(c, "nav", selected, .{});
 //!     sb.heading("Mailboxes");
@@ -82,7 +83,7 @@ pub const Options = struct {
     /// What a screen reader says of a row's count while it is loading.
     loading_text: []const u8 = "loading",
     /// What a screen reader calls the sidebar ("Sources"): its rows are
-    /// heard as the tabs of a list by this name.
+    /// heard as the options of a list by this name.
     label: []const u8 = "",
     /// Multiplies the sidebar's lengths, for an app that zooms its layout
     /// along with `c.setZoom`, which zooms text, as the grid's does.
@@ -143,16 +144,21 @@ pub const Group = GroupOf([]const u8);
 pub fn sidebarOf(comptime Key: type, c: *ui.Context, id: []const u8, selected: ?Key, opts: Options) SidebarOf(Key) {
     const k = opts.scale;
     const t = kit.tokens(c);
-    // Unkeyed, so `c.focusNext` just before names it.
+    // Keyed by `id`, so the keyboard, where its keys are and what was
+    // typed stay as boxes before it come or go; `c.focusNext` just before
+    // names its place, which gives it the keyboard.
+    const named = c.peekId(null);
+    ui.key(c, id);
     const outer = ui.div(c).column().wFull().grow().scrollY();
     c.node(outer.index).style.min_height = 0;
-    // One that had no rows the last frame doesn't take Tab.
-    const own = focus.takeIf(c, outer, hadRows(c).rows);
-    // A list to a screen reader, its rows and headings elements of their own.
-    ui.access.describe(c, outer.index, .{ .role = .list, .label = opts.label });
-    ui.key(c, id);
-    const inner = ui.div(c).column().wFull().gap(opts.gap * k);
     var kept = state(c).*;
+    // Keyed by the entry at the keys, as the keyboard moves with them. One
+    // that had no rows the last frame doesn't take Tab.
+    const own = focus.takeAt(c, named, hadRows(c).rows, if (kept.cursor != 0) kept.cursor else if (selected) |s| keyHash(Key, s) else 0);
+    // A list of options to a screen reader, its rows and headings elements
+    // of their own.
+    ui.access.describe(c, outer.index, .{ .role = .listbox, .label = opts.label });
+    const inner = ui.div(c).column().wFull().gap(opts.gap * k);
     if (!own.focused) {
         kept.cursor = 0;
         kept.start = false;
@@ -167,6 +173,7 @@ pub fn sidebarOf(comptime Key: type, c: *ui.Context, id: []const u8, selected: ?
         .inner_rect = c.rects.get(c.node(inner.index).id),
         .kept = kept,
         .own = own.id,
+        .pressed = own.clicked,
         .entries = .empty,
     };
     // The marker first, so the rows draw over it: behind the selected row,
@@ -216,7 +223,10 @@ pub fn SidebarOf(comptime Key: type) type {
         inner_rect: ?ui.Rect,
         /// Its `Kept`, read at the start and written back at the end.
         kept: Kept,
+        /// The box that has the keyboard, and a screen reader's press on
+        /// it, on the entry at the keys (`focus.atKeys`).
         own: u64,
+        pressed: bool = false,
         /// The rows and headings drawn this frame, in order, for the keys.
         entries: std.ArrayList(Entry),
         /// The marker is drawn: the selected row leaves its tint to it.
@@ -305,6 +315,7 @@ pub fn SidebarOf(comptime Key: type) type {
                 it.clicked = false;
                 it.secondary_clicked = false;
             } else if (it.hovered) c.cursor_hand = true;
+            if (at_cursor and sb.pressed and !opts.disabled) it.clicked = true;
             var at: ?usize = null;
             if (!sb.folding and reached) {
                 // A row that can't be added is left out for the keys.
@@ -325,8 +336,7 @@ pub fn SidebarOf(comptime Key: type) type {
             if (opts.disabled) c.node(row_box.index).style.opacity = focus.dimmed;
             defer row_box.end();
             if (holds) sb.seen = true;
-            const pill = opts.count_style == .pill;
-            const count_col = opts.count_color orelse if (pill) tint else t.muted;
+            const count_col = count_mod.countColor(t, opts, on, tint);
             {
                 const slot = ui.div(c).w(@round(text * 1.3) * k).h(text * k).center();
                 defer slot.end();
@@ -367,19 +377,16 @@ pub fn SidebarOf(comptime Key: type) type {
                     }
                 }
             }
-            const count_said = count_mod.said(c, opts, sb.opts.loading_text);
-            const said = if (opts.value_text.len == 0) count_said else if (count_said.len == 0) opts.value_text else c.print("{s}, {s}", .{ opts.value_text, count_said });
-            const value = if (open) |o| blk: {
-                const state_text = if (o.*) sb.opts.expanded_text else sb.opts.collapsed_text;
-                break :blk if (said.len > 0) c.print("{s}, {s}", .{ said, state_text }) else state_text;
-            } else said;
+            // An option to a screen reader; in a branch, at its level.
             ui.access.describe(c, row_box.index, .{
-                .role = .tab,
+                .role = .option,
                 .label = label,
-                .value = value,
+                .value = count_mod.value(c, opts, sb.opts, if (open) |o| o.* else null),
                 .selected = on,
                 .enabled = !opts.disabled,
+                .level = if (sb.depth > 0) sb.depth +| 1 else 0,
             });
+            if (at_cursor) focus.atKeys(c, sb.own, row_box.index);
             if (it.clicked) {
                 c.focus = sb.own;
                 sb.kept.cursor = hash;
@@ -439,8 +446,9 @@ pub fn SidebarOf(comptime Key: type) type {
             {
                 const head = ui.div(c).row().wFull().itemsCenter().gap(6 * k).px(@round(text * 0.8) * k).pl(sb.inset()).pt(@round(text * 0.7) * k).pb(@round(text * 0.2) * k).rounded(radius(c, k));
                 defer head.end();
-                const it = head.interaction();
+                var it = head.interaction();
                 if (it.hovered) c.cursor_hand = true;
+                if (at_cursor and sb.pressed) it.clicked = true;
                 if (at_cursor and focus.showRing(c, true)) _ = head.border(focus.ringIn(c, (sb.opts.color orelse t.primary).alpha(0.6))).borderW(focus.ringWidth(c));
                 if (it.clicked) {
                     open.* = !open.*;
@@ -464,6 +472,7 @@ pub fn SidebarOf(comptime Key: type) type {
                 }
                 ui.icon(c, if (open.*) "chevron.down" else "chevron.right", .{ .size = text - 3.5, .color = col });
                 ui.access.describe(c, head.index, .{ .role = .button, .label = title, .value = if (open.*) sb.opts.expanded_text else sb.opts.collapsed_text, .header = true });
+                if (at_cursor) focus.atKeys(c, sb.own, head.index);
             }
             return sb.fold(wrap, open.*, at, false);
         }
@@ -499,8 +508,8 @@ pub fn SidebarOf(comptime Key: type) type {
             // A selected row folded away, or gone: no marker until it shows.
             if (!sb.found) sb.kept.known = false;
             if (sb.focused) keys_mod.keys(sb);
-            state(sb.c).* = sb.kept;
             sb.inner.end();
+            state(sb.c).* = sb.kept;
             const rows = sb.entries.items.len > 0;
             const had = hadRows(sb.c);
             if (had.rows != rows) sb.c.changed = true;

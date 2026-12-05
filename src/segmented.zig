@@ -73,6 +73,7 @@ pub fn segmented(c: *ui.Context, choices: []const Choice, index: *usize, opts: O
             if (choice.count != null or choice.loading) choices_mod.badge(c, choice, false, opts.max_count, k);
         }
         ui.access.describe(c, seg.index, .{ .role = .radio_button, .label = choice.label, .value = choices_mod.countText(c, choice, opts.loading_text), .hint = opts.label, .selected = on, .enabled = !off });
+        g.atKeys(c, i, seg.index);
         g.click(c, i, hit);
     }
     return g.end(c);

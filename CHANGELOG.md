@@ -2,7 +2,7 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
-## Unreleased
+## 0.13.0
 
 ### Added
 
@@ -12,6 +12,7 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 - Toasts: `time_bar` on `show`, a thin bar along the toast's foot in its status's color that empties as its time runs and stands still while it is stopped, so the user sees how long an action is offered. With reduced motion it empties a second at a time; a toast with `seconds = 0` has none.
 - Bars, trend and line: `ticks`, the most lines to draw across at round values (steps of 1, 2, 2.5 or 5 times a power of ten), each labelled with its figure and `tick_units` ("50 ms", "50%") in the theme's muted color, in the `axis` when there is one. A top that rises grows on to the next step, so the top line has a label; `fixed_max` keeps its top and finds the steps inside it. Value lines are drawn over them, and a tick at a value line's value isn't drawn. A screen reader hears the scale once, as the chart's hint ("0 to 50 ms"). A chart whose scale rises with its data could say what its scale was only through value lines picked before the call.
 - Bars and line: `top` and `bottom`, the values at the chart's top and bottom this frame, among the fields callers read, to show the scale elsewhere ("peak 42 ms") or place a value line at the top.
+- Grid: `Row.tint`, the color the row is drawn in this frame, opaque: its fill, or its hover's while the pointer is on it, and the grid's background where it draws none. A cell that draws text in a color of its own picks its ink against it; `Row` said whether the row was selected, not what it looked like.
 
 ### Changed
 
@@ -26,6 +27,13 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 - Grid: options renamed to say what they are: `lines` → `lines_per_row`, `rows: RowLook` → `row_style: RowStyle` (and `GridRowLook` → `GridRowStyle`), and `empty` → `empty_text`. `lines` read as a rule drawn, as `row_lines` and `column_lines` are, and `rows` as the rows themselves.
 - Callout: its box is a `Surface`, `card`, as a panel's and a notice's are, so a look an app keeps as a preset is given to its callouts too. `px`, `py`, `gap`, `radius` and `width` are `card.px`, `card.py`, `card.gap`, `card.radius` and `card.width`; its own look is as before (12 points across and 8 down, 10 after the icon, the theme's radius, the parent's width). `tint_opacity`, `border_opacity`, `plain` and the status's colors stay, the card's `fill` and `border` going over the tint.
 - CONTRIBUTING states the rules the open controls follow: when a control is named `*Open`, what it returns, when its `end` takes a pointer, and when its `card` is a `Surface`, `?Surface = null` or `?Surface = .{}`. Its naming rules say a control's `scroll_to` is counted in its own unit, `ui.list`'s in points and the grid's in rows.
+- Grid and sidebar: a screen reader hears them as lists of options, where they were lists of rows and of tabs. A grid's row says its place among all the rows ("3 of 1,204"), counted from `count` though only the rows in view are built; a sidebar's row says its place, and in a branch its level. Headings stay headings.
+- Grid, sidebar, swatches, segmented, tab strip and card choice: a screen reader hears the row, swatch, segment, tab or card at the keys as Tab gives the control the keyboard and as the arrows move: its name, that it is selected or chosen, and in the grid and the sidebar its place. The box that took the keyboard had no element, so nothing was heard as it came, and nothing as the keys moved. A screen reader's press on it acts on it, as a click does.
+- Grid: while it has the keyboard, the row at its keys is ringed inside its edge, as the sidebar's is, when the ring shows: the selected row, or with none selected, the first row in view, which Down and Up now select (they selected the first row). Tab into a grid with nothing selected changed nothing on screen.
+- Meter and gauge: on a range other than 0 to 1, a screen reader hears the value as a figure ("65"), `value_text` giving its units; a meter of 65 °C from 20 to 110 said "50%". On 0 to 1 they say the percentage, as before. Their doc comments describe the value against `min` and `max`.
+- Tab strip and segmented: a count that alerts is in the danger color's tint, its figure in a shade of the danger color that reads at 4.5:1, where it was white on the danger color at 3.4 to 3.6:1.
+- What the controls say to a screen reader in a frame (a callout's, a toast's, a form's error, the grid's loading) is joined in the order it was said ("Backup failed. The repository is locked. Disk almost full."), within nanoui's 256 bytes; one that doesn't fit after others is said in the next frame. nanoui keeps the last announcement of a frame, so a danger callout and a toast raised together lost the callout, and two callouts lost the first. An app's own `ui.access.announce` after the controls' still replaces them.
+- Docs: the keyboard page says where a screen reader finds the keyboard in the controls that move among entries, how to key a control where boxes before it come and go, where the keyboard goes as a callout or a toast closes, and how announcements are joined; the callout and notice pages say a kit button in their open forms isn't reached by Tab.
 - Docs: the surface page lists every control that takes a `card`; the charts page says each scale's default `max`; the toasts page says a toast's time stops while its buttons have the keyboard; and the callout and choices pages say what `calloutOpen` and `cardChoice` don't do, and why.
 
 ### Fixed
@@ -37,6 +45,13 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 - Sidebar: rows, groups and the sidebar's own boxes are keyed apart. A group and a row with the same key, or a row keyed as one of the sidebar's own boxes ("marker"), shared an id, and with it their size, hover and motion.
 - Bars: with more readings than slots, the slots show the newest, as `trend` and `line` do, and `Slot.reading` and `current` number them from the oldest reading. They showed the oldest.
 - Bar list and legend: a row's or an item's detail is drawn in the theme's muted text, or in the legend's labels' color. They were faded, under 4.5 to 1 on the theme's surfaces in light and dark.
+- Sidebar: Space chooses a row and folds a group or branch on Windows and Linux, where it comes as a character; only the Mac's Space, offered as a shortcut, did. While a name is being typed, Space goes on with it ("New Y" finds "New York").
+- Sidebar: its `id` keys the box that takes the keyboard, so it keeps the keyboard, the row at its keys and what was typed as a box before it comes or goes, such as a notice or a search field over it. Its place among its siblings keyed it, and the keyboard went to a box no longer there. The grid, swatches, segmented, tab strip and card choice keep a key the caller sets with `ui.key` just before them, and `c.focusNext` just before any of them gives it the keyboard, keyed or not; before, it didn't reach a grid in a `card`.
+- Callout: closed from the keys, it leaves the keyboard on the stop for Tab before it, so the next Tab goes on to what followed it. The keyboard was dropped with the ✕, and the next Tab started at the window's top.
+- Toasts: closed from the keys, by the ✕ or the action, a toast gives the keyboard to the next toast's button, or with none left back to where it was before Tab reached the toasts. It was dropped with the button. A toast's title and text said together are cut at a character's edge within nanoui's 256 bytes, where they could be cut in the middle of one.
+- Sidebar: a plain count on the selected row, and its dot when narrowed, take a shade of the muted text that reads at 4.5:1 on the selection's tint, where it read at 4.05 to 4.38:1 in nanoui's light and dark themes. A `count_color` is used as given.
+- Grid: on a selected or hovered row, the grid's own muted text (a `twoLines` detail without `detail_color`, a heading's detail) takes a shade that reads at 4.5:1 on the row's color, where it read at 3.06 to 4.77:1.
+- Chips: an invalid chip's label and an inherited one's take a shade of the danger color and of the muted text that reads at 4.5:1 on their tint, where they read as low as 2.79:1 and 4.01:1.
 
 ## 0.12.1
 

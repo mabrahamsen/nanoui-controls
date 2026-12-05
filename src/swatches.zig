@@ -60,16 +60,19 @@ pub fn swatches(c: *ui.Context, colors: []const Swatch, selected: *?usize, opts:
     const k = opts.scale;
     const t = kit.tokens(c);
     const d = @round(opts.size.height() * 0.65) * k;
-    // Unkeyed, so `c.focusNext` just before names it.
+    // Keyed by the caller's `ui.key`, if it sets one, so the keyboard
+    // stays as boxes before it come or go; `c.focusNext` just before names
+    // it either way.
     var rows: ?flow_mod.Flow = if (opts.wrap) flow_mod.flow(c, d / k, .{ .gap = opts.gap, .row_gap = opts.gap, .scale = k }) else null;
     var row = if (rows) |f| f.box else ui.div(c).row().gap(opts.gap * k).itemsCenter();
     if (opts.disabled) row = row.opacity(focus.dimmed);
     defer if (rows) |*f| f.end() else row.end();
-    // Without colors, or disabled, it doesn't take Tab.
-    const own = focus.takeIf(c, row, !opts.disabled and colors.len > 0);
-    const before = selected.*;
     // An index past the colors is none chosen.
     const at: ?usize = if (selected.*) |i| (if (i < colors.len) i else null) else null;
+    // Without colors, or disabled, it doesn't take Tab. Keyed by the
+    // swatch at the keys, so the keyboard moves with them.
+    const own = focus.takeAt(c, c.node(row.index).id, !opts.disabled and colors.len > 0, at orelse 0);
+    const before = selected.*;
     if (own.focused and colors.len > 0) focus.keysOf(c, &.{ .left, .right, .up, .down, .home, .end });
     if (own.focused and colors.len > 0) if (c.input.key) |key| {
         // Up and Down move a row in swatches that wrap, staying where no
@@ -109,6 +112,10 @@ pub fn swatches(c: *ui.Context, colors: []const Swatch, selected: *?usize, opts:
         defer dot.end();
         var it = if (opts.disabled) parts.still(c, dot) else dot.interaction();
         if (opts.disabled) it.clicked = false else if (it.hovered) c.cursor_hand = true;
+        // The swatch the keys are on; a screen reader's press on it is a
+        // click.
+        const at_keys = own.focused and (chosen or (none and i == 0));
+        if (at_keys and own.clicked and !opts.disabled) it.clicked = true;
         if (it.clicked) {
             selected.* = i;
             // Taking the keyboard shows in the ring, drawn again at once.
@@ -117,6 +124,7 @@ pub fn swatches(c: *ui.Context, colors: []const Swatch, selected: *?usize, opts:
         }
         if (opts.tooltips) kit.tooltip(c, it, sw.label, .{});
         ui.access.describe(c, dot.index, .{ .role = .radio_button, .label = sw.label, .hint = opts.label, .selected = chosen, .enabled = !opts.disabled });
+        if (at_keys) focus.atKeys(c, own.id, dot.index);
     }
     const changed = selected.* != before;
     if (changed) c.changed = true;

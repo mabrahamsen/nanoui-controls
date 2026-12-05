@@ -37,16 +37,26 @@ pub const text_contrast: f32 = 4.5;
 /// text in the light theme, a success's green above all. The dot, icon,
 /// tint and border beside it keep `col`.
 pub fn readable(t: kit.Tokens, col: ui.Color, tint: f32) ui.Color {
-    const unders = [_]ui.Color{ t.background.mix(col, tint), t.surface.mix(col, tint) };
-    var ink = col;
+    return readableOn(t, col, &.{ t.background.mix(col, tint), t.surface.mix(col, tint) });
+}
+
+/// `col` for text, or a shade of it toward the theme's text, enough to
+/// read at `text_contrast` over each of `unders`, opaque colors: muted
+/// text on a selection's tint.
+pub fn readableOn(t: kit.Tokens, col: ui.Color, unders: []const ui.Color) ui.Color {
     var step: f32 = 0;
     while (step < 1) : (step += 0.05) {
-        ink = col.mix(t.foreground, step);
+        const ink = col.mix(t.foreground, step);
         var least: f32 = std.math.inf(f32);
         for (unders) |u| least = @min(least, contrast(ink, u));
         if (least >= text_contrast) return ink;
     }
     return t.foreground;
+}
+
+/// `col`, which may be translucent, as it shows over the opaque `under`.
+pub fn over(under: ui.Color, col: ui.Color) ui.Color {
+    return under.mix(.{ .r = col.r, .g = col.g, .b = col.b }, col.a);
 }
 
 /// The contrast of two opaque colors, from 1 to 21, as WCAG measures it.
@@ -136,8 +146,53 @@ pub fn announceOnce(c: *ui.Context, text: []const u8) void {
     const there = said.frame + 1 >= c.frame;
     said.frame = c.frame;
     if (said.hash == h and there) return;
-    said.hash = h;
-    ui.access.announce(c, text);
+    // Not said yet when it didn't fit: the next frame tries again.
+    said.hash = if (say(c, text)) h else 0;
+}
+
+/// What the controls said last: the context and frame, and nanoui's
+/// announcement as they left it, by its hash.
+var joined: struct { ctx: usize = 0, frame: u64 = 0, hash: u64 = 0 } = .{};
+
+/// Says `text` to a screen reader after this frame, after what the
+/// controls said before it in the frame: nanoui speaks one announcement a
+/// frame, so they are joined ("Backup failed. Disk almost full.") within
+/// its 256 bytes. Said first, it is cut at a character's edge to fit;
+/// after others, it is said whole or not at all. False when it didn't
+/// fit: the caller says it again in the next frame. An app's own
+/// `ui.access.announce` after it replaces what the controls said, as
+/// nanoui has it.
+pub fn say(c: *ui.Context, text: []const u8) bool {
+    if (text.len == 0) return true;
+    const a = &c.access;
+    const room = a.announcement.len;
+    const before = a.announcement[0..a.announcement_len];
+    const ours = joined.ctx == @intFromPtr(c) and joined.frame == c.frame and joined.hash == std.hash.Wyhash.hash(0, before);
+    var buf: @TypeOf(a.announcement) = undefined;
+    var n: usize = 0;
+    if (ours and before.len > 0) {
+        var ended = false;
+        for ([_][]const u8{ ".", "!", "?", "…" }) |end| ended = ended or std.mem.endsWith(u8, before, end);
+        const sep = if (ended) " " else ". ";
+        if (before.len + sep.len + text.len > room) return false;
+        @memcpy(buf[0..before.len], before);
+        @memcpy(buf[before.len..][0..sep.len], sep);
+        n = before.len + sep.len;
+    }
+    const whole = cutAt(text, room - n);
+    @memcpy(buf[n..][0..whole.len], whole);
+    n += whole.len;
+    ui.access.announce(c, buf[0..n]);
+    joined = .{ .ctx = @intFromPtr(c), .frame = c.frame, .hash = std.hash.Wyhash.hash(0, buf[0..n]) };
+    return true;
+}
+
+/// `s` cut to at most `n` bytes, at a character's start.
+pub fn cutAt(s: []const u8, n: usize) []const u8 {
+    if (s.len <= n) return s;
+    var at = n;
+    while (at > 0 and s[at] & 0xC0 == 0x80) at -= 1;
+    return s[0..at];
 }
 
 /// `text` on one line in the room its row leaves, cut short with an
@@ -199,4 +254,8 @@ test "status text reads at 4.5:1 on its tint in the light and dark themes, a suc
     // About 2:1 on white, as nanoui's light theme has it.
     try std.testing.expect(contrast(tk.success, tk.surface) < 3);
     try std.testing.expect(!std.meta.eql(tk.success, readable(tk, tk.success, 0.08)));
+}
+
+test {
+    _ = @import("parts_say_tests.zig");
 }

@@ -200,7 +200,7 @@ test "a screen reader hears a branch as a row with its count and whether it is o
     // Wi-Fi: the chevrons aren't elements of their own.
     try std.testing.expectEqual(@as(usize, 9), list.len);
     try std.testing.expectEqualStrings("Privacy", list[1].label);
-    try std.testing.expectEqual(ui.access.Role.tab, list[1].role);
+    try std.testing.expectEqual(ui.access.Role.option, list[1].role);
     try std.testing.expectEqualStrings("2, expanded", list[1].value);
     try std.testing.expectEqualStrings("expanded", list[3].value);
     s.apps_open = false;
@@ -230,10 +230,11 @@ test "a disabled branch isn't chosen, but still folds by its chevron and the key
     try std.testing.expectEqualStrings("wifi", s.selected.?);
 }
 
-/// Where the icon's slot of `row`, the row's first box, starts.
+/// Where the icon's slot of `row`, the row's first box, starts: the box
+/// described as it, which the row at the keys is too, by another id.
 fn iconLeft(t: *ui.Tester, row: ui.access.Element) f32 {
-    for (t.ctx.nodes.items) |node| if (node.id == row.id) {
-        return t.ctx.rects.get(t.ctx.node(node.first_child).id).?.x;
+    for (t.ctx.a11y_items.items) |it| if (it.id == row.id) {
+        return t.ctx.rects.get(t.ctx.node(t.ctx.node(it.node_index).first_child).id).?.x;
     };
     unreachable;
 }

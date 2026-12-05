@@ -1,7 +1,9 @@
 //! Taking the keyboard for a control whose own box mustn't take clicks,
-//! shared by the grid, the sidebar and the swatches; a box that is a
-//! button; and the look every control gives the keyboard's ring, when it
-//! shows, and something disabled. Not a control of its own.
+//! shared by the grid, the sidebar, the swatches and the choices, with
+//! the entry at its keys where a screen reader finds the keyboard; a box
+//! that is a button; where the keyboard goes as a box that has it goes;
+//! and the look every control gives the keyboard's ring, when it shows,
+//! and something disabled. Not a control of its own.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
@@ -122,6 +124,69 @@ pub fn take(c: *ui.Context, box: ui.Div) ui.Interaction {
 /// what follows it keeps its place. It is focused only while it wants the
 /// keyboard: disabled with it, it takes no key in that frame.
 pub fn takeIf(c: *ui.Context, box: ui.Div, wants: bool) ui.Interaction {
+    return grab(c, c.node(box.index).id, wants);
+}
+
+/// As `takeIf`, for a control that moves its keys among entries (rows,
+/// options): the box that takes the keyboard is keyed by `at`, the entry
+/// at the keys, so the keyboard moves to a box of another id as they
+/// move, and the entry's element takes that id (`atKeys`). A screen
+/// reader then hears the entry as the keyboard comes and as the keys
+/// move, as it hears a box that takes the keyboard itself. `named` is the
+/// id `c.focusNext` names just before the control: the id of its first
+/// box, keyed or not.
+pub fn takeAt(c: *ui.Context, named: u64, wants: bool, at: u64) ui.Interaction {
+    const key = c.print("keys-at-{x}", .{at});
+    // The id the box had the last time it was made, which the keyboard
+    // follows to this one.
+    const kept = c.state(struct { id: u64 = 0 }, "keys-at");
+    const last = kept.id;
+    kept.id = c.peekId(key);
+    ui.key(c, key);
+    var own = grab(c, named, wants);
+    if (wants and last != 0 and c.focus == last and last != own.id) {
+        c.focus = own.id;
+        own.focused = true;
+    }
+    return own;
+}
+
+/// Makes the element described for box `index`, the entry at a control's
+/// keys, the one a screen reader finds where the keyboard is: its id
+/// becomes `own`, the id of the box that has the keyboard (`takeAt`).
+/// Call it while the control has the keyboard. Its place in the order a
+/// screen reader walks stays as it is. A screen reader's press on it
+/// presses `own` (`clicked`): the control acts on it as on a click on
+/// the entry.
+pub fn atKeys(c: *ui.Context, own: u64, index: u32) void {
+    for (c.a11y_items.items) |*item| if (item.node_index == index and !item.hidden) {
+        item.id = own;
+        return;
+    };
+}
+
+/// A click from the keys or a screen reader, not the pointer: Enter or
+/// Space on a box that has the keyboard, or a screen reader's press. The
+/// pointer's comes as it is let go.
+pub fn byKeys(c: *const ui.Context, it: ui.Interaction) bool {
+    return it.clicked and !c.input.released;
+}
+
+/// Gives the keyboard on `id`, a box that goes this frame (a callout's ✕
+/// that closed it), to the stop for Tab before it: what is before it
+/// keeps its id as the boxes after it move up, so the next Tab goes on to
+/// what followed it. With no stop before it, nothing has the keyboard,
+/// and Tab starts at the top, at what followed it.
+pub fn stepBack(c: *ui.Context, id: u64) void {
+    const ids = c.last_focusable_ids.items;
+    const at = std.mem.indexOfScalar(u64, ids, id) orelse return;
+    c.focus = if (at > 0) ids[at - 1] else 0;
+    c.changed = true;
+}
+
+/// The box of no size that takes the keyboard (`takeIf`), and the
+/// keyboard moved to it from `named`.
+fn grab(c: *ui.Context, named: u64, wants: bool) ui.Interaction {
     const taker = ui.div(c).absolute().w(0).h(0);
     // The control takes Enter and Space itself, and draws its own ring, as
     // a text field does: nanoui is not to click it with them.
@@ -130,7 +195,7 @@ pub fn takeIf(c: *ui.Context, box: ui.Div, wants: bool) ui.Interaction {
     // nanoui says a box is focused while the keyboard is on it, until the
     // frame ends, whether it still takes the keyboard or not.
     if (!wants) own.focused = false;
-    if (wants and c.focus == c.node(box.index).id) {
+    if (wants and c.focus == named) {
         c.focus = own.id;
         own.focused = true;
     }
@@ -139,4 +204,5 @@ pub fn takeIf(c: *ui.Context, box: ui.Div, wants: bool) ui.Interaction {
 
 test {
     _ = @import("focus_tests.zig");
+    _ = @import("focus_keys_tests.zig");
 }

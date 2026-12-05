@@ -15,12 +15,31 @@ fn typing(c: *ui.Context) *typing_mod.Typing {
     return c.state(typing_mod.Typing, "sidebar-typing");
 }
 
+/// Whether a name is being typed: the pause that starts it afresh hasn't
+/// passed. A Space then goes on with it.
+fn naming(c: *ui.Context) bool {
+    const t = typing(c);
+    return t.len > 0 and c.time - t.at <= typing_mod.type_pause;
+}
+
+/// Space, which chooses and folds, unless a name is being typed: offered
+/// first as a shortcut (on the Mac), or as a character (elsewhere, where
+/// it comes without Ctrl or Alt as one).
+fn space(c: *ui.Context) bool {
+    if (naming(c)) return false;
+    if (c.shortcut(.{ .key = ' ' })) return true;
+    if (!std.mem.eql(u8, c.input.chars, " ")) return false;
+    c.input.chars = "";
+    return true;
+}
+
 /// Where typing moves the keys: to the first entry after them whose label
 /// begins with the text typed, or with a letter typed again, the next
-/// that begins with it. The characters are the sidebar's.
+/// that begins with it. The characters are the sidebar's; a Space only
+/// while a name is being typed ("New Y" finds "New York").
 fn typed(c: *ui.Context, list: anytype, at: ?usize) ?usize {
     const chars = c.input.chars;
-    if (chars.len == 0 or std.mem.eql(u8, chars, " ")) return null;
+    if (chars.len == 0 or (std.mem.eql(u8, chars, " ") and !naming(c))) return null;
     const text = typing_mod.useTyping(c, true, typing(c), list.len) orelse return null;
     c.input.chars = "";
     const again = text.len > 1 and std.mem.allEqual(u8, text, text[0]);
@@ -64,7 +83,7 @@ pub fn keys(sb: anytype) void {
     focus.keysOf(c, &.{ .down, .up, .home, .end, .enter, .left, .right });
     if (typed(c, list, at)) |i| {
         to = i;
-    } else if (c.shortcut(.{ .key = ' ' })) {
+    } else if (space(c)) {
         enter = true;
     } else if (c.input.key) |key| {
         switch (key) {
