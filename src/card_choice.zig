@@ -87,7 +87,8 @@ pub fn cardChoice(c: *ui.Context, labels: []const []const u8, index: anytype, op
         if (to != i) cc.changed = true;
         at.set(to);
     };
-    cc.own = focus.takeIf(c, box, !opts.disabled and cc.seek(null, 1) != null);
+    // Keyed by the card at the keys, so the keyboard moves with them.
+    cc.own = focus.takeAt(c, c.node(box.index).id, !opts.disabled and cc.seek(null, 1) != null, at.get() orelse cc.seek(null, 1) orelse 0);
     cc.flow = flow_mod.flow(c, opts.cell_width, .{ .gap = opts.gap, .row_gap = opts.row_gap, .fill = opts.fill, .scale = opts.scale });
     cc.keys();
     return cc;
@@ -133,7 +134,9 @@ pub const CardChoice = struct {
         // first that can be chosen.
         const keys_on = cc.index.get() orelse cc.seek(null, 1);
         if (focus.showRing(c, cc.own.focused) and keys_on == i) card = card.border(focus.ring(c)).borderW(@max(2, focus.ringWidth(c)));
-        const it = if (off) parts.still(c, card) else card.interaction();
+        var it = if (off) parts.still(c, card) else card.interaction();
+        // A screen reader's press on the card at the keys is a click.
+        if (cc.own.focused and keys_on == i and cc.own.clicked) it.clicked = true;
         if (it.hovered and !off and !on) c.cursor_hand = true;
         if (it.clicked and !off) {
             if (c.focus != cc.own.id) c.changed = true;
@@ -144,6 +147,7 @@ pub const CardChoice = struct {
             }
         }
         ui.access.describe(c, card.index, .{ .role = .radio_button, .label = cc.labels[i], .hint = cc.opts.label, .selected = cc.isChosen(i), .enabled = !off });
+        if (cc.own.focused and keys_on == i) focus.atKeys(c, cc.own.id, card.index);
         // The caller's content, heard as the card's name, not on its own.
         const content = ui.div(c).column().wFull().gap((cc.opts.card.gap orelse 6) * k);
         ui.access.hide(c, content.index);

@@ -4,7 +4,20 @@
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const kit = nanoui.kit;
-const Item = @import("sidebar.zig").Item;
+const parts = @import("parts.zig");
+const sidebar = @import("sidebar.zig");
+const Item = sidebar.Item;
+
+/// The count's color: the caller's `count_color`, the selection's `tint`
+/// for a pill, or the theme's muted text, in a shade that reads at 4.5:1
+/// on the selected row (`on`), tinted at 12% over the background or a
+/// surface.
+pub fn countColor(t: kit.Tokens, opts: Item, on: bool, tint: ui.Color) ui.Color {
+    if (opts.count_color) |col| return col;
+    if (opts.count_style == .pill) return tint;
+    if (!on) return t.muted;
+    return parts.readableOn(t, t.muted, &.{ parts.over(t.background, tint.alpha(0.12)), parts.over(t.surface, tint.alpha(0.12)) });
+}
 
 /// Draws the count of a row whose text is `text` points at the end of
 /// the row, in `color`: right-aligned where the count goes, so a spinner
@@ -46,4 +59,14 @@ pub fn said(c: *ui.Context, opts: Item, loading_text: []const u8) []const u8 {
     if (opts.loading) return loading_text;
     const n = opts.count orelse return "";
     return c.print("{d}", .{n});
+}
+
+/// What a screen reader says of a row after its label: its `value_text`,
+/// its count, and for a branch that folds, whether it is `open`.
+pub fn value(c: *ui.Context, opts: Item, sb: sidebar.Options, open: ?bool) []const u8 {
+    const count_said = said(c, opts, sb.loading_text);
+    const both = if (opts.value_text.len == 0) count_said else if (count_said.len == 0) opts.value_text else c.print("{s}, {s}", .{ opts.value_text, count_said });
+    const o = open orelse return both;
+    const state_text = if (o) sb.expanded_text else sb.collapsed_text;
+    return if (both.len > 0) c.print("{s}, {s}", .{ both, state_text }) else state_text;
 }

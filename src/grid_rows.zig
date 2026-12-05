@@ -7,6 +7,7 @@ const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const kit = nanoui.kit;
 const focus = @import("focus.zig");
+const parts = @import("parts.zig");
 const grid_mod = @import("grid.zig");
 const Grid = grid_mod.Grid;
 const Options = grid_mod.Options;
@@ -63,7 +64,8 @@ pub const TwoLines = struct {
     mono: bool = false,
     /// The detail's size; null takes a point and a half under `size`.
     detail_size: ?f32 = null,
-    /// Null takes the theme's muted text.
+    /// Null takes the theme's muted text, in a shade that reads at 4.5:1
+    /// on the row's color (`Row.tint`), selected or under the pointer.
     detail_color: ?ui.Color = null,
     mono_detail: bool = false,
     /// Between the lines, in points before the grid's `scale`.
@@ -148,11 +150,14 @@ fn place(g: *Grid, opts: Heading) Place {
     const k = g.opts.scale;
     const label = if (opts.label.len > 0) opts.label else if (opts.detail.len > 0) c.print("{s}, {s}", .{ opts.title, opts.detail }) else opts.title;
     ui.access.describe(c, g.row.?.index, .{
-        .role = .row,
+        .role = .option,
         .label = label,
         .value = if (open) g.opts.expanded_text else g.opts.collapsed_text,
         .selected = g.isSelected(g.row_index),
+        .position = grid_mod.place(g.row_index + 1),
+        .set_size = grid_mod.place(g.opts.count),
     });
+    if (g.row_at_keys) focus.atKeys(c, g.own, g.row.?.index);
     const in_cell = opts.cells_after == null and opts.cells and titleCell(g);
     const box = if (in_cell) g.cell_box.? else blk: {
         const x = (g.opts.padding + @as(f32, @floatFromInt(item.heading.depth)) * g.opts.indent_step) * k;
@@ -223,7 +228,7 @@ fn draw(g: *Grid, opts: Heading, open_for_caller: bool) ?ui.Div {
         } else ui.icon(c, icon, .{ .size = 9.5 * k, .color = t.muted });
     }
     ui.text(c, opts.title, .{ .size = 13, .weight = .semibold, .truncate = .ellipsis });
-    if (opts.detail.len > 0) ui.text(c, opts.detail, .{ .size = 12, .color = t.muted, .truncate = .ellipsis });
+    if (opts.detail.len > 0) ui.text(c, opts.detail, .{ .size = 12, .color = mutedInk(g), .truncate = .ellipsis });
     if (!in_cell) return box;
     // The cell is the grid's to end: the caller's content goes in a box of
     // its own in it.
@@ -239,7 +244,14 @@ pub fn twoLines(g: *Grid, title: []const u8, detail: []const u8, opts: TwoLines)
     const col = ui.div(c).column().wFull().gap(opts.gap * g.opts.scale);
     defer col.end();
     ui.text(c, title, .{ .size = opts.size, .weight = opts.weight, .mono = opts.mono, .truncate = .ellipsis });
-    ui.text(c, detail, .{ .size = opts.detail_size orelse opts.size - 1.5, .color = opts.detail_color orelse kit.tokens(c).muted, .mono = opts.mono_detail, .truncate = .ellipsis });
+    ui.text(c, detail, .{ .size = opts.detail_size orelse opts.size - 1.5, .color = opts.detail_color orelse mutedInk(g), .mono = opts.mono_detail, .truncate = .ellipsis });
+}
+
+/// The theme's muted text, in a shade that reads at 4.5:1 on the row's
+/// color, which a selection or the pointer tints.
+fn mutedInk(g: *const Grid) ui.Color {
+    const t = kit.tokens(g.c);
+    return parts.readableOn(t, t.muted, &.{g.row_tint});
 }
 
 /// Folds or opens `group`; its rows fade in as it opens.

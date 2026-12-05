@@ -1,6 +1,6 @@
-//! A meter: a row of segments, like LEDs, lit up to a value from 0 to 1.
-//! Segment `i` of `n` lights when its middle, `(i + 0.5) / n`, is at most
-//! the value. Lit segments take one color, or a color by their place (a
+//! A meter: a row of segments, like LEDs, lit up to a value between its
+//! `min` and `max`, 0 and 1 unless set. Segment `i` of `n` lights when
+//! its middle, `(i + 0.5) / n` of the way, is at most the value. Lit segments take one color, or a color by their place (a
 //! heat or strength ramp), and can glow in it. Lit all the way and without
 //! gaps, it is a strip of colors in steps, for the gradients nanoui can't
 //! fill, such as under a slider.
@@ -55,15 +55,15 @@ pub const Options = struct {
     /// What a screen reader calls the meter ("CPU load"); empty leaves it
     /// out, as a decoration.
     label: []const u8 = "",
-    /// What a screen reader says it shows; empty says the value as a
-    /// percentage.
+    /// What a screen reader says it shows ("65 °C"); empty says the value:
+    /// as a percentage on a range of 0 to 1, else as a figure ("65").
     value_text: []const u8 = "",
     /// Multiplies the meter's lengths, as `bars`.
     scale: f32 = 1,
 };
 
-/// Draws a meter lit up to `value` (0 to 1); a value that is not a number
-/// lights none.
+/// Draws a meter lit up to `value`, between `min` and `max`; a value that
+/// is not a number lights none.
 pub fn meter(c: *ui.Context, value: f32, opts: Options) void {
     const k = opts.scale;
     // Its place between `min` and `max`; none for one that isn't a number.
@@ -87,7 +87,7 @@ pub fn meter(c: *ui.Context, value: f32, opts: Options) void {
     // A value that isn't a number says nothing, as a gauge's; one without
     // a label isn't said at all.
     const known = std.math.isFinite(value);
-    const said = if (opts.value_text.len > 0 or opts.label.len == 0 or !known) opts.value_text else c.print("{d}%", .{@round(v * 100)});
+    const said = if (opts.value_text.len > 0 or opts.label.len == 0 or !known) opts.value_text else chart.valueSaid(c, value, opts.min, opts.max);
     chart.describe(c, r.index, opts.label, said, false, "");
     // An unknown reading lights none at once, as a gauge shows none,
     // rather than falling to empty as if to zero.

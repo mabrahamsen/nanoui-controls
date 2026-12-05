@@ -366,7 +366,7 @@ pub fn elements(t: *ui.Tester, arena: std.mem.Allocator) ![]const ui.access.Elem
     var list: std.ArrayList(ui.access.Element) = .empty;
     try ui.access.tree(&t.ctx, arena, &list);
     const all = list.items;
-    try std.testing.expectEqual(ui.access.Role.list, all[0].role);
+    try std.testing.expectEqual(ui.access.Role.listbox, all[0].role);
     for (all[1..]) |e| try std.testing.expectEqual(all[0].id, e.container);
     return all[1..];
 }
@@ -505,6 +505,7 @@ test {
     _ = @import("sidebar_count_tests.zig");
     _ = @import("sidebar_of_tests.zig");
     _ = @import("sidebar_ids_tests.zig");
+    _ = @import("sidebar_access_tests.zig");
 }
 
 test "a long label cut short shows whole in a tooltip, and a sidebar with no rows doesn't take Tab" {

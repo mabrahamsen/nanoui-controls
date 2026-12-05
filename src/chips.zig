@@ -239,7 +239,9 @@ fn chip_(c: *ui.Context, v: []const u8, s: ChipLook) bool {
     // A chip that closes is as tall as one that doesn't, without its
     // padding down, so the × takes clicks from its top to its bottom.
     const line = c.text.lineHeight(.{ .size = s.style.size, .mono = s.style.mono, .weight = .regular });
-    const box = pill_mod.pillOpen(c, v, .{
+    // The label in a shade of its color that reads on the tint: an
+    // invalid chip's danger, an inherited one's muted text.
+    const box = pill_mod.inked(c, v, .{
         .color = s.color,
         .text_size = s.style.size,
         .mono = s.style.mono,
@@ -253,7 +255,7 @@ fn chip_(c: *ui.Context, v: []const u8, s: ChipLook) bool {
         .tooltip = s.tooltip,
         .max_width = s.max_width,
         .scale = k,
-    });
+    }, parts.readable(t, s.color, 0.12));
     defer box.end();
     if (!s.closes) return false;
     // The box that takes the click: the gap before the ×, the × and the

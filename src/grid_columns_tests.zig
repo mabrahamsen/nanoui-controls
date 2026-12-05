@@ -342,7 +342,7 @@ test "a column measures text in a box that grows beside a fixed one, to fit it a
     var els: std.ArrayList(ui.access.Element) = .empty;
     try ui.access.tree(&t.ctx, arena.allocator(), &els);
     const first = for (els.items) |e| {
-        if (e.role == .row) break e.rect;
+        if (e.role == .option) break e.rect;
     } else return error.NoRow;
     t.moveTo(first.x + 60, first.y + first.h / 2);
     t.advance(1);

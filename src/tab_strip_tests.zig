@@ -5,7 +5,9 @@ const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const kit = nanoui.kit;
 const strip_mod = @import("tab_strip.zig");
-const Choice = @import("choices.zig").Choice;
+const choices_mod = @import("choices.zig");
+const Choice = choices_mod.Choice;
+const parts = @import("parts.zig");
 
 const Tabs = struct {
     index: usize = 0,
@@ -59,18 +61,26 @@ test "a click or the keys choose a tab, which has an accent bar under it" {
     try std.testing.expect(bar.?.y > archive.y and bar.?.x <= archive.x);
 }
 
-test "counts are badges, past the most as 999+, alerting in the danger color" {
+test "counts are badges, past the most as 999+, alerting in the danger color's tint, its figure reading at 4.5:1" {
     var x: Tabs = .{};
     var t: ui.Tester = undefined;
     try start(&x, &t);
     defer t.deinit();
     try std.testing.expect(t.hasText("3") and t.hasText("999+"));
-    const danger = kit.tokens(&t.ctx).danger;
-    var alerted = false;
-    for (t.ctx.nodes.items) |n| if (n.style.background) |bg| {
-        alerted = alerted or std.meta.eql(bg, danger);
-    };
-    try std.testing.expect(alerted);
+    for ([_]ui.Theme{ ui.Theme.light, ui.Theme.dark_theme }) |theme| {
+        t.theme = theme;
+        t.settle(1);
+        const tk = kit.tokens(&t.ctx);
+        const tint = tk.surface.mix(tk.danger, choices_mod.alert_tint);
+        var alerted = false;
+        for (t.ctx.nodes.items) |n| if (n.style.background) |bg| if (std.meta.eql(bg, tint)) {
+            alerted = true;
+            const figure = t.ctx.nodes.items[n.first_child].content.text;
+            try std.testing.expectEqualStrings("1", figure.str);
+            try std.testing.expect(parts.contrast(figure.style.color.?, tint) >= parts.text_contrast);
+        };
+        try std.testing.expect(alerted);
+    }
 }
 
 test "an open strip keeps the caller's button on the tabs' line, at its end" {

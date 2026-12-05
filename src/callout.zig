@@ -16,6 +16,7 @@ const ui = nanoui.ui;
 const kit = nanoui.kit;
 const parts = @import("parts.zig");
 const buttons = @import("buttons.zig");
+const focus = @import("focus.zig");
 const surface = @import("surface.zig");
 const Surface = surface.Surface;
 
@@ -76,10 +77,15 @@ pub const Options = struct {
 };
 
 /// A callout saying `text`; true when its close button is clicked.
+/// Closed from the keys, the keyboard goes back to the stop for Tab
+/// before it, so the next Tab goes on to what followed it.
 pub fn callout(c: *ui.Context, text: []const u8, opts: Options) bool {
     const r = calloutOpen(c, text, opts);
     defer r.end();
-    return opts.closable and buttons.closeButton(c, opts.close_text, false).clicked;
+    if (!opts.closable) return false;
+    const x = buttons.closeButton(c, opts.close_text, false);
+    if (focus.byKeys(c, x)) focus.stepBack(c, x.id);
+    return x.clicked;
 }
 
 /// A callout, left open after its text for more, such as a button at its

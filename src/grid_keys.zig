@@ -8,11 +8,14 @@ const builtin = @import("builtin");
 const Grid = @import("grid.zig").Grid;
 
 /// What takes the keyboard for a grid with a selection, as the pager
-/// does: from a click in the grid (see `Grid.end`), or Tab (`focus.take`).
-/// Without a selection: nothing takes it, id 0.
-pub fn take(c: *ui.Context, box: ui.Div, selects: bool) ui.Interaction {
+/// does: from a click in the grid (see `Grid.end`), Tab, or
+/// `c.focusNext` naming `named`, its first box (`focus.takeAt`). It is
+/// keyed by the row `selected`, so the keyboard moves with the
+/// selection, and a screen reader hears the row. Without a selection:
+/// nothing takes it, id 0.
+pub fn take(c: *ui.Context, named: u64, selects: bool, selected: ?usize) ui.Interaction {
     if (!selects) return .{ .id = 0, .rect = null, .hovered = false, .pressed = false, .clicked = false, .focused = false };
-    return focus.take(c, box);
+    return focus.takeAt(c, named, true, if (selected) |i| i + 1 else 0);
 }
 
 /// What the keys did this frame (`useKeys`).
@@ -25,15 +28,16 @@ pub const Keys = struct {
 
 /// Moves the selection by the keys pressed this frame, while the grid has
 /// the keyboard (`focused`), among `count` rows of which `page` fit in a
+/// view. With none selected, Down and Up select row `start`, the first in
 /// view.
-pub fn useKeys(c: *ui.Context, focused: bool, selected: ?*?usize, count: usize, page: usize) Keys {
+pub fn useKeys(c: *ui.Context, focused: bool, selected: ?*?usize, count: usize, page: usize, start: usize) Keys {
     const s = selected orelse return .{};
     if (!focused or count == 0) return .{};
     focus.keysOf(c, &.{ .down, .up, .page_down, .page_up, .home, .end, .enter });
     const last = count - 1;
     const i = s.*;
-    const down = if (i) |n| @min(n + 1, last) else 0;
-    const up = if (i) |n| n -| 1 else 0;
+    const down = if (i) |n| @min(n + 1, last) else @min(start, last);
+    const up = if (i) |n| n -| 1 else @min(start, last);
     var to: ?usize = null;
     var keys: Keys = .{};
     if (c.shortcut(.{ .key = ui.Shortcut.down, .shift = true })) {

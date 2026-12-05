@@ -33,7 +33,8 @@ const Files = struct {
     narrow: bool = false,
     /// Lines between the rows and the columns.
     lines: bool = false,
-    /// The grid has the keyboard, so its selection is the accent's color.
+    /// The grid has the keyboard, so its selection is the accent's color,
+    /// and the row at its keys is ringed.
     focused: bool = true,
 
     const columns = [_]controls.GridColumn{
@@ -244,6 +245,12 @@ test "a sorted, striped grid with a selected row, light" {
 test "a sorted, striped grid with a selected row, dark" {
     var f: Files = .{};
     try expectSnapshot("grid-dark", &f, true);
+}
+
+test "a grid with the keyboard and nothing selected rings the first row in view, light and dark" {
+    var f: Files = .{ .selected = null };
+    try expectSnapshot("grid-ring", &f, false);
+    try expectSnapshot("grid-ring-dark", &f, true);
 }
 
 test "a grid without the keyboard, its selection grey, light and dark" {

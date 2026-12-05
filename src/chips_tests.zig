@@ -8,6 +8,7 @@ const kit = nanoui.kit;
 const chips_mod = @import("chips.zig");
 const chipInput = chips_mod.chipInput;
 const chip = chips_mod.chip;
+const parts = @import("parts.zig");
 
 /// Times of day, kept as the caller keeps them, one not a time.
 const Times = struct {
@@ -83,14 +84,21 @@ test "a chip that doesn't read is the danger color and says so; an inherited one
     var t: ui.Tester = undefined;
     try start(&x, &t, Times.view);
     defer t.deinit();
-    const tk = kit.tokens(&t.ctx);
-    for (t.ctx.nodes.items) |n| switch (n.content) {
-        .text => |s| {
-            if (std.mem.eql(u8, s.str, "noon")) try std.testing.expectEqual(tk.danger, s.style.color.?);
-            if (std.mem.eql(u8, s.str, "3:00")) try std.testing.expectEqual(tk.muted, s.style.color.?);
-        },
-        else => {},
-    };
+    // Their labels in a shade of the color that reads at 4.5:1 on its
+    // tint over the field, in the light theme and the dark.
+    for ([_]ui.Theme{ ui.Theme.light, ui.Theme.dark_theme }) |theme| {
+        t.theme = theme;
+        t.settle(1);
+        const tk = kit.tokens(&t.ctx);
+        for (t.ctx.nodes.items) |n| switch (n.content) {
+            .text => |s| for ([_][]const u8{ "noon", "3:00" }, [_]ui.Color{ tk.danger, tk.muted }) |label, col| {
+                if (!std.mem.eql(u8, s.str, label)) continue;
+                try std.testing.expectEqual(parts.readable(tk, col, 0.12), s.style.color.?);
+                try std.testing.expect(parts.contrast(s.style.color.?, tk.surface.mix(col, 0.12)) >= parts.text_contrast);
+            },
+            else => {},
+        };
+    }
     var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
     defer arena.deinit();
     var removes: usize = 0;

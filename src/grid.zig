@@ -17,8 +17,12 @@
 //! (`focused`), and `c.focusNext` before `grid` does at the start. While
 //! it has it, Up and Down move the selection a row, Page Up and Page
 //! Down a view, and Home and End to the ends, scrolling it into view;
-//! the selection is grey while something else has it. Two grids in a
-//! window take the keys in turn.
+//! the selection is grey while something else has it. The row at its
+//! keys, the selected one or with none the first in view, which Down
+//! selects, is ringed, and is what a screen reader hears as the keyboard
+//! comes and the keys move. Two grids in a window take the keys in turn;
+//! a key set with `ui.key` just before `grid` keeps the keyboard in it as
+//! boxes before it come and go.
 //! Enter or a double click opens the row (`Row.opened`). Given `selection`
 //! too, Cmd-click (Ctrl-click off the Mac) adds or takes away a row,
 //! Shift-click and Shift with the keys select a run of rows, and Cmd+A
@@ -75,6 +79,7 @@ const widths_mod = @import("grid_widths.zig");
 const select = @import("grid_select.zig");
 const options = @import("grid_options.zig");
 const parts = @import("parts.zig");
+const focus = @import("focus.zig");
 const surface = @import("surface.zig");
 
 // The grid's options and the types they take, in `grid_options.zig`.
@@ -97,6 +102,11 @@ pub const Row = struct {
     hovered: bool,
     /// It is the selected row.
     selected: bool = false,
+    /// The color it is drawn in this frame, opaque: its fill, or its
+    /// hover's while the pointer is on it; where it draws none, the
+    /// grid's background (its card's, or the theme's). Text a cell draws
+    /// picks its ink against it.
+    tint: ui.Color = .{},
     /// Double-clicked, or Enter pressed while it is selected: open what
     /// it shows.
     opened: bool = false,
@@ -150,20 +160,25 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
         s.* = if (shown > 0) shown - 1 else null;
         c.changed = true;
     };
-    const own = keys.take(c, box, opts.selected != null);
-    // A list to a screen reader, its titles and rows elements of their own.
-    ui.access.describe(c, box.index, .{ .role = .list, .label = opts.label });
+    // Keyed by the row at the keys, as the keyboard moves with them: the
+    // first box is what `c.focusNext` just before names.
+    const own = keys.take(c, c.node((card orelse box).index).id, opts.selected != null, if (opts.selected) |s| s.* else null);
+    // A list of options to a screen reader, its titles and rows elements
+    // of their own.
+    ui.access.describe(c, box.index, .{ .role = .listbox, .label = opts.label });
     if (opts.selection) |m| if (own.focused and shown > 0 and c.shortcut(.{ .key = 'a', .cmd = true })) @memset(m[0..shown], true);
     // Copied in here and written back by `end`.
     const kept = lay_mod.state(c, Kept).*;
     const press: Press = if (c.input.down) lay_mod.state(c, Press).* else .{};
     const opening = lay_mod.state(c, rows.Opening).*;
-    if (opts.loading) |l| if (!kept.loading and l.label.len > 0) ui.access.announce(c, l.label);
+    // Said as it starts loading; after what else is said in the frame,
+    // in the next frame if it doesn't fit.
+    const loading_said = if (opts.loading) |l| kept.loading or parts.say(c, l.label) else false;
     const lay = lay_mod.layout(c, columns, opts, box, kept.sx);
     const head: @import("grid_header.zig").Head = if (opts.header) header(c, columns, opts, lay) else .{};
     if (opts.header and opts.header_line) ui.div(c).wFull().h(1).bg(t.border).end();
     if (opts.loading) |l| if (opts.count > 0) loading_mod.line(c, opts, l);
-    var g: Grid = .{ .c = c, .box = box, .columns = columns, .opts = opts, .lay = lay, .anchor = kept.anchor, .press = press, .sorted = head.sorted, .focused = own.focused, .own = own.id, .fit = head.fit, .titles = head.titles, .card = card, .lost = followed.lost | by.lost, .print = followed.print, .key_at = by.at };
+    var g: Grid = .{ .c = c, .box = box, .columns = columns, .opts = opts, .lay = lay, .anchor = kept.anchor, .press = press, .sorted = head.sorted, .focused = own.focused, .own = own.id, .fit = head.fit, .titles = head.titles, .card = card, .lost = followed.lost | by.lost, .print = followed.print, .key_at = by.at, .pressed = own.clicked, .loading_said = loading_said, .base = if (opts.card) |s| s.fill orelse t.surface else t.background };
     if (followed.anchor) |a| g.anchor = a;
     if (by.moved) g.anchor = by.at;
     rows.fadeFrom(&g, opening);
@@ -180,7 +195,7 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
     if (opts.max_rows) |n| {
         g.rows_end = @min(n, opts.count);
         g.last = g.rows_end;
-        select.useKeys(&g, before, keys.useKeys(c, own.focused, opts.selected, g.rows_end, n));
+        select.useKeys(&g, before, keys.useKeys(c, own.focused, opts.selected, g.rows_end, n, 0));
         g.plain = ui.div(c).column().wFull().gap(row_gap * k).pt(row_gap * k);
         sketched = n;
     } else {
@@ -188,7 +203,10 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
         // page by a view, keep a row in it and say which rows it shows.
         const id = c.peekId(null);
         const view_h = if (c.rects.get(id)) |r| r.h else c.size.h;
-        select.useKeys(&g, before, keys.useKeys(c, own.focused, opts.selected, opts.count, @max(1, @as(usize, @intFromFloat(view_h / pitch)))));
+        const pad = row_gap * k;
+        // With none selected, the keys start at the first row in view.
+        const in_view: usize = @intFromFloat(@floor(@max(0, ui.scrollOffset(c, id, .y) - pad) / pitch));
+        select.useKeys(&g, before, keys.useKeys(c, own.focused, opts.selected, opts.count, @max(1, @as(usize, @intFromFloat(view_h / pitch))), in_view));
         var want = opts.scroll_to;
         if (kept.jump_to) |i| want = i;
         if (by.moved) if (by.at) |i| {
@@ -213,7 +231,6 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
         };
         if (scroll_to) |y| offset = y;
         offset = std.math.clamp(offset, 0, @max(0, pitch * count - view_h));
-        const pad = row_gap * k;
         g.first = @min(opts.count, @as(usize, @intFromFloat(@floor(@max(0, offset - pad) / pitch))));
         g.last = @min(opts.count, @as(usize, @intFromFloat(@ceil(@max(0, offset + view_h - pad) / pitch))));
         g.list = ui.list(c, .{ .count = opts.count, .row_height = lay_mod.rowHeight(opts) * k, .gap = row_gap * k, .padding = .{ .top = pad, .right = lay_mod.scrollbar_gutter }, .scroll_to = scroll_to });
@@ -234,7 +251,7 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
 
 /// What the grid keeps between frames: where Shift-click and Shift with
 /// the keys select from, the row `jump` scrolls to next, how far the
-/// columns are scrolled sideways, and whether it was loading.
+/// columns are scrolled sideways, and whether its loading was said.
 const Kept = struct { anchor: ?usize = null, jump_to: ?usize = null, sx: f32 = 0, loading: bool = false };
 
 /// A row held down: which, where the pointer went down, and whether it
@@ -280,8 +297,14 @@ pub const Grid = struct {
     columns: []const Column,
     opts: Options,
     /// The id of the box that takes the keyboard for the grid; 0 without
-    /// `selected`.
+    /// `selected`. A screen reader `pressed` it, on the row at the keys.
     own: u64,
+    pressed: bool = false,
+    /// Its loading was said, this frame or before.
+    loading_said: bool = false,
+    /// What the rows are drawn over: the card's fill, or the theme's
+    /// background.
+    base: ui.Color,
     /// Where the columns go this frame.
     lay: Layout,
     /// Where Shift-click and Shift with the keys select from, and the row
@@ -316,6 +339,10 @@ pub const Grid = struct {
     cell_hidden: bool = false,
     title_column: ?usize = null,
     row_hovered: bool = false,
+    /// The row being built is the one at the keys, and the color it is
+    /// drawn in (`Row.tint`).
+    row_at_keys: bool = false,
+    row_tint: ui.Color = .{},
     /// The row being built: its index, whether it was clicked, and how
     /// many group levels in it is.
     row_index: usize = 0,
@@ -359,6 +386,12 @@ pub const Grid = struct {
         // A row that isn't clickable still knows the pointer is over it,
         // for its cells' tooltips, without the hand or a click.
         if (g.opts.clickable) it = r.interaction() else if (g.opts.tooltips) it.hovered = parts.still(g.c, r).hovered;
+        // The row the keys are on: the selected one, or with none, the
+        // first in view, where Down goes. A screen reader's press on it,
+        // where the keyboard is, is a click.
+        const sel = if (g.opts.selected) |s| s.* else null;
+        const at_keys = g.focused and i == (sel orelse g.first);
+        if (at_keys and g.pressed and g.opts.clickable) it.clicked = true;
         if (it.secondary_clicked) {
             // The menu's keys go to the grid, as a click's do.
             if (g.own != 0) g.c.focus = g.own;
@@ -374,18 +407,33 @@ pub const Grid = struct {
         // The selection is the accent's color while the grid has the
         // keyboard, and grey while something else does.
         const lit = g.focused or g.own == 0;
+        var fill: ?ui.Color = if (cards) t.surface else null;
         if (selected) {
             const accent = if (lit) t.primary else t.muted;
-            if (cards) {
-                r = r.bg(t.surface.mix(accent, 0.1)).border(if (lit) accent else accent.alpha(0.6));
-            } else r = r.bg(if (lit) t.primary.alpha(0.18) else t.muted.alpha(0.2));
-        } else if (g.opts.striped and !cards and i % 2 == 1) r = r.bg(t.surface.alpha(0.35));
+            fill = if (cards) t.surface.mix(accent, 0.1) else if (lit) t.primary.alpha(0.18) else t.muted.alpha(0.2);
+            if (cards) r = r.border(if (lit) accent else accent.alpha(0.6));
+        } else if (g.opts.striped and !cards and i % 2 == 1) fill = t.surface.alpha(0.35);
+        if (fill) |f| r = r.bg(f);
         // A selected row stays the selection's color under the pointer.
-        if (g.opts.hover and g.opts.clickable) r = r.hover(if (selected) (if (lit) t.primary.alpha(0.26) else t.muted.alpha(0.28)) else if (cards) t.surface_hover else t.surface_hover.alpha(0.6));
-        // A row to a screen reader, read as its cells' text; a heading
-        // describes itself.
-        if (!is_heading) ui.access.describe(g.c, r.index, .{ .role = .row, .selected = selected });
+        if (g.opts.hover and g.opts.clickable) {
+            const hover = if (selected) (if (lit) t.primary.alpha(0.26) else t.muted.alpha(0.28)) else if (cards) t.surface_hover else t.surface_hover.alpha(0.6);
+            r = r.hover(hover);
+            if (it.hovered) fill = hover;
+        }
+        // Ringed inside its edge while the grid shows it has the keyboard.
+        // A card, edged in the accent when selected, in it and wider.
+        if (at_keys and focus.showRing(g.c, true)) {
+            r = if (cards) r.border(focus.ringIn(g.c, t.primary)).borderW(@max(2, focus.ringWidth(g.c))) else r.border(focus.ring(g.c)).borderW(focus.ringWidth(g.c));
+        }
+        // An option to a screen reader, read as its cells' text, at its
+        // place among all the rows; a heading describes itself.
+        if (!is_heading) {
+            ui.access.describe(g.c, r.index, .{ .role = .option, .selected = selected, .position = place(i + 1), .set_size = place(g.opts.count) });
+            if (at_keys) focus.atKeys(g.c, g.own, r.index);
+        }
         g.row = r;
+        g.row_at_keys = at_keys;
+        g.row_tint = if (fill) |f| parts.over(g.base, f) else g.base;
         g.row_hovered = it.hovered;
         g.row_index = i;
         // The second click of a double click is a click too: a heading
@@ -394,7 +442,7 @@ pub const Grid = struct {
         g.row_depth = if (item) |x| x.depth() else 0;
         g.column = 0;
         g.title_column = null;
-        return .{ .index = i, .clicked = it.clicked, .hovered = it.hovered, .selected = selected, .opened = !is_heading and (it.double_clicked or g.opened == i), .secondary_clicked = it.secondary_clicked, .drag_started = drag_started, .grid = g };
+        return .{ .index = i, .clicked = it.clicked, .hovered = it.hovered, .selected = selected, .tint = g.row_tint, .opened = !is_heading and (it.double_clicked or g.opened == i), .secondary_clicked = it.secondary_clicked, .drag_started = drag_started, .grid = g };
     }
 
     /// Starts dragging `text` out of the grid, with the row being built as
@@ -455,7 +503,7 @@ pub const Grid = struct {
         if (g.plain) |p| p.end();
         widths_mod.apply(g);
         if (g.opts.scroll_x and g.lay.maxScroll() > 0) lay_mod.sideBar(g.c, g.opts, &g.lay);
-        lay_mod.state(g.c, Kept).* = .{ .anchor = g.anchor, .jump_to = g.jump_to, .sx = g.lay.sx, .loading = g.opts.loading != null };
+        lay_mod.state(g.c, Kept).* = .{ .anchor = g.anchor, .jump_to = g.jump_to, .sx = g.lay.sx, .loading = g.loading_said };
         lay_mod.state(g.c, Press).* = g.press;
         select.keepKeys(g);
         g.chosen = select.chosen(g);
@@ -475,6 +523,11 @@ pub const Grid = struct {
     }
 };
 
+/// A row's place or a count, for a screen reader.
+pub fn place(n: usize) u32 {
+    return std.math.cast(u32, n) orelse std.math.maxInt(u32);
+}
+
 test {
     _ = @import("grid_tests.zig");
     _ = @import("grid_columns_tests.zig");
@@ -488,4 +541,5 @@ test {
     _ = @import("grid_follow_tests.zig");
     _ = @import("grid_key_tests.zig");
     _ = @import("grid_first_tests.zig");
+    _ = @import("grid_access_tests.zig");
 }

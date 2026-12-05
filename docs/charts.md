@@ -12,7 +12,7 @@ The charts draw what the caller keeps, a history or a few figures. What they sha
 - **Ticks:** `ticks` on `trend`, `line` and `bars` is the most lines to draw across at round values, steps of 1, 2, 2.5 or 5 times a power of ten, each labelled with its figure, faint in the theme's muted color, so a scale that rises with its data can be read. The step is the smallest that fits that many from `min` to the top; from below zero, they run through zero. A top that rises grows on to the next step, so the top line has a label (42 in steps of 10 grows to 50); with `fixed_max`, the top stays at `max` and the steps are found inside it. Labels take the fewest decimals that tell the steps apart ("0.25", "1,250"), followed by `tick_units` ("50 ms", or "50%" right after a figure). With an `axis`, they sit in it as the value lines' labels do; without one, at the lines' start, above each line or, at the top, under it. Value lines are drawn over them, a tick at a value line's value isn't drawn, and a tick's label that would overlap a value line's or another tick's is left out. 0, the default, draws none.
 - **The scale in the result:** `Bars` and `Line` have `top` and `bottom`, and `trend` returns a `Trend` with the two: the values at the chart's top and bottom this frame, after the top rose or grew to a tick. Show the scale elsewhere with them ("peak 42 ms"), or place a value line at the top the next frame.
 - **Inspecting:** an `interactive` chart (`bars`, `line`) follows the pointer, and takes the keyboard on a click or Tab: Left, Right, Home and End move on from the slot pointed at, until the pointer moves again; they are its own, used up even at an end. With nothing to point at, Tab passes it by. `current` is the slot it points at; call `tooltip` with what it shows, and the chart says it in a tooltip there and to a screen reader. It is adjustable to a screen reader: swiping up and down steps through its slots, saying each. Its keyboard ring is drawn as its plot's border: a border of the app's own around the plot is drawn over the ring, so set it only while `controls.custom.showRing(c, chart.focused)` is false, or put it on a box around the chart.
-- **Screen readers:** with a `label` ("CPU history"), a chart is one image, and its `value_text` ("62 °C, peak 81 °C") is what it shows; a meter and a gauge say their value as a percentage unless given one. Without a label, a chart is a decoration and is left out, unless it is interactive: then it is called its `chart_text` ("Chart"), so give it a label. A chart with `ticks` says its scale once, as its hint ("0 to 50 ms"), not each tick; an interactive one doesn't, as nanoui's adjustable elements take no hint, so say the scale in its `value_text` if it matters.
+- **Screen readers:** with a `label` ("CPU history"), a chart is one image, and its `value_text` ("62 °C, peak 81 °C") is what it shows; a meter and a gauge say their value, as a percentage on a range of 0 to 1 and as a figure on any other ("65"), unless given one ("65 °C"). Without a label, a chart is a decoration and is left out, unless it is interactive: then it is called its `chart_text` ("Chart"), so give it a label. A chart with `ticks` says its scale once, as its hint ("0 to 50 ms"), not each tick; an interactive one doesn't, as nanoui's adjustable elements take no hint, so say the scale in its `value_text` if it matters.
 - **Motion:** `breakdown`, `donut`, `gauge` and `meter` ease to new values, as the kit's progress bar does, unless the system asks for reduced motion.
 - **Bad figures:** a part that is negative (where there is no room below zero) or not a number counts as nothing, a reading that is not a number or is infinite leaves its slot empty or breaks its line, and parts that add up to more than their bar are squeezed to fit. `gap = 0` means no gap and no seams on every chart that has one.
 - **`scale`** multiplies a chart's lengths for apps that zoom their layout with `c.setZoom`, as the grid's does: the kit has no sizes for charts. Charts with text (`legend`, `barList`, `stat`) take the kit's `size` for it.
@@ -117,7 +117,7 @@ if (controls.barList(c, &folders, .{ .clickable = true })) |i| open(folders[i]);
 
 ## meter
 
-A row of `segments`, like LEDs, lit up to a value from 0 to 1: segment `i` of `n` lights when its middle, `(i + 0.5) / n`, is at most the value.
+A row of `segments`, like LEDs, lit up to a value between `min` and `max`, 0 and 1 unless set: segment `i` of `n` lights when its middle, `(i + 0.5) / n` of the way, is at most the value.
 
 ```zig
 controls.meter(c, load, .{ .ramp = &heat, .glow = 0.6, .label = "CPU load" });
@@ -128,11 +128,12 @@ controls.meter(c, 1, .{ .ramp = &hues, .gap = 0, .radius = 0, .segments = 48 });
 - With a `gap` of 0, lit all the way, it is a strip of colors in steps, for the gradients nanoui can't fill, such as under a slider. Its segments overlap by a point, so no seams show, and a `radius` rounds only the strip's ends.
 - `zones` labels equal runs of the segments, one a run ("<20", "<40", "80+"), with a wider `zone_gap` between runs: a scale in bands.
 - `min` and `max` take a value in its own units (a temperature from 20 to 110). `height` is a `ui.Length`, and a null `radius` rounds the segments' ends.
+- A screen reader hears its value as a percentage on a range of 0 to 1, and as a figure on any other ("65"), unless given a `value_text` ("65 °C").
 - A value that isn't a number (NaN) is a reading not known: no segment is lit, at once, as a gauge shows none, and a screen reader hears nothing for it.
 
 ## gauge
 
-A ring of ticks from the bottom left round to the bottom right, lit up to a value from 0 to 1, with a figure (`text`) and a word under it (`caption`) in its middle, as the donut has. It is drawn with `ui.canvas`.
+A ring of ticks from the bottom left round to the bottom right, lit up to a value between `min` and `max`, 0 and 1 unless set, with a figure (`text`) and a word under it (`caption`) in its middle, as the donut has. It is drawn with `ui.canvas`.
 
 ```zig
 controls.gauge(c, score, .{ .ramp = &strength, .text = "B", .caption = "62 bits", .label = "Strength" });
@@ -140,7 +141,7 @@ controls.gauge(c, score, .{ .ramp = &strength, .text = "B", .caption = "62 bits"
 
 - Lit ticks take `color`, or `ramp` by their place, with a `glow` behind them (null is 0.16 in the app's shape, 0 none); unlit ones are the `track`. The figure is in the value's color, in a shade that reads as text.
 - `diameter` is its width across and `ticks` how many; their length, width and glow keep in proportion to the diameter, within its box. `min` and `max` take a value in its own units. `inner_line` draws a thin circle inside them.
-- A screen reader hears its value as a percentage, unless given a `value_text`.
+- A screen reader hears its value as a percentage on a range of 0 to 1, and as a figure on any other ("65"), unless given a `value_text` ("65 °C"), as a meter's.
 
 ## stat
 

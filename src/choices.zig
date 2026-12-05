@@ -99,8 +99,9 @@ pub const Group = struct {
     disabled: bool,
     changed: bool = false,
 
-    /// Takes the keyboard for `box`, open now, unless disabled or with no
-    /// option that can be chosen.
+    /// Takes the keyboard for `box`, open now and the control's first,
+    /// unless disabled or with no option that can be chosen: keyed by the
+    /// option chosen, so the keyboard moves with the choice.
     pub fn take(c: *ui.Context, box: ui.Div, index: *usize, choices: []const Choice, disabled: bool) Group {
         const usable = seek(choices, null, 1) != null;
         var changed = false;
@@ -109,7 +110,14 @@ pub const Group = struct {
             changed = to != index.*;
             index.* = to;
         }
-        return .{ .own = focus.takeIf(c, box, !disabled and usable), .index = index, .choices = choices, .disabled = disabled, .changed = changed };
+        return .{ .own = focus.takeAt(c, c.node(box.index).id, !disabled and usable, index.*), .index = index, .choices = choices, .disabled = disabled, .changed = changed };
+    }
+
+    /// Makes the element just described for option `i`'s box `index` the
+    /// one a screen reader hears where the keyboard is, when it is the
+    /// chosen one and the group has the keyboard.
+    pub fn atKeys(g: *const Group, c: *ui.Context, i: usize, index: u32) void {
+        if (g.own.focused and g.index.* == i) focus.atKeys(c, g.own.id, index);
     }
 
     /// The group's ring shows now.
@@ -157,6 +165,9 @@ pub const Group = struct {
     }
 };
 
+/// How strong an alerting count's tint of the danger color is.
+pub const alert_tint = 0.14;
+
 /// What a screen reader says of an option's count: `loading_text` while
 /// it loads, the figure, or nothing.
 pub fn countText(c: *ui.Context, choice: Choice, loading_text: []const u8) []const u8 {
@@ -165,16 +176,17 @@ pub fn countText(c: *ui.Context, choice: Choice, loading_text: []const u8) []con
 }
 
 /// An option's count as a badge: the accent on the chosen one (`on`), the
-/// danger color when it alerts, plain and outlined otherwise; a spinner
+/// danger color's tint when it alerts, its figure in a shade of the
+/// danger color that reads on it, plain and outlined otherwise; a spinner
 /// while it loads. Past `max_count`, "999+".
 pub fn badge(c: *ui.Context, choice: Choice, on: bool, max_count: usize, k: f32) void {
     const t = kit.tokens(c);
     const n = choice.count orelse 0;
     const alert = choice.alert and n > 0 and !choice.loading;
-    const fill = if (alert) t.danger else if (on) t.primary else t.surface_hover;
-    const ink = if (alert or on) t.primary_foreground else t.muted;
+    const fill = if (alert) t.surface.mix(t.danger, alert_tint) else if (on) t.primary else t.surface_hover;
+    const ink = if (alert) parts.readable(t, t.danger, alert_tint) else if (on) t.primary_foreground else t.muted;
     var b = ui.div(c).row().itemsCenter().justifyCenter().minW(20 * k).px(7 * k).py(1 * k).roundedFull().bg(fill);
-    if (!on and !alert) b = b.border(t.border);
+    if (alert) b = b.border(t.danger.alpha(0.4)) else if (!on) b = b.border(t.border);
     defer b.end();
     if (choice.loading) return kit.spinner(c, .{ .size = 11 * k, .color = if (on) t.primary_foreground else t.primary });
     ui.text(c, if (n > max_count) c.print("{d}+", .{max_count}) else c.print("{d}", .{n}), .{ .size = kit.Size.xs.text(), .weight = .semibold, .color = ink });

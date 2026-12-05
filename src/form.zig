@@ -583,8 +583,9 @@ fn sayError(c: *ui.Context, err: []const u8, focused: bool) void {
     const said = c.state(struct { hash: u64 = 0 }, "form-error");
     const h = if (err.len > 0) std.hash.Wyhash.hash(0, err) else 0;
     if (said.hash == h) return;
+    // Said in the next frame if it doesn't fit after what else is said.
+    if (h != 0 and focused and !parts.say(c, err)) return;
     said.hash = h;
-    if (h != 0 and focused) ui.access.announce(c, err);
 }
 
 test {

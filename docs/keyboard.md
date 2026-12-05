@@ -8,4 +8,25 @@ A control that has the keyboard draws a ring, in the app's `c.focus_ring` if it 
 controls.setFocusRingShows(.keyboard);
 ```
 
-Then a key shows the ring and the pointer hides it, as nanoui's `c.keyboard_modality` says, and the ring nanoui draws round the controls' own boxes comes off with it. A click on a control that is a button (the stat button, a bar list's row, the form's link rows and folding headings) acts and leaves the keyboard where it was, such as in a text field being typed in; Tab still reaches it. A control with keys of its own (the grid, the sidebar, the swatches, the pager, the charts, the splitter) still takes the keyboard on a click, so its keys work at once, and rings once a key is used.
+Then a key shows the ring and the pointer hides it, as nanoui's `c.keyboard_modality` says, and the ring nanoui draws round the controls' own boxes comes off with it. A click on a control that is a button (the stat button, a bar list's row, the form's link rows and folding headings) acts and leaves the keyboard where it was, such as in a text field being typed in; Tab still reaches it. A control with keys of its own (the grid, the sidebar, the swatches, the pager, the charts, the splitter) still takes the keyboard on a click, so its keys work at once, and rings once a key is used. The grid rings the row at its keys inside its edge, as the sidebar does: the selected row, or with none, the first row in view, which Down selects.
+
+## The entry at the keys, to a screen reader
+
+The grid, the sidebar, the swatches, `segmented`, `tabStrip` and `cardChoice` are one stop for Tab, and move among their rows or options with the arrows. Where the keyboard is, a screen reader finds the entry at the keys: as Tab arrives, it hears that row, swatch, segment, tab or card, its name, that it is selected or chosen, and in the grid and the sidebar its place among the rows ("3 of 1,204"); as the keys move, it hears the next. The order a screen reader walks doesn't change. A screen reader's press on the entry at the keys acts on it, as a click does.
+
+## The keyboard kept as boxes come and go
+
+nanoui knows a box by its place among the boxes beside it, unless it is keyed. A box that appears or goes before a control (a notice over a sidebar, a search field over a grid) would move it to another place, and the keyboard, the entry at its keys and what was typed would be lost. The sidebar is keyed by its `id`. Give the grid, the swatches, `segmented`, `tabStrip` and `cardChoice` a key of their own where the boxes before them change, with `ui.key` just before them, and before `c.focusNext` if it gives them the keyboard:
+
+```zig
+ui.key(c, "files");
+var g = controls.grid(c, &columns, .{ .count = files.len, .selected = &selected });
+```
+
+`c.focusNext` just before a control gives it the keyboard, keyed or not.
+
+nanoui drops the keyboard when the box that has it goes. A callout closed from the keys, with Enter or Space on its ✕, leaves the keyboard on the stop for Tab before it, so the next Tab goes on to what followed it; with none before it, Tab starts at the top, at what followed it. A toast closed from the keys, by its ✕ or its action, gives the keyboard to the next toast's button, or the one before it, and with none left, back to where it was before Tab reached the toasts, if that is still there. A close by the pointer leaves the keyboard as the click left it.
+
+## What a screen reader is told
+
+nanoui speaks one announcement after a frame. The controls' announcements in a frame (a danger callout's, a toast's, a form's error, the grid's loading) are joined in the order they were made ("Backup failed. The repository is locked. Disk almost full."), within nanoui's 256 bytes: the first is cut at a character's edge if it is longer, and one that doesn't fit after others is said in the next frame. An app's own `ui.access.announce` after the controls' in a frame replaces them, as nanoui keeps the last; one before them is replaced by theirs.

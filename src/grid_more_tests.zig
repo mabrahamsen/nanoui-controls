@@ -358,7 +358,7 @@ test "column titles are headers to a screen reader, in the caller's words" {
     var list: std.ArrayList(ui.access.Element) = .empty;
     try ui.access.tree(&t.ctx, arena.allocator(), &list);
     // The grid's list, its titles in it.
-    try std.testing.expectEqual(ui.access.Role.list, list.items[0].role);
+    try std.testing.expectEqual(ui.access.Role.listbox, list.items[0].role);
     const title = list.items[1];
     try std.testing.expectEqual(list.items[0].id, title.container);
     try std.testing.expectEqualStrings("Title", title.label);

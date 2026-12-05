@@ -43,17 +43,17 @@ pub const Options = struct {
     /// a word under it ("62 bits").
     text: []const u8 = "",
     caption: []const u8 = "",
-    /// What a screen reader calls the gauge, and says it shows; empty says
-    /// the value as a percentage. Without a label, it is left out, as a
-    /// decoration.
+    /// What a screen reader calls the gauge, and says it shows ("65 °C");
+    /// empty says the value: as a percentage on a range of 0 to 1, else as
+    /// a figure ("65"). Without a label, it is left out, as a decoration.
     label: []const u8 = "",
     value_text: []const u8 = "",
     /// Multiplies its lengths, but not its text, as the charts'.
     scale: f32 = 1,
 };
 
-/// Draws the gauge at `value`, 0 to 1. A value that is not a number
-/// lights no ticks.
+/// Draws the gauge at `value`, between `min` and `max`. A value that is
+/// not a number lights no ticks.
 pub fn gauge(c: *ui.Context, value: f32, opts: Options) void {
     const t = kit.tokens(c);
     const k = opts.scale;
@@ -63,7 +63,7 @@ pub fn gauge(c: *ui.Context, value: f32, opts: Options) void {
     const size = opts.diameter * k;
     const box = ui.div(c).w(size).h(size).column().center();
     defer box.end();
-    const said = if (opts.value_text.len > 0 or opts.label.len == 0 or !known) opts.value_text else c.print("{d}%", .{@round(v * 100)});
+    const said = if (opts.value_text.len > 0 or opts.label.len == 0 or !known) opts.value_text else chart.valueSaid(c, value, opts.min, opts.max);
     chart.describe(c, box.index, opts.label, said, false, "");
     // Not a number, it goes dark at once.
     const eased = ui.motion.number(c, "gauge", v, .{ .tween = .{ .duration = 0.35 } });

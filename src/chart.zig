@@ -79,6 +79,19 @@ pub fn level(x: f32, min: f32, max: f32) ?f32 {
     return std.math.clamp((x - min) / range, 0, 1);
 }
 
+/// What a screen reader hears a meter or a gauge show, at `x` between
+/// `min` and `max`: on a range of 0 to 1, its share as a percentage
+/// ("62%"); on any other, the value as a figure ("65"), whole or to two
+/// decimals, whose units the caller's `value_text` gives.
+pub fn valueSaid(c: *ui.Context, x: f32, min: f32, max: f32) []const u8 {
+    const v = level(x, min, max) orelse 0;
+    if (min == 0 and max == 1) return c.print("{d}%", .{@round(v * 100)});
+    const hundredths = @round(@abs(x) * 100);
+    const decimals: u8 = if (@mod(hundredths, 100) == 0) 0 else if (@mod(hundredths, 10) == 0) 1 else 2;
+    var buf: [64]u8 = undefined;
+    return c.alloc().dupe(u8, ticks_mod.figureBuf(&buf, x, decimals)) catch "";
+}
+
 /// A chart's scale's top, as every chart with a scale takes it: `max`
 /// rising to the data's `peak` unless `fixed`; null takes the peak. A top
 /// with no room above `min` is one above it.
