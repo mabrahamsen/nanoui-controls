@@ -19,8 +19,9 @@ pub const Heading = struct {
     title: []const u8,
     /// Muted, after the title: "4 pull requests".
     detail: []const u8 = "",
-    /// The title in the first column's cell, leaving the others for the
-    /// caller's `cellAt`, for a group's totals; false spans the columns.
+    /// The title in the cell of the first column shown, leaving the
+    /// others for the caller's `cellAt`, for a group's totals; false
+    /// spans the columns.
     cells: bool = false,
     /// Across the columns, as without `cells`, the title given the room up
     /// to where column `cells_after` starts; the caller's `cellAt` fills
@@ -45,8 +46,8 @@ pub const Chevron = enum { plain, well };
 pub const HeadingRow = struct {
     /// The row's box, open for the caller's chevron, title and the rest:
     /// across the columns stepped in by `depth` (up to `cells_after`'s
-    /// column, with it), or with `cells` the first column's cell. The
-    /// caller ends it.
+    /// column, with it), or with `cells` the cell of the first column
+    /// shown. The caller ends it.
     box: ui.Div,
     /// The group is open, after this frame's click or key.
     open: bool,
@@ -103,8 +104,8 @@ const fade_time = 0.2;
 
 /// Draws the row being built as its group's heading: a chevron, the
 /// title and the detail, across the columns, or with `cells` in the
-/// first column's cell, the caller's `cellAt` filling the others. A
-/// click on it folds or opens its group.
+/// cell of the first column shown, the caller's `cellAt` filling the
+/// others. A click on it folds or opens its group.
 pub fn heading(g: *Grid, opts: Heading) void {
     if (draw(g, opts, false)) |box| box.end();
 }
@@ -152,8 +153,7 @@ fn place(g: *Grid, opts: Heading) Place {
         .value = if (open) g.opts.expanded_text else g.opts.collapsed_text,
         .selected = g.isSelected(g.row_index),
     });
-    // In the first column's cell, unless that column is hidden.
-    const in_cell = opts.cells_after == null and opts.cells and g.cellAt(0);
+    const in_cell = opts.cells_after == null and opts.cells and titleCell(g);
     const box = if (in_cell) g.cell_box.? else blk: {
         const x = (g.opts.padding + @as(f32, @floatFromInt(item.heading.depth)) * g.opts.indent_step) * k;
         var end = g.lay.view - g.opts.padding * k;
@@ -164,6 +164,18 @@ fn place(g: *Grid, opts: Heading) Place {
         break :blk ui.div(c).absolute().offset(x, 0).w(@max(0, end - x)).h(lay_mod.rowHeight(g.opts) * k).row().itemsCenter().gap(g.opts.column_gap * k / 2);
     };
     return .{ .box = box, .in_cell = in_cell, .open = open, .depth = item.heading.depth };
+}
+
+/// Opens the cell of the first column shown, in the order shown, for a
+/// heading's title: true when there is one. The caller's `cellAt` then
+/// fills the others in their numbers' order, from the first, and skips
+/// the title's.
+fn titleCell(g: *Grid) bool {
+    const f = g.lay.first orelse return false;
+    if (!g.cellAt(f)) return false;
+    g.title_column = f;
+    g.column = 0;
+    return true;
 }
 
 /// Where the first shown column from `n` on starts in the row as shown:
@@ -184,7 +196,7 @@ fn cellsStart(g: *Grid, n: usize) ?f32 {
 }
 
 /// Draws a heading, returning its box left open with `open`, or else the
-/// box the caller ends: null in the first column's cell, which the grid
+/// box the caller ends: null in the title's cell, which the grid
 /// ends.
 fn draw(g: *Grid, opts: Heading, open_for_caller: bool) ?ui.Div {
     const at = place(g, opts);

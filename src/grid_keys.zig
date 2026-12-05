@@ -90,7 +90,8 @@ pub fn useTyping(c: *ui.Context, focused: bool, typing: *Typing, count: usize) ?
 }
 
 /// Backspace or Cmd+Up (Alt+Up off the Mac), and Escape, while the
-/// grid has the keyboard.
+/// grid has the keyboard. Backspace and Escape held with Cmd, Ctrl or
+/// Alt are the app's: Cmd+Backspace moves to the Trash on the Mac.
 pub fn otherKeys(g: *Grid) void {
     if (!g.focused) return;
     const c = g.c;
@@ -101,12 +102,17 @@ pub fn otherKeys(g: *Grid) void {
     }
     focus.keysOf(c, &.{ .backspace, .escape });
     const key = c.input.key orelse return;
+    const held = c.input.cmd or c.input.ctrl or c.input.alt;
     switch (key) {
-        .backspace => g.back = true,
+        .backspace => if (held) return else {
+            g.back = true;
+        },
         .up => if (if (mac) c.input.cmd else c.input.alt) {
             g.back = true;
         } else return,
-        .escape => g.escaped = true,
+        .escape => if (held) return else {
+            g.escaped = true;
+        },
         else => return,
     }
     c.input.key = null;

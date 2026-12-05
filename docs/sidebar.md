@@ -21,7 +21,7 @@ if (sb.end()) |key| selected = key;
 ```
 
 - `end` returns the key chosen this frame, by a click or the keys. Keep it: it must outlive the frame, as the rows' keys usually do.
-- **Keys of the app's type:** `sidebarOf(Key, c, id, selected, opts)` keys rows by `Key` instead of strings: an enum of the app's screens, or a tagged union for a page under a screen, so a key that doesn't exist is a compile error rather than a row that can't be chosen. `item` and `branch` take a `Key`, and `end` and `secondary_clicked` give one back; groups keep their string keys, as nothing selects them. A key is compared and hashed as it is, so it holds no pointers. `sidebar` is `sidebarOf([]const u8, ...)`.
+- **Keys of the app's type:** `sidebarOf(Key, c, id, selected, opts)` keys rows by `Key` instead of strings: an enum of the app's screens, or a tagged union for a page under a screen, so a key that doesn't exist is a compile error rather than a row that can't be chosen. `item` and `branch` take a `Key`, and `end` and `secondary_clicked` give one back; groups keep their string keys, as nothing selects them. Rows, groups and the sidebar's own boxes are keyed apart, so a group and a row may share a key, and no key collides with the sidebar's own. A key is compared and hashed as it is, so it holds no pointers. `sidebar` is `sidebarOf([]const u8, ...)`.
 
   ```zig
   const Screen = union(enum) { overview, tool: Tool, page: struct { tool: Tool, page: Page } };

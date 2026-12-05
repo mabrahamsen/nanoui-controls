@@ -270,6 +270,35 @@ test "a link row keeps the keyboard when a row appears above it" {
     try std.testing.expectEqual(@as(usize, 2), x.opened);
 }
 
+test "links that share a label, each with a key, take the keyboard and Enter apart" {
+    const T = struct {
+        opened: [2]usize = .{ 0, 0 },
+
+        fn view(x: *@This(), c: *ui.Context) void {
+            const root = ui.div(c).column().w(400);
+            defer root.end();
+            var f = form(c, .{});
+            if (f.link("Manage…", "2 keys", .{ .key = "keys" })) x.opened[0] += 1;
+            if (f.link("Manage…", "1 token", .{ .key = "tokens" })) x.opened[1] += 1;
+            f.end();
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 420, .height = 300 });
+    defer t.deinit();
+    t.settle(1);
+    try t.clickText("1 token");
+    t.key(.enter);
+    try std.testing.expectEqualSlices(usize, &.{ 0, 2 }, &x.opened);
+    // One ring, on the link that has the keyboard.
+    var rings: usize = 0;
+    for (t.ctx.nodes.items) |node| if (node.style.border != null and node.style.border_width > 0) {
+        rings += 1;
+    };
+    try std.testing.expectEqual(@as(usize, 1), rings);
+}
+
 test "a link's value cut short shows whole in a tooltip" {
     const T = struct {
         fn view(_: *@This(), c: *ui.Context) void {

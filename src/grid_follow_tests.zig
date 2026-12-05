@@ -211,3 +211,58 @@ test "with keys, a row in a group that folds selects its heading" {
     try std.testing.expectEqual(@as(?usize, 3), o.selected);
     try std.testing.expectEqualStrings("stone", o.keys[o.selected.?]);
 }
+
+test "a long selection with keys is kept again only when it or the rows change" {
+    const Long = struct {
+        names: [600][]const u8 = undefined,
+        selected: ?usize = 0,
+        marked: [600]bool = @splat(false),
+
+        fn view(l: *@This(), c: *ui.Context) void {
+            const root = ui.div(c).column().sizeFull();
+            defer root.end();
+            var g = grid(c, &columns, .{ .count = l.names.len, .keys = &l.names, .selected = &l.selected, .selection = &l.marked });
+            while (g.next()) |row| {
+                g.cell();
+                ui.text(c, l.names[row.index], .{});
+            }
+            g.end();
+        }
+    };
+    var l: Long = .{};
+    var bufs: [600][8]u8 = undefined;
+    for (&l.names, &bufs, 0..) |*n, *b, i| n.* = std.fmt.bufPrint(b, "f{d}", .{i}) catch unreachable;
+    @memset(&l.marked, true);
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&l, Long.view), .{ .width = 300, .height = 300 });
+    defer t.deinit();
+    t.settle(1);
+    // The states asked for in the last frame.
+    const Touched = struct {
+        fn count(tt: *ui.Tester) usize {
+            var n: usize = 0;
+            var it = tt.ctx.memory.iterator();
+            while (it.next()) |e| if (e.value_ptr.frame + 1 == tt.ctx.frame) {
+                n += 1;
+            };
+            return n;
+        }
+    };
+    // Nothing changes: the hundred states that keep the keys stand.
+    t.frame();
+    const idle = Touched.count(&t);
+    try std.testing.expect(idle < 20);
+    // A row taken out of the selection: they are kept again.
+    l.marked[3] = false;
+    t.frame();
+    try std.testing.expect(Touched.count(&t) >= idle + 600 / 6 - 1);
+    t.frame();
+    try std.testing.expectEqual(idle, Touched.count(&t));
+    // They stand through frames that change nothing, past when nanoui
+    // forgets a state, and follow the rows when they re-sort.
+    for (0..300) |_| t.frame();
+    std.mem.reverse([]const u8, &l.names);
+    t.frame();
+    try std.testing.expect(!l.marked[600 - 1 - 3]);
+    try std.testing.expect(l.marked[0] and l.marked[3] and l.marked[600 - 1]);
+}
