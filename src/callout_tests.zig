@@ -1,6 +1,6 @@
 //! The callout's tests: its colors and icon, its text wrapping, an open
-//! callout's button, its close button, its width, and what a screen
-//! reader hears and is told.
+//! callout's button, its close button, its width, its card over its own
+//! look, and what a screen reader hears and is told.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
@@ -74,7 +74,7 @@ test "a callout's text wraps within its parent, and with .auto it is as wide as 
     try std.testing.expectEqual(@as(f32, 284), r.w);
     try std.testing.expect(r.h > 40);
     x.text = "Short.";
-    x.opts = .{ .width = .auto };
+    x.opts = .{ .card = .{ .width = .auto } };
     t.settle(1);
     try std.testing.expect(t.ctx.rects.get(t.ctx.nodes.items[x.box].id).?.w < 120);
 }
@@ -233,4 +233,41 @@ test "a callout's icon takes a color of its own apart from its tint, and its tit
     try std.testing.expectEqual(tk.primary.alpha(0.25), t.ctx.nodes.items[x.box].style.border.?);
     try std.testing.expectEqual(@as(f32, 15), own.title);
     try std.testing.expectEqual(plain.text, own.text);
+}
+
+test "a callout's card goes over its own look: padding, corners, width, fill and border" {
+    var x: Page = .{};
+    var t: ui.Tester = undefined;
+    try start(&x, &t);
+    defer t.deinit();
+    const tk = kit.tokens(&t.ctx);
+    // Its own: 12 across and 8 down, 10 after the icon, the theme's
+    // corners, the parent's width, and the status's tint.
+    var s = t.ctx.nodes.items[x.box].style;
+    try std.testing.expectEqual(@as(f32, 12), s.padding.left);
+    try std.testing.expectEqual(@as(f32, 8), s.padding.top);
+    try std.testing.expectEqual(@as(f32, 10), s.gap);
+    try std.testing.expectEqual(tk.radius, s.radius);
+    try std.testing.expectEqual(ui.Length.fill, s.width);
+    try std.testing.expectEqual(tk.primary.alpha(0.06), s.background.?);
+    try std.testing.expectEqual(tk.primary.alpha(0.25), s.border.?);
+    // The card's fields go over it, its lengths times `scale`; what it
+    // leaves null stays the callout's.
+    x.opts = .{ .scale = 2, .card = .{ .px = 4, .py = 2, .radius = 3, .width = .{ .px = 100 }, .fill = tk.surface } };
+    t.settle(1);
+    s = t.ctx.nodes.items[x.box].style;
+    try std.testing.expectEqual(@as(f32, 8), s.padding.left);
+    try std.testing.expectEqual(@as(f32, 4), s.padding.top);
+    try std.testing.expectEqual(@as(f32, 20), s.gap);
+    try std.testing.expectEqual(@as(f32, 6), s.radius);
+    try std.testing.expectEqual(ui.Length{ .px = 200 }, s.width);
+    try std.testing.expectEqual(tk.surface, s.background.?);
+    try std.testing.expectEqual(tk.primary.alpha(0.25), s.border.?);
+    // Plain, its own look has no box, but the card's border still shows.
+    x.opts = .{ .plain = true, .card = .{ .border = tk.border } };
+    t.settle(1);
+    s = t.ctx.nodes.items[x.box].style;
+    try std.testing.expectEqual(@as(f32, 0), s.padding.left);
+    try std.testing.expect(s.background == null);
+    try std.testing.expectEqual(tk.border, s.border.?);
 }

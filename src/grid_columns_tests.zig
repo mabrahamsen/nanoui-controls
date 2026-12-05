@@ -14,7 +14,7 @@ test "an empty grid says so under its titles" {
     const Empty = struct {
         count: usize = 0,
         fn view(e: *@This(), c: *ui.Context) void {
-            var g = grid(c, &Fruit.columns, .{ .count = e.count, .empty = "No fruit" });
+            var g = grid(c, &Fruit.columns, .{ .count = e.count, .empty_text = "No fruit" });
             while (g.next()) |row| {
                 g.cell();
                 ui.text(c, Fruit.names[row.index], .{});

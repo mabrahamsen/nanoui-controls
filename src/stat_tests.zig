@@ -74,7 +74,7 @@ test "a stat's history takes a scale, and its lengths follow scale" {
         fn view(x: *@This(), c: *ui.Context) void {
             const root = ui.div(c).column().w(240);
             defer root.end();
-            stat_mod.stat(c, "Load", "1%", .{ .history = &.{ 0.005, 0.01 }, .history_max = null, .color = blue, .scale = x.k });
+            stat_mod.stat(c, "Load", "1%", .{ .history = &.{ 0.005, 0.01 }, .history_max = null, .history_color = blue, .scale = x.k });
         }
     };
     var x: T = .{};

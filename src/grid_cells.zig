@@ -127,5 +127,5 @@ pub fn lines(g: *Grid) void {
     if (l.frozen) |f| if (g.opts.column_lines or l.sx > 0) {
         ui.div(c).absolute().offset(l.x[f] + l.w[f] + half, 0).w(1).h(h).bg(border).end();
     };
-    if (g.opts.row_lines and g.opts.rows != .cards) ui.div(c).absolute().offset(0, h - 1).w(l.view).h(1).bg(border).end();
+    if (g.opts.row_lines and g.opts.row_style != .cards) ui.div(c).absolute().offset(0, h - 1).w(l.view).h(1).bg(border).end();
 }

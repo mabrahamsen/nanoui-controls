@@ -232,7 +232,7 @@ fn draw(g: *Grid, opts: Heading, open_for_caller: bool) ?ui.Div {
 
 /// Draws a title over a muted detail in the cell open, each cut short
 /// with an ellipsis, and whole in the cell's tooltip. Give the grid
-/// `lines = 2` for the room.
+/// `lines_per_row = 2` for the room.
 pub fn twoLines(g: *Grid, title: []const u8, detail: []const u8, opts: TwoLines) void {
     std.debug.assert(g.cell_box != null);
     const c = g.c;
@@ -269,7 +269,7 @@ pub fn rowStatus(g: *Grid, s: kit.Status) void {
     const t = kit.tokens(c);
     const k = g.opts.scale;
     const color = if (s == .neutral) t.primary else kit.statusColor(t, s);
-    if (g.opts.rows == .cards) {
+    if (g.opts.row_style == .cards) {
         _ = r.border(color);
         return;
     }
