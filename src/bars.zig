@@ -61,7 +61,9 @@ pub const Options = struct {
     /// How many readings there are, for a history shorter than the slots:
     /// they sit in the slots at the right, the newest last, and the slots
     /// on the left stay empty. `next` gives only the slots with one, and
-    /// `Slot.reading` says which. Null: every slot is the caller's.
+    /// `Slot.reading` says which. With more readings than slots, the
+    /// newest `count` show, as `trend` and `line` show them. Null: every
+    /// slot is the caller's.
     readings: ?usize = null,
     /// The value lines' labels in a gutter at the chart's start or end,
     /// level with their lines, instead of inside the chart.
@@ -202,6 +204,8 @@ fn kept(c: *ui.Context) *Kept {
 pub fn bars(c: *ui.Context, opts: Options) Bars {
     const k = opts.scale;
     const empty = if (opts.readings) |r| opts.count - @min(r, opts.count) else 0;
+    // With more readings than slots, the older ones that don't show.
+    const skip = if (opts.readings) |r| r -| opts.count else 0;
     // The scale is known before the row, for the frame's axis: the tallest
     // bar is the last frame's, kept by the frame around the chart.
     const framed = opts.axis != .none or opts.start_text.len > 0 or opts.end_text.len > 0;
@@ -219,8 +223,8 @@ pub fn bars(c: *ui.Context, opts: Options) Bars {
     if (opts.value_lines.len > 0) {
         chart.valueLines(c, opts.value_lines, chart.linesHeight(c, opts.height, k, row.index), 0, sc.lo, sc.hi, opts.axis == .none);
     }
-    const current = if (in.current) |s| (if (opts.readings != null) s - empty else s) else null;
-    return .{ .current = current, .focused = in.focused, .c = c, .holder = holder, .frame = frame, .row = row, .opts = opts, .inspect = in, .scale = sc, .empty = empty, .current_slot = in.current, .last_peak = peak };
+    const current = if (in.current) |s| (if (opts.readings != null) s - empty + skip else s) else null;
+    return .{ .current = current, .focused = in.focused, .c = c, .holder = holder, .frame = frame, .row = row, .opts = opts, .inspect = in, .scale = sc, .empty = empty, .skip = skip, .current_slot = in.current, .last_peak = peak };
 }
 
 pub const Bars = struct {
@@ -238,8 +242,10 @@ pub const Bars = struct {
     opts: Options,
     inspect: chart.Inspect,
     scale: Scale,
-    /// The slots on the left without a reading.
+    /// The slots on the left without a reading, and the readings too old
+    /// to show.
     empty: usize,
+    skip: usize = 0,
     current_slot: ?usize,
     /// The tallest bar the last frame, and so far this one.
     last_peak: f32,
@@ -263,7 +269,7 @@ pub const Bars = struct {
         if (b.current_slot == i) b.current_box = s.index;
         return .{
             .index = i,
-            .reading = if (b.opts.readings != null) i - b.empty else null,
+            .reading = if (b.opts.readings != null) i - b.empty + b.skip else null,
             .box = s,
             .current = b.current_slot == i,
             .scale = b.scale,
@@ -310,4 +316,5 @@ pub fn opacity(i: usize, n: usize, fade: ?f32) f32 {
 test {
     _ = @import("bars_tests.zig");
     _ = @import("bars_scale_tests.zig");
+    _ = @import("bars_history_tests.zig");
 }

@@ -116,6 +116,9 @@ pub const Layout = struct {
     grid_w: f32 = std.math.inf(f32),
     /// How far the columns are scrolled sideways.
     sx: f32,
+    /// The first column shown, in the order shown: the one a group's rows
+    /// step in by, and a heading's title goes in; null when none is.
+    first: ?usize = null,
     /// The column that stays in place as the others scroll, and where
     /// the others are cut off: past it and the gap after it.
     frozen: ?usize = null,
@@ -152,6 +155,7 @@ pub fn layout(c: *ui.Context, columns: []const Column, opts: Options, box: ui.Di
     var at = opts.padding * k;
     var last: ?usize = null;
     var sharing = false;
+    var first: ?usize = null;
     var frozen: ?usize = null;
     for (order) |i| {
         if (!shown(c, columns, opts, i, grid_w)) {
@@ -159,6 +163,7 @@ pub fn layout(c: *ui.Context, columns: []const Column, opts: Options, box: ui.Di
             x[i] = at;
             continue;
         }
+        if (last == null) first = i;
         if (last == null and opts.scroll_x and opts.freeze_first) frozen = i;
         last = i;
         sharing = sharing or sized(columns, opts, i) == null;
@@ -177,7 +182,7 @@ pub fn layout(c: *ui.Context, columns: []const Column, opts: Options, box: ui.Di
             at += slack;
         }
     };
-    var l: Layout = .{ .order = order, .w = w, .x = x, .content = at + opts.padding * k, .view = width - gutter(opts), .left = if (box_rect) |r| r.x else 0, .grid_w = grid_w, .sx = 0 };
+    var l: Layout = .{ .order = order, .w = w, .x = x, .content = at + opts.padding * k, .view = width - gutter(opts), .left = if (box_rect) |r| r.x else 0, .grid_w = grid_w, .sx = 0, .first = first };
     if (frozen) |f| {
         l.frozen = f;
         l.clip_x = x[f] + w[f] + opts.column_gap * k;

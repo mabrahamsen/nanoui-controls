@@ -106,6 +106,14 @@ const KeyFollow = struct {
 const Marked = struct { keys: [per_marked]u64 = @splat(0) };
 const per_marked = 6;
 
+/// The rows selected together when their keys were last kept, as one
+/// number, and the frame they were kept in.
+const Marks = struct { print: u64 = 0, frame: u64 = 0 };
+
+/// How many frames the kept keys stand without being kept again: fewer
+/// than the 120 after which nanoui forgets a state no one asked for.
+const keep_for = 60;
+
 /// A key as the grid keeps it: never 0, which is none.
 fn keyHash(key: []const u8) u64 {
     return std.hash.Wyhash.hash(0, key) | 1;
@@ -193,17 +201,29 @@ fn followMarked(c: *ui.Context, ks: []const []const u8, s: *?usize, m: []bool, w
     return .{ .print = print, .anchor = if (was.anchor != 0) at.get(was.anchor) else null };
 }
 
-/// Keeps the selected rows' keys for the next frame, in `Grid.end`.
+/// Keeps the selected rows' keys for the next frame, in `Grid.end`. With
+/// `selection`, they are kept again only when the rows or the selection
+/// changed, or when they have stood a while; otherwise they stand, so a
+/// long selection costs nothing while it stays.
 pub fn keepKeys(g: *Grid) void {
     const ks = g.opts.keys orelse return;
     const s = g.opts.selected orelse return;
     const c = g.c;
+    const was = lay_mod.state(c, KeyFollow).*;
     var kept: KeyFollow = .{ .at = s.*, .print = g.print };
     kept.key = if (s.*) |i| (if (i < ks.len) keyHash(ks[i]) else 0) else g.lost;
     if (g.opts.selection) |m| {
         if (g.anchor) |i| if (i < ks.len) {
             kept.anchor = keyHash(ks[i]);
         };
+        const print = std.hash.Wyhash.hash(0, std.mem.sliceAsBytes(m)) | 1;
+        const marks = lay_mod.state(c, Marks);
+        if (marks.print == print and was.print == g.print and c.frame - marks.frame < keep_for) {
+            kept.marked = was.marked;
+            lay_mod.state(c, KeyFollow).* = kept;
+            return;
+        }
+        marks.* = .{ .print = print, .frame = c.frame };
         var n: usize = 0;
         var chunk: Marked = .{};
         for (m, 0..) |on, i| {

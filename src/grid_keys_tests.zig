@@ -1,4 +1,5 @@
-//! The grid's tests of typing to jump to a row.
+//! The grid's tests of typing to jump to a row, and of the keys it
+//! leaves to the app.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
@@ -20,6 +21,9 @@ const Names = struct {
     last: usize = 0,
     /// The grid was given the keyboard, in the first frame.
     started: bool = false,
+    /// The frames it reported Backspace and Escape in.
+    backs: usize = 0,
+    escapes: usize = 0,
 
     const columns = [_]Column{.{ .title = "Name" }};
     const words = [_][]const u8{ "apple", "apricot", "banana", "blueberry", "cherry" };
@@ -37,6 +41,8 @@ const Names = struct {
         if (!n.started) c.focusNext(false);
         n.started = true;
         var g = grid(c, &columns, .{ .count = count, .selected = &n.selected });
+        if (g.back) n.backs += 1;
+        if (g.escaped) n.escapes += 1;
         if (g.typed) |text| {
             @memcpy(n.typed_buf[0..text.len], text);
             n.typed = n.typed_buf[0..text.len];
@@ -72,6 +78,30 @@ test "the keys a grid moves by are its own when offered first as shortcuts, as t
     try std.testing.expectEqual(@as(?usize, 1), n.selected);
     // Not with Cmd: that is the app's.
     try std.testing.expect(!t.shortcut(.{ .key = ui.Shortcut.end, .cmd = true }));
+}
+
+test "Backspace and Escape held with Cmd, Ctrl or Alt are left to the app" {
+    var n: Names = .{};
+    var t: ui.Tester = undefined;
+    try start(&t, &n);
+    defer t.deinit();
+    // On the Mac, a key with Cmd comes first as a shortcut: Move to Trash.
+    try std.testing.expect(!t.shortcut(.{ .key = ui.Shortcut.backspace, .cmd = true }));
+    try std.testing.expect(!t.shortcut(.{ .key = ui.Shortcut.escape, .alt = true }));
+    // Off the Mac, as a key with the modifier held.
+    for ([_]struct { cmd: bool = false, ctrl: bool = false, alt: bool = false }{ .{ .cmd = true }, .{ .ctrl = true }, .{ .alt = true } }) |m| {
+        t.setMods(.{ .cmd = m.cmd, .ctrl = m.ctrl, .alt = m.alt });
+        t.key(.backspace);
+        t.key(.escape);
+    }
+    try std.testing.expectEqual(@as(usize, 0), n.backs);
+    try std.testing.expectEqual(@as(usize, 0), n.escapes);
+    // Alone, they are the grid's.
+    t.setMods(.{});
+    t.key(.backspace);
+    t.key(.escape);
+    try std.testing.expectEqual(@as(usize, 1), n.backs);
+    try std.testing.expectEqual(@as(usize, 1), n.escapes);
 }
 
 test "typing jumps to the first row it begins, and more typing narrows it" {

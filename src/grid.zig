@@ -9,8 +9,8 @@
 //! their height.
 //!
 //! Columns can hide, in narrow windows or when the caller says so, and
-//! keep their numbers: build their cells with `cellAt`, which skips a
-//! hidden one.
+//! keep their numbers. `cell` opens a hidden one's cell without drawing
+//! it; `cellAt` skips it, and what would be drawn in it.
 //!
 //! Given `selected`, a click selects a row, and the grid takes the
 //! keyboard as the pager does: a click in it or Tab gives it the keyboard
@@ -513,6 +513,10 @@ pub const Grid = struct {
     cell_box: ?ui.Div = null,
     cell_column: usize = 0,
     column: usize = 0,
+    /// The cell open is a hidden column's, opened by `cell`; and the
+    /// column a heading's title is in, which `cellAt` skips.
+    cell_hidden: bool = false,
+    title_column: ?usize = null,
     row_hovered: bool = false,
     /// The row being built: its index, whether it was clicked, and how
     /// many group levels in it is.
@@ -591,6 +595,7 @@ pub const Grid = struct {
         g.row_clicked = it.clicked and !it.double_clicked;
         g.row_depth = if (item) |x| x.depth() else 0;
         g.column = 0;
+        g.title_column = null;
         return .{ .index = i, .clicked = it.clicked, .hovered = it.hovered, .selected = selected, .opened = !is_heading and (it.double_clicked or g.opened == i), .secondary_clicked = it.secondary_clicked, .drag_started = drag_started, .grid = g };
     }
 
@@ -608,13 +613,14 @@ pub const Grid = struct {
     pub const pick = select.pick;
 
     /// Opens the row's next cell, ending the one before: what is drawn
-    /// until the next `cell` goes in it. When columns hide, use `cellAt`,
-    /// as this panics on a hidden one.
+    /// until the next `cell` goes in it. A hidden column's cell isn't
+    /// drawn, but what goes in it still costs its drawing: `cellAt` skips
+    /// it.
     pub const cell = cells.cell;
 
     /// Opens column `i`'s cell, ending the one before, and returns true;
-    /// false when the column is hidden, with nothing to draw. Columns go
-    /// in order: `i` is past the cell before.
+    /// false when the column is hidden, with nothing to draw, or holds a
+    /// heading's title. Columns go in order: `i` is past the cell before.
     pub const cellAt = cells.cellAt;
 
     /// Draws the row being built as its group's heading (`grid_rows.zig`).
@@ -682,4 +688,5 @@ test {
     _ = @import("grid_reorder_tests.zig");
     _ = @import("grid_follow_tests.zig");
     _ = @import("grid_key_tests.zig");
+    _ = @import("grid_first_tests.zig");
 }

@@ -9,20 +9,30 @@ const lay_mod = @import("grid_layout.zig");
 const widths_mod = @import("grid_widths.zig");
 
 /// Opens the row's next cell, ending the one before: what is drawn
-/// until the next `cell` goes in it. When columns hide, use `cellAt`,
-/// as this panics on a hidden one.
+/// until the next `cell` goes in it. A hidden column's cell isn't drawn:
+/// what goes in it is laid out in a box of no size, cut off and left out
+/// for a screen reader. Drawing it still costs what it does; `cellAt`
+/// skips it.
 pub fn cell(g: *Grid) void {
-    if (!g.cellAt(g.column)) @panic("grid: `cell` opened a hidden column; use `cellAt`");
+    // Past the column a heading's title is in.
+    if (g.title_column == g.column) g.column += 1;
+    if (g.cellAt(g.column)) return;
+    // Unseen, its text isn't read with the row's: a screen reader skips
+    // what can't be seen.
+    const d = ui.div(g.c).absolute().w(0).h(0).clip().opacity(0);
+    g.cell_box = d;
+    g.cell_column = g.column - 1;
+    g.cell_hidden = true;
 }
 
 /// Opens column `i`'s cell, ending the one before, and returns true;
-/// false when the column is hidden, with nothing to draw. Columns go
-/// in order: `i` is past the cell before.
+/// false when the column is hidden, with nothing to draw, or holds a
+/// heading's title. Columns go in order: `i` is past the cell before.
 pub fn cellAt(g: *Grid, i: usize) bool {
     endCell(g);
     std.debug.assert(g.row != null and i >= g.column and i < g.columns.len);
     g.column = i + 1;
-    if (!g.isShown(i)) return false;
+    if (!g.isShown(i) or g.title_column == i) return false;
     const c = g.c;
     const l = g.lay;
     const k = g.opts.scale;
@@ -37,8 +47,9 @@ pub fn cellAt(g: *Grid, i: usize) bool {
         origin = l.clip_x;
     }
     var d = ui.div(c).absolute().offset(l.at(i) - origin, 0).w(l.w[i]).h(h).row().itemsCenter().gap(g.opts.column_gap * k / 2);
-    // The first column steps in for each level of groups the row is in.
-    if (i == 0 and g.row_depth > 0) d = d.pl(@as(f32, @floatFromInt(g.row_depth)) * g.opts.indent_step * k);
+    // The first column shown steps in for each level of groups the row
+    // is in.
+    if (l.first == i and g.row_depth > 0) d = d.pl(@as(f32, @floatFromInt(g.row_depth)) * g.opts.indent_step * k);
     d = switch (g.columns[i].alignment) {
         .start => d,
         .center => d.justifyCenter(),
@@ -53,11 +64,15 @@ pub fn cellAt(g: *Grid, i: usize) bool {
 /// hover if it is cut off.
 pub fn endCell(g: *Grid) void {
     const b = g.cell_box orelse return;
+    g.cell_box = null;
+    if (g.cell_hidden) {
+        g.cell_hidden = false;
+        return b.end();
+    }
     const i = g.cell_column;
     widths_mod.measure(g, i, b.index);
     if (g.opts.tooltips) tooltip(g, b, i);
     b.end();
-    g.cell_box = null;
 }
 
 /// The cell's whole text over it, while the pointer rests on it and

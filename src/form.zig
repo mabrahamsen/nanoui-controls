@@ -123,6 +123,9 @@ pub const HeadingOptions = struct {
 pub const LinkOptions = struct {
     /// Dimmed, and takes no click.
     disabled: bool = false,
+    /// What the link is known by, for links that share a label; null
+    /// takes the label.
+    key: ?[]const u8 = null,
 };
 
 pub const PropertyOptions = struct {
@@ -271,15 +274,15 @@ pub const Form = struct {
 
     /// A row that leads somewhere, such as another pane: its label, its
     /// value muted at its end and a chevron, clicked as a whole or with
-    /// Enter or Space once Tab reaches it; true when it is.
+    /// Enter or Space once Tab reaches it; true when it is. It is known by
+    /// its label, so give links that share one a `key`.
     pub fn link(f: *Form, label: []const u8, value: []const u8, opts: LinkOptions) bool {
         const c = f.c;
         const k = f.opts.scale;
         const t = kit.tokens(c);
         f.before(label, false, false);
-        // Keyed by its label, so a row appearing above it doesn't take its
-        // keyboard.
-        ui.key(c, c.print("form-link-{s}", .{label}));
+        // Keyed, so a row appearing above it doesn't take its keyboard.
+        ui.key(c, c.print("form-link-{s}", .{opts.key orelse label}));
         var r = f.openRow(true);
         defer r.end();
         const it = focus.button(c, r.index, !opts.disabled);

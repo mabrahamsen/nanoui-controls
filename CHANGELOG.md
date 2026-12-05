@@ -7,6 +7,7 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 ### Added
 
 - Bar list, legend and pager: `label`. A screen reader hears the rows, the items or the page buttons as a list by that name, each in it; they were loose elements.
+- Form: `key` on `link`, for links that share a label, such as two "Manage…" rows. A link is known by its label, and two with the same label in one form took the keyboard together, and Enter clicked both.
 - Toasts: `time_bar` on `show`, a thin bar along the toast's foot in its status's color that empties as its time runs and stands still while it is stopped, so the user sees how long an action is offered. With reduced motion it empties a second at a time; a toast with `seconds = 0` has none.
 
 ### Changed
@@ -19,6 +20,12 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ### Fixed
 
+- Grid: with `order` or hidden columns, a group's rows step in in the first column shown, and a heading with `cells` puts its title in that column's cell, the caller's `cellAt` filling the others. They stepped in in column 0 wherever it was, and not at all when it was hidden, while headings stepped in at the left.
+- Grid: `cell()` on a hidden column opens a cell that isn't drawn, laid out in a box of no size and not heard by a screen reader. It panicked, in a release build too, so a grid written as the docs show crashed when its window narrowed and a column with `min_window_width` hid. `cellAt` still skips the drawing.
+- Grid: with `keys` and `selection`, the selected rows' keys are kept again only in a frame where the rows or the selection changed. Every frame wrote them all into nanoui's state, about 1,700 entries with 10,000 rows selected, while scrolling and while nothing changed.
+- Grid: Backspace and Escape held with Cmd, Ctrl or Alt are left to the app, and don't set `back` or `escaped`: Cmd+Backspace is the Mac's Move to Trash.
+- Sidebar: rows, groups and the sidebar's own boxes are keyed apart. A group and a row with the same key, or a row keyed as one of the sidebar's own boxes ("marker"), shared an id, and with it their size, hover and motion.
+- Bars: with more readings than slots, the slots show the newest, as `trend` and `line` do, and `Slot.reading` and `current` number them from the oldest reading. They showed the oldest.
 - Bar list and legend: a row's or an item's detail is drawn in the theme's muted text, or in the legend's labels' color. They were faded, under 4.5 to 1 on the theme's surfaces in light and dark.
 
 ## 0.12.1

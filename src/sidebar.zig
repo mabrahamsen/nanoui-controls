@@ -222,9 +222,10 @@ fn keyHash(comptime Key: type, key: Key) u64 {
     return h.final();
 }
 
-/// Keys the row's box about to be made: by its string, or its key's hash.
+/// Keys the row's box about to be made by its key's hash: apart from the
+/// sidebar's own boxes, keyed by strings, and from its groups.
 fn keyRow(comptime Key: type, c: *ui.Context, key: Key) void {
-    if (Key == []const u8) ui.key(c, key) else ui.keyInt(c, keyHash(Key, key));
+    ui.keyInt(c, keyHash(Key, key));
 }
 
 /// Opens a sidebar keyed `id`, `selected` the key of the row shown: add
@@ -536,7 +537,8 @@ pub fn SidebarOf(comptime Key: type) type {
             const text = sb.opts.size.text();
             const hash = entryHash(true, key);
             const at_cursor = sb.focused and (sb.cursorIs(hash, false) or sb.isStart());
-            ui.key(c, key);
+            // Apart from a row of the same key, as the keys know it.
+            ui.keyInt(c, hash);
             const wrap = ui.div(c).column().wFull().gap(sb.opts.gap * k);
             var at: ?usize = null;
             {
