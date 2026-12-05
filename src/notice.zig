@@ -20,6 +20,9 @@ pub const Options = struct {
     /// An SF Symbol, over the status's.
     icon: ?[]const u8 = null,
     /// A spinner in place of the icon, for a pane waiting on something.
+    /// On only while a request for it is out: off when nothing
+    /// was asked and when the request failed. While it is on, nanoui
+    /// draws the window at every refresh of the display.
     loading: bool = false,
     /// A short title, heard as a heading; a long one wraps, centered, as
     /// the description does.
