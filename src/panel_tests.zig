@@ -58,10 +58,26 @@ test "a panel is the theme's surface, border and radius, as wide as its parent, 
     const list = try elements(&t, &arena);
     try std.testing.expectEqualStrings("RETENTION", list[0].label);
     try std.testing.expect(list[0].header);
+    try std.testing.expectEqual(@as(u8, 2), list[0].level);
     // What it holds is reached as it is.
     var prune = false;
     for (list) |e| prune = prune or (e.role == .button and std.mem.eql(u8, e.label, "Prune"));
     try std.testing.expect(prune);
+}
+
+test "a panel's title, folding or not, says the level its caption is given" {
+    for ([_]bool{ false, true }) |folds| {
+        var x: Pane = .{ .folds = folds, .opts = .{ .title = "RETENTION", .caption = .{ .heading_level = 3 } } };
+        var t: ui.Tester = undefined;
+        try start(&x, &t);
+        defer t.deinit();
+        var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+        defer arena.deinit();
+        const list = try elements(&t, &arena);
+        try std.testing.expectEqualStrings("RETENTION", list[0].label);
+        try std.testing.expect(list[0].header);
+        try std.testing.expectEqual(@as(u8, 3), list[0].level);
+    }
 }
 
 test "a status tints the border and the caption, and the card goes over the panel's own" {
@@ -93,6 +109,8 @@ test "a folding panel folds by a click and by the keys, and says whether it is o
     try std.testing.expectEqual(ui.access.Role.button, list[0].role);
     try std.testing.expectEqualStrings("RETENTION", list[0].label);
     try std.testing.expectEqualStrings("expanded", list[0].value);
+    try std.testing.expect(list[0].header);
+    try std.testing.expectEqual(@as(u8, 2), list[0].level);
     try t.clickText("RETENTION");
     t.settle(1);
     try std.testing.expect(!x.open);

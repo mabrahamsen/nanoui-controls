@@ -218,7 +218,10 @@ pub const Options = struct {
     empty: ?[]const u8 = null,
     /// The rows are loading: with none yet, a spinner, `label` and a
     /// progress bar over rows sketched in the columns; with rows in, a
-    /// thin progress line under the titles.
+    /// thin progress line under the titles. Set only while rows are
+    /// being fetched: null when nothing was asked and when the request
+    /// failed. While it is set, nanoui draws the window at every refresh
+    /// of the display.
     loading: ?Loading = null,
     /// The rows are grouped under headings: what each row in view is.
     /// `count` is `groups.count()`. Draw a heading's row with `heading`.

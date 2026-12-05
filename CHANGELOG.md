@@ -6,6 +6,7 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ### Added
 
+- Caption: `heading_level`, the caption's level as a heading, 2 by default, the level a screen reader assumed before. `captionOpen` and a panel's title take it through their caption options, a folding panel's head too, so an app can give its screen an outline: a pane's title 1, its sections 2, a panel inside one 3.
 - Bar list, legend and pager: `label`. A screen reader hears the rows, the items or the page buttons as a list by that name, each in it; they were loose elements.
 - Form: `key` on `link`, for links that share a label, such as two "Manage…" rows. A link is known by its label, and two with the same label in one form took the keyboard together, and Enter clicked both.
 - Toasts: `time_bar` on `show`, a thin bar along the toast's foot in its status's color that empties as its time runs and stands still while it is stopped, so the user sees how long an action is offered. With reduced motion it empties a second at a time; a toast with `seconds = 0` has none.
@@ -14,6 +15,7 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ### Changed
 
+- Sidebar, segmented and tabStrip choices, notice, stat and grid: the docs say when `loading` is on: only while a request is out, not when nothing was asked or when the request failed. While it is on, nanoui draws the window at every refresh of the display, so one left on keeps an idle window busy.
 - The README is an overview: the controls in a table, installing, using one and what they share. How each control is used, its options, its keys and what a screen reader hears are in `docs/`, a page for each control or family and for what they share, which the package includes. The charts' page says how to box an inspectable chart's plot without hiding its keyboard ring.
 - Format: `day`, `dayTime`, `dayBuf` and `dayTimeBuf` take `Offsets`, the zone's offset at the moment written (`at`) and at now (`now`), in place of one `offset`, and read each moment at its own. A moment on the other side of a change to or from summer time read an hour off, and near midnight a day off: in Oslo, 23:30 on the Saturday before summer time began read on the Monday as "Yesterday 00:30", and now reads "Sat 28 Mar 23:30". `.one(offset)` reads as before, so a call moves over with one change.
 - Callout, pill and iconTile: `fill` and `edge`, the tint's and the border's opacity, are `tint_opacity` and `border_opacity`. `.fill = 0.1` set an opacity on a pill and wouldn't compile on a card, whose `fill` is a `Surface`'s color. They draw as before; a call that set them renames them.

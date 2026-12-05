@@ -85,7 +85,7 @@ fn foldingHead(c: *ui.Context, title: []const u8, open: *bool, cap: caption_mod.
         c.changed = true;
     }
     // One element: a button that says whether it is open.
-    ui.access.describe(c, h.index, .{ .role = .button, .label = title, .value = if (open.*) opts.expanded_text else opts.collapsed_text, .header = true });
+    ui.access.describe(c, h.index, .{ .role = .button, .label = title, .value = if (open.*) opts.expanded_text else opts.collapsed_text, .header = true, .level = cap.heading_level });
     var plain = cap;
     plain.heading = false;
     caption_mod.caption(c, title, plain);

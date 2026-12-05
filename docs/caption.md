@@ -18,3 +18,4 @@ h.end();
 - `captionOpen` leaves its line open for what goes right after it, then, after `trailing()`, at the line's end.
 - `cut` cuts it short with an ellipsis where the room its line leaves ends, so what follows keeps its room: a path before buttons.
 - `size` (`.xs`) or `text_size`, `color` (the muted text by default), `mono`, and `heading = false` for one that only labels a value beside it.
+- `heading_level` is its level as a heading, 1 to 6: 2 by default, a section's, the level a screen reader assumes; 3 for a caption over part of a section, as a panel's title inside one. With `header`'s title at 1, a pane's headings make an outline a screen reader can move through.
