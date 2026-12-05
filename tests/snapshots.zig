@@ -66,7 +66,7 @@ const Files = struct {
         if (f.focused) c.focusNext(false);
         var g = controls.grid(c, cols, .{
             .count = f.count,
-            .empty = "No files here.",
+            .empty_text = "No files here.",
             .sort = &f.sort,
             .selected = &f.selected,
             .striped = true,
@@ -361,8 +361,8 @@ const MoreCharts = struct {
         {
             const row = ui.div(c).row().wFull().gap(10).itemsStretch();
             defer row.end();
-            controls.stat(c, "Requests", "12,480", .{ .change = "+8%", .status = .success, .history = &cpu, .size = .sm });
-            controls.stat(c, "Errors", "37", .{ .change = "+3", .status = .danger, .size = .sm });
+            controls.stat(c, "Requests", "12,480", .{ .change = "+8%", .change_status = .success, .history = &cpu, .size = .sm });
+            controls.stat(c, "Errors", "37", .{ .change = "+3", .change_status = .danger, .size = .sm });
         }
     }
 };
@@ -763,7 +763,7 @@ const OwnHeadings = struct {
         const root = ui.div(c).column().sizeFull().p(8);
         defer root.end();
         const gs = controls.GridGroups.init(c, &Grouped.groups, &x.open, .{});
-        var g = controls.grid(c, &Grouped.columns, .{ .count = gs.count(), .groups = gs, .selected = &x.selected, .lines = 2, .indent_step = 12 });
+        var g = controls.grid(c, &Grouped.columns, .{ .count = gs.count(), .groups = gs, .selected = &x.selected, .lines_per_row = 2, .indent_step = 12 });
         while (g.next()) |row| switch (gs.at(row.index)) {
             .heading => |h| {
                 const head = g.headingRow(.{ .title = Grouped.names[h.group] });
@@ -818,7 +818,7 @@ fn loadingGrids(_: *u8, c: *ui.Context) void {
         }
         g.end();
     }
-    var g = controls.grid(c, &columns, .{ .count = 0, .empty = "No files", .loading = .{ .label = "Asking the server…", .done = 1, .total = 3 } });
+    var g = controls.grid(c, &columns, .{ .count = 0, .empty_text = "No files", .loading = .{ .label = "Asking the server…", .done = 1, .total = 3 } });
     g.end();
 }
 
@@ -842,7 +842,7 @@ fn runGrids(_: *u8, c: *ui.Context) void {
     for ([_]bool{ true, false }) |cards| {
         ui.keyInt(c, @intFromBool(cards));
         var selected: ?usize = if (cards) 0 else null;
-        var g = controls.grid(c, &columns, .{ .count = 3, .max_rows = 3, .rows = if (cards) .cards else .plain, .lines = 2, .header = !cards, .selected = &selected });
+        var g = controls.grid(c, &columns, .{ .count = 3, .max_rows = 3, .row_style = if (cards) .cards else .plain, .lines_per_row = 2, .header = !cards, .selected = &selected });
         while (g.next()) |row| {
             if (row.index == 1) row.status(if (cards) .danger else .warning);
             g.cell();
@@ -872,7 +872,7 @@ fn cardGrid(_: *u8, c: *ui.Context) void {
     const root = ui.div(c).column().sizeFull().p(8);
     defer root.end();
     var selected: ?usize = 1;
-    var g = controls.grid(c, &columns, .{ .count = 3, .lines = 2, .selected = &selected, .card = .{ .radius = 12, .px = 6, .py = 6 } });
+    var g = controls.grid(c, &columns, .{ .count = 3, .lines_per_row = 2, .selected = &selected, .card = .{ .radius = 12, .px = 6, .py = 6 } });
     while (g.next()) |row| {
         g.cell();
         g.twoLines(names[row.index], details[row.index], .{ .size = 12, .weight = .semibold, .detail_size = 10, .mono_detail = true, .gap = 2 });

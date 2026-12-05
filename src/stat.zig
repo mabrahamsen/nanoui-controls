@@ -8,7 +8,7 @@
 //! spinner while it is loading; `statButton` is a stat that can be
 //! clicked, to lead to more.
 //!
-//!     controls.stat(c, "Requests", "12,480", .{ .change = "+8%", .status = .success, .history = per_minute });
+//!     controls.stat(c, "Requests", "12,480", .{ .change = "+8%", .change_status = .success, .history = per_minute });
 //!     controls.stat(c, "Peak", "87", .{ .unit = "%", .detail = "over the last hour" });
 //!     if (controls.statButton(c, "Alerts", "3", .{}).clicked) show(.alerts);
 const std = @import("std");
@@ -29,7 +29,7 @@ pub const Options = struct {
     change: []const u8 = "",
     /// The change's color: success for good news, danger for bad, as the
     /// kit's statuses.
-    status: kit.Status = .neutral,
+    change_status: kit.Status = .neutral,
     /// Readings to draw as a trend under the figure, oldest first from
     /// `history_head`; empty draws none.
     history: []const f32 = &.{},
@@ -37,13 +37,13 @@ pub const Options = struct {
     /// The trend's slots; 0 takes the history's length.
     history_capacity: usize = 0,
     /// The trend's color; null takes the theme's accent.
-    color: ?ui.Color = null,
+    history_color: ?ui.Color = null,
     /// The trend's scale, as a trend takes it: `history_max` rising to the
     /// history's peak unless `history_fixed_max`, null taking the peak.
     history_min: f32 = 0,
     history_max: ?f32 = 1,
     history_fixed_max: bool = false,
-    /// The trend's colors by height, as a trend's `ramp`; over `color`.
+    /// The trend's colors by height, as a trend's `ramp`; over `history_color`.
     history_ramp: []const ui.Color = &.{},
     /// The figure in a status's color, for one that says how something
     /// stands ("Degraded" in the warning color), in the shade of it that
@@ -189,7 +189,7 @@ fn draw(c: *ui.Context, box: ui.Div, label: []const u8, value: []const u8, opts:
             defer u.end();
             ui.text(c, opts.unit, .{ .size = @round(size * 0.55), .weight = .medium, .color = t.muted });
         } else ui.text(c, value, .{ .size = size, .weight = .semibold, .mono = opts.mono, .color = value_color });
-        if (opts.change.len > 0 and !opts.loading) kit.tag(c, opts.change, .{ .status = opts.status, .size = .xs, .pill = true });
+        if (opts.change.len > 0 and !opts.loading) kit.tag(c, opts.change, .{ .status = opts.change_status, .size = .xs, .pill = true });
     }
     const detail_cut = opts.detail.len > 0 and line(c, opts.detail, .{ .size = opts.size.text() - 1.5, .color = t.muted }, opts.wrap);
     if (opts.history.len > 0) {
@@ -198,7 +198,7 @@ fn draw(c: *ui.Context, box: ui.Div, label: []const u8, value: []const u8, opts:
             .capacity = if (opts.history_capacity > 0) opts.history_capacity else opts.history.len,
             .head = opts.history_head,
             .height = .{ .px = @round(opts.size.height() * 0.85) },
-            .color = opts.color,
+            .color = opts.history_color,
             .min = opts.history_min,
             .max = opts.history_max,
             .fixed_max = opts.history_fixed_max,
@@ -232,7 +232,7 @@ test "a stat says its label, figure and change, and a screen reader hears them a
         fn view(_: *@This(), c: *ui.Context) void {
             const root = ui.div(c).column().w(240);
             defer root.end();
-            stat(c, "Requests", "12,480", .{ .change = "+8%", .status = .success, .history = &.{ 1, 3, 2, 5 } });
+            stat(c, "Requests", "12,480", .{ .change = "+8%", .change_status = .success, .history = &.{ 1, 3, 2, 5 } });
         }
     };
     var x: T = .{};

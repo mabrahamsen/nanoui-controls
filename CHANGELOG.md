@@ -20,6 +20,11 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 - Swatches that `wrap`: Up and Down move a row, staying where no swatch is above or below, as `cardChoice`'s keys do. They moved one swatch, as Left and Right.
 - Chips: a chip's × takes a click anywhere from the gap before it to the chip's end and the chip's whole height, 25 points across, where it took one in its 14-point circle. It looks as before.
 - Trend: returns a `Trend`, its `top` and `bottom` this frame, as `Bars` and `Line` have them. It returned nothing, so a call that ignores it now needs `_ =`.
+- Stat: options renamed to say what they are, beside `history_*` and `value_status`: `color` → `history_color`, and `status` → `change_status`.
+- Grid: options renamed to say what they are: `lines` → `lines_per_row`, `rows: RowLook` → `row_style: RowStyle` (and `GridRowLook` → `GridRowStyle`), and `empty` → `empty_text`. `lines` read as a rule drawn, as `row_lines` and `column_lines` are, and `rows` as the rows themselves.
+- Callout: its box is a `Surface`, `card`, as a panel's and a notice's are, so a look an app keeps as a preset is given to its callouts too. `px`, `py`, `gap`, `radius` and `width` are `card.px`, `card.py`, `card.gap`, `card.radius` and `card.width`; its own look is as before (12 points across and 8 down, 10 after the icon, the theme's radius, the parent's width). `tint_opacity`, `border_opacity`, `plain` and the status's colors stay, the card's `fill` and `border` going over the tint.
+- CONTRIBUTING states the rules the open controls follow: when a control is named `*Open`, what it returns, when its `end` takes a pointer, and when its `card` is a `Surface`, `?Surface = null` or `?Surface = .{}`. Its naming rules say a control's `scroll_to` is counted in its own unit, `ui.list`'s in points and the grid's in rows.
+- Docs: the surface page lists every control that takes a `card`; the charts page says each scale's default `max`; the toasts page says a toast's time stops while its buttons have the keyboard; and the callout and choices pages say what `calloutOpen` and `cardChoice` don't do, and why.
 
 ### Fixed
 

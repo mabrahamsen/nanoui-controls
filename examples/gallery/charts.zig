@@ -132,7 +132,7 @@ pub const Monitor = struct {
             controls.stat(c, "CPU", c.print("{d:.0}", .{load * 100}), .{
                 .unit = "%",
                 .change = c.print("{s}{d:.0} pts", .{ if (minute >= 0) "+" else "−", @abs(minute) }),
-                .status = if (minute > 5) .warning else .neutral,
+                .change_status = if (minute > 5) .warning else .neutral,
                 .history = m.load.slice(),
                 .history_head = m.load.head,
                 .size = .sm,
@@ -141,10 +141,10 @@ pub const Monitor = struct {
             controls.stat(c, "Network", c.print("{d:.1}", .{traffic}), .{
                 .unit = "MB/s",
                 .change = if (traffic > 30) "busy" else "quiet",
-                .status = if (traffic > 30) .info else .neutral,
+                .change_status = if (traffic > 30) .info else .neutral,
                 .history = m.read.slice(),
                 .history_head = m.read.head,
-                .color = t.success,
+                .history_color = t.success,
                 .size = .sm,
             });
         }
@@ -327,8 +327,8 @@ pub fn catalog(c: *ui.Context, shelf: Shelf) void {
         {
             const row = ui.div(c).row().wFull().gap(10).itemsStretch();
             defer row.end();
-            controls.stat(c, "stat", "12,480", .{ .change = "+8%", .status = .success, .history = &history, .size = .sm });
-            controls.stat(c, "stat, without a history", "37", .{ .change = "+3", .status = .danger, .size = .sm });
+            controls.stat(c, "stat", "12,480", .{ .change = "+8%", .change_status = .success, .history = &history, .size = .sm });
+            controls.stat(c, "stat, without a history", "37", .{ .change = "+3", .change_status = .danger, .size = .sm });
         }
         {
             const row = ui.div(c).row().wFull().gap(10).itemsStretch();

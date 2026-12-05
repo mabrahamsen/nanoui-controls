@@ -20,7 +20,7 @@ const Loader = struct {
     fn view(x: *Loader, c: *ui.Context) void {
         const root = ui.div(c).column().sizeFull();
         defer root.end();
-        var g = grid(c, &columns, .{ .count = x.count, .loading = x.loading, .empty = "No fruit" });
+        var g = grid(c, &columns, .{ .count = x.count, .loading = x.loading, .empty_text = "No fruit" });
         while (g.next()) |row| {
             g.cell();
             ui.text(c, c.print("fruit {d}", .{row.index}), .{});
@@ -78,7 +78,7 @@ const CardLoader = struct {
     fn view(x: *CardLoader, c: *ui.Context) void {
         const root = ui.div(c).column().sizeFull();
         defer root.end();
-        var g = grid(c, &Loader.columns, .{ .count = x.count, .rows = .cards, .loading = if (x.count == 0) .{} else null });
+        var g = grid(c, &Loader.columns, .{ .count = x.count, .row_style = .cards, .loading = if (x.count == 0) .{} else null });
         while (g.next()) |row| {
             g.cell();
             ui.text(c, c.print("fruit {d}", .{row.index}), .{});

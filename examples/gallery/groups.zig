@@ -126,10 +126,10 @@ pub const Pulls = struct {
             .groups = if (p.grouped and !reloading) gs else null,
             .selected = &p.selected,
             .loading = loading,
-            .rows = if (p.cards) .cards else .plain,
-            .lines = if (p.two_lines) 2 else 1,
+            .row_style = if (p.cards) .cards else .plain,
+            .lines_per_row = if (p.two_lines) 2 else 1,
             .header = !p.cards,
-            .empty = "No pull requests.",
+            .empty_text = "No pull requests.",
             .indent_step = if (p.own_headings) 12 else 18,
             .fade_in = !p.own_headings,
         });

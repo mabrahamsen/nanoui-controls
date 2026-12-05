@@ -31,7 +31,7 @@ const Drawn = struct {
         const root = ui.div(c).column().sizeFull();
         defer root.end();
         const gs = Groups.init(c, &groups, &x.open, .{});
-        var g = grid(c, &columns, .{ .count = gs.count(), .groups = gs, .lines = 2, .indent_step = x.indent_step, .fade_in = x.fade_in });
+        var g = grid(c, &columns, .{ .count = gs.count(), .groups = gs, .lines_per_row = 2, .indent_step = x.indent_step, .fade_in = x.fade_in });
         while (g.next()) |row| switch (gs.at(row.index)) {
             .heading => |h| {
                 const head = g.headingRow(.{ .title = names[h.group], .detail = "2 runs", .cells = x.cells });

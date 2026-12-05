@@ -7,7 +7,7 @@ The charts draw what the caller keeps, a history or a few figures. What they sha
 - **Sizes:** `width` and `height` are a `ui.Length`, as `kit.progress`'s width is. `.fill`, the default width, takes the parent's width, or in a row the room the rest leaves, so a chart sits beside a label as is. A bar across (`breakdown`, `meter`, a bar list's bars) takes its `height` as a `ui.Length` too, in points before `scale` for most. Round charts (`donut`, `gauge`) take a `diameter`, as `size` is a `kit.Size` wherever a chart has one.
 - **Colors** come from the theme: bars and lines in its accent, tracks as the kit's progress bar's, legend labels muted. A `ramp` is a list of colors from the bottom to the top (or the first segment to the last), blended between, such as cool to hot; `rampColor` gives the color at a place on one, for a legend or a label in the same color.
 - **Histories** (`trend`, `line`, `stat`) are oldest first. One kept in a ring, where a new reading takes the oldest's place, is read from its oldest reading with `head`, without copying it. With fewer readings than slots, they sit on the right.
-- **Scale:** every chart with a scale (`trend`, `line`, `bars` with `units`, `barList`) takes it the same way. `min` is the value at the bottom and `max` at the top, unless the data goes higher: then the top rises to it, so a quiet history doesn't fill the chart and a loud one isn't cut off. `fixed_max` keeps the top at `max`, and a null `max` takes the data's largest. `meter` and `gauge` take a `min` and `max` too, for a value in its own units.
+- **Scale:** every chart with a scale (`trend`, `line`, `bars` with `units`, `barList`) takes it the same way. `min` is the value at the bottom and `max` at the top, unless the data goes higher: then the top rises to it, so a quiet history doesn't fill the chart and a loud one isn't cut off. `fixed_max` keeps the top at `max`, and a null `max` takes the data's largest. `meter` and `gauge` take a `min` and `max` too, for a value in its own units. By default, a history's `max` (`trend`, `line`, a stat's `history_max`) is 1 and rises with the readings, `bars`' and `barList`'s is the largest value, and `meter`'s and `gauge`'s is a fixed 1.
 - **Lines at values:** `value_lines` (`ValueLine`) draws lines across at values, such as half or a limit, with a label each, behind the bars or lines.
 - **Ticks:** `ticks` on `trend`, `line` and `bars` is the most lines to draw across at round values, steps of 1, 2, 2.5 or 5 times a power of ten, each labelled with its figure, faint in the theme's muted color, so a scale that rises with its data can be read. The step is the smallest that fits that many from `min` to the top; from below zero, they run through zero. A top that rises grows on to the next step, so the top line has a label (42 in steps of 10 grows to 50); with `fixed_max`, the top stays at `max` and the steps are found inside it. Labels take the fewest decimals that tell the steps apart ("0.25", "1,250"), followed by `tick_units` ("50 ms", or "50%" right after a figure). With an `axis`, they sit in it as the value lines' labels do; without one, at the lines' start, above each line or, at the top, under it. Value lines are drawn over them, a tick at a value line's value isn't drawn, and a tick's label that would overlap a value line's or another tick's is left out. 0, the default, draws none.
 - **The scale in the result:** `Bars` and `Line` have `top` and `bottom`, and `trend` returns a `Trend` with the two: the values at the chart's top and bottom this frame, after the top rose or grew to a tick. Show the scale elsewhere with them ("peak 42 ms"), or place a value line at the top the next frame.
@@ -144,10 +144,10 @@ controls.gauge(c, score, .{ .ramp = &strength, .text = "B", .caption = "62 bits"
 
 ## stat
 
-A figure to read at a glance, in a tile: its label, the figure large, how it changed in a kit tag colored by its `status`, and a trend of its `history` under it.
+A figure to read at a glance, in a tile: its label, the figure large, how it changed in a kit tag colored by its `change_status`, and a trend of its `history` under it.
 
 ```zig
-controls.stat(c, "Requests", "12,480", .{ .change = "+8%", .status = .success, .history = per_minute });
+controls.stat(c, "Requests", "12,480", .{ .change = "+8%", .change_status = .success, .history = per_minute });
 ```
 
 - `size` (`.md` by default) sizes the figure at twice the kit's text at that size. `card` is the tile's `Surface` (the theme's surface, border and radius by default), and `null` leaves it out.
@@ -157,7 +157,7 @@ controls.stat(c, "Requests", "12,480", .{ .change = "+8%", .status = .success, .
 - A row of stats shares it, each `.fill` wide; with the row's `itemsStretch`, the tiles are one height.
 - `unit` follows the figure, smaller and muted ("87" then "%"); `detail` is a muted line under it ("over the last hour"), which a screen reader hears after the figure; and `loading` shows a spinner in place of a figure not yet known, so it never reads as 0 (a screen reader hears `loading_text`).
 - `key` puts a dot before the label in the color of the series the stat reads in a chart beside it.
-- `scale` multiplies its lengths, as the charts'. Its history takes a scale as a trend does (`history_min`, `history_max`, `history_fixed_max`) and `history_ramp`.
+- `scale` multiplies its lengths, as the charts'. Its history takes a color and a scale as a trend does (`history_color`, `history_min`, `history_max`, `history_fixed_max`) and `history_ramp`.
 - `statButton` draws a stat that can be clicked, to lead to more: it lightens under the pointer, takes the keyboard as a button does (Tab, then Enter or Space), is a button to a screen reader, and returns its `ui.Interaction`.
 
 ## legend

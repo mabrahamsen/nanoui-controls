@@ -35,6 +35,7 @@ if (cc.end()) save();
 
 - `index` is a `*usize`, or a `*?usize` for a choice that may be none. `next` opens each card, a column for its content, and returns its index; `end` returns true when a click or a key changed the choice. `isChosen(i)` says whether card `i` is the one.
 - It is one stop for Tab, heard as radio buttons named by `labels`, with the group's `label` after each; the content isn't heard on its own. Left and Right choose the card before and after, Up and Down the one a row up or down, Home and End the first and the last, passing cards in `disabled_cards`; a click chooses a card and gives it the keyboard. The chosen card is tinted in the accent and outlined in it.
+- It takes `labels` and `disabled_cards`, not `Choice`s. A card's content is the caller's, so a `Choice`'s icon, count, loading and alert would mean nothing on it.
 - `cell_width` (160), `fill` to share each row's width, `gap` and `row_gap` (8), `card`, a `Surface` over its own look (the theme's surface and border, 8 points of padding, 6 between), `disabled` and `scale`.
 
 ## tabStrip

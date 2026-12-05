@@ -165,7 +165,7 @@ pub const Browser = struct {
             .row_lines = b.lines,
             .column_lines = b.lines,
             .scroll_to = scroll_to,
-            .empty = "No files match the search.",
+            .empty_text = "No files match the search.",
             .loading = if (b.waiting) .{ .label = "Loading files" } else null,
             .drag_rows = true,
         });

@@ -61,7 +61,7 @@ pub fn shown(c: *const ui.Context, columns: []const Column, opts: Options, i: us
 /// A row's height in points before `scale`: `row_height`, with room for
 /// each line past the first.
 pub fn rowHeight(opts: Options) f32 {
-    return opts.row_height + @as(f32, @floatFromInt(opts.lines -| 1)) * line_room;
+    return opts.row_height + @as(f32, @floatFromInt(opts.lines_per_row -| 1)) * line_room;
 }
 
 /// What each line of a cell past the first adds to a row's height.
@@ -70,7 +70,7 @@ pub const line_room = 16;
 /// The room between rows, in points before `scale`: none with lines
 /// between them, which the rows meet, and more between cards.
 pub fn rowGap(opts: Options) f32 {
-    if (opts.rows == .cards) return @max(opts.gap, 6);
+    if (opts.row_style == .cards) return @max(opts.gap, 6);
     return if (opts.row_lines) 0 else opts.gap;
 }
 
