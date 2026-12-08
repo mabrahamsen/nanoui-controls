@@ -2,7 +2,7 @@
 
 # The keyboard's ring
 
-A control that has the keyboard draws a ring, in the app's `c.focus_ring` if it sets one, else in the accent. By default the ring shows whenever a control has the keyboard, as nanoui rings a focusable box. An app can show it only while the keyboard is in use, as on a Mac, by calling this once, where it sets `focus_ring`:
+A control that has the keyboard draws a ring, in the app's `c.focus_ring` if it sets one, else in the accent. By default the ring shows when the keyboard or a screen reader gave a control the keyboard, as nanoui rings a focusable box (`c.focus_indicated`): Tab, an arrow or a screen reader's press shows it, and a click takes the keyboard without one until the next key. Moving the pointer leaves it. An app can show it only while the keyboard is in use, as on a Mac, by calling this once, where it sets `focus_ring`:
 
 ```zig
 controls.setFocusRingShows(.keyboard);

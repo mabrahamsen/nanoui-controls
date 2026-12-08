@@ -28,8 +28,9 @@ pub fn ringWidth(c: *const ui.Context) f32 {
 
 /// When a control's ring shows.
 pub const RingShows = enum {
-    /// Whenever the control has the keyboard, as nanoui rings a focusable
-    /// box.
+    /// While the control has the keyboard and the keyboard or a screen
+    /// reader put it there, as nanoui rings a focusable box
+    /// (`c.focus_indicated`): a click hides it until the next key.
     focused,
     /// Only while the keyboard is in use (`c.keyboard_modality`: a key
     /// shows it, the pointer hides it), as on a Mac; and a click on a
@@ -49,7 +50,10 @@ pub fn setRingShows(shows: RingShows) void {
 
 /// A control that has the keyboard (`focused`) shows its ring now.
 pub fn showRing(c: *const ui.Context, focused: bool) bool {
-    return focused and (ring_shows == .focused or c.keyboard_modality);
+    return focused and switch (ring_shows) {
+        .focused => c.focus_indicated,
+        .keyboard => c.keyboard_modality,
+    };
 }
 
 /// Interacts with a box that is a button, `focusable` or not, as

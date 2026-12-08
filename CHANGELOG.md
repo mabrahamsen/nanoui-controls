@@ -2,6 +2,13 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## 0.13.1
+
+### Changed
+
+- Built on nanoui 0.14.17, which an app using these controls must pin too. A box rounded to half its height is drawn as a true capsule or circle, so the edges of pills, chips, swatches, counts and dots are smoothed by up to a pixel's shade; nothing moves.
+- The keyboard's ring, by default: a control shows it when the keyboard or a screen reader gave it the keyboard (Tab, an arrow, a screen reader's press), and a click takes the keyboard without one until the next key, as nanoui 0.14.14 now rings its own focusable boxes. The controls rang whenever they had the keyboard, so after nanoui's change a click on a kit button or the stat button showed no ring while a click on the grid, the sidebar, the swatches, a chip or the pager did. An app that gives a control the keyboard itself, with `c.focusNext` or `c.focus`, shows no ring on it until a key is used. `setFocusRingShows(.keyboard)` is as before.
+
 ## 0.13.0
 
 ### Added

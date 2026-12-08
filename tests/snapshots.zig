@@ -64,7 +64,11 @@ const Files = struct {
         const root = ui.div(c).column().sizeFull().p(12);
         defer root.end();
         const cols: []const controls.GridColumn = if (f.wide) &wide_columns else if (f.narrow) &narrow_columns else &columns;
-        if (f.focused) c.focusNext(false);
+        // The grid has the keyboard as Tab gives it, so its ring shows.
+        if (f.focused) {
+            c.focusNext(false);
+            c.focus_indicated = true;
+        }
         var g = controls.grid(c, cols, .{
             .count = f.count,
             .empty_text = "No files here.",

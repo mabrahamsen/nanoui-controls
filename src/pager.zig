@@ -252,6 +252,10 @@ test "a pager with the keyboard takes the app's focus ring, when it sets one" {
     t.settle(1);
     try t.clickText("3");
     t.settle(1);
+    // A click takes the keyboard without a ring, as nanoui's own; a key
+    // shows it.
+    t.key(.right);
+    t.settle(1);
     var ringed: usize = 0;
     for (t.ctx.nodes.items) |node| if (node.style.border) |b| if (std.meta.eql(b, red) and node.style.border_width == 3) {
         ringed += 1;

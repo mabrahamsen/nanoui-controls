@@ -236,7 +236,6 @@ test "with the keyboard and a chosen index past the colors, the first swatch sho
     const T = struct {
         chosen: ?usize = 9,
         fn view(x: *@This(), c: *ui.Context) void {
-            if (c.frame == 0) c.focusNext(false);
             _ = swatches(c, &palette, &x.chosen, .{});
         }
     };
@@ -244,6 +243,8 @@ test "with the keyboard and a chosen index past the colors, the first swatch sho
     var t: ui.Tester = undefined;
     try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 300, .height = 60 });
     defer t.deinit();
+    t.settle(1);
+    t.key(.tab);
     t.settle(1);
     const primary = nanoui.kit.tokens(&t.ctx).primary;
     var ringed: usize = 0;
