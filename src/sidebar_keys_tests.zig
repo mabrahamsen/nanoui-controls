@@ -8,10 +8,12 @@ const Mail = helpers.Mail;
 const start = helpers.start;
 
 test "with nothing selected, the keys start at the first row, and the keys they take are their own" {
-    var m: Mail = .{ .selected = null, .start_focused = true };
+    var m: Mail = .{ .selected = null };
     var t: ui.Tester = undefined;
     try start(&m, &t);
     defer t.deinit();
+    t.key(.tab);
+    t.settle(1);
     // The first row shows the keys are on it.
     var ringed = false;
     for (t.ctx.nodes.items) |node| if (node.style.border != null) {
@@ -84,10 +86,11 @@ test "typing a row's first letters moves the keys to it, and a letter again to t
 }
 
 test "the keys' row takes the app's focus ring, when it sets one" {
-    var m: Mail = .{ .selected = null, .start_focused = true };
+    var m: Mail = .{ .selected = null };
     var t: ui.Tester = undefined;
     try start(&m, &t);
     defer t.deinit();
+    t.key(.tab);
     const red = ui.Color.hex(0xff0000);
     t.ctx.focus_ring = .{ .color = red, .width = 3 };
     t.frame();

@@ -1,6 +1,7 @@
-//! The tests of when the controls' ring shows: whenever a control has the
-//! keyboard, or only while the keyboard is in use, with a click on a
-//! button leaving the keyboard where it was.
+//! The tests of when the controls' ring shows: once the keyboard or a
+//! screen reader puts a control's keyboard there, as nanoui rings a box,
+//! or only while the keyboard is in use, with a click on a button leaving
+//! the keyboard where it was.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
@@ -56,7 +57,7 @@ fn swatchAt(t: *ui.Tester) struct { x: f32, y: f32 } {
     return .{ .x = 0, .y = 0 };
 }
 
-test "by default, a control rings whenever it has the keyboard, and a click on a button takes it" {
+test "by default, a click on a button takes the keyboard without a ring, as nanoui's own, and a key shows it" {
     var x: Pane = .{};
     defer x.field.deinit();
     var t: ui.Tester = undefined;
@@ -66,7 +67,33 @@ test "by default, a control rings whenever it has the keyboard, and a click on a
     t.settle(1);
     try std.testing.expectEqual(@as(usize, 1), x.clicks);
     try std.testing.expect(!x.field_focused);
+    try std.testing.expectEqual(@as(usize, 0), ringed(&t));
+    t.key(.enter);
+    t.settle(1);
+    try std.testing.expectEqual(@as(usize, 2), x.clicks);
     try std.testing.expect(ringed(&t) >= 1);
+}
+
+test "by default, a control with keys of its own takes the keyboard on a click, ringed once a key is used, and the pointer leaves it" {
+    var x: Pane = .{};
+    defer x.field.deinit();
+    var t: ui.Tester = undefined;
+    try start(&x, &t);
+    defer t.deinit();
+    const at = swatchAt(&t);
+    try std.testing.expect(at.y > 0);
+    t.click(at.x, at.y);
+    t.settle(1);
+    try std.testing.expectEqual(@as(usize, 0), ringed(&t));
+    t.key(.right);
+    t.settle(1);
+    try std.testing.expectEqual(@as(?usize, 1), x.chosen);
+    try std.testing.expectEqual(@as(usize, 1), ringed(&t));
+    // Moving the pointer leaves it, as nanoui leaves its own; only a
+    // press takes it off.
+    t.moveTo(290, 290);
+    t.settle(1);
+    try std.testing.expectEqual(@as(usize, 1), ringed(&t));
 }
 
 test "with .keyboard, a click on a button acts and leaves the keyboard where it was, without a ring" {
