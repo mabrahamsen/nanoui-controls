@@ -1,6 +1,7 @@
 //! A sidebar row's count: a number at the row's end, as muted text or a
 //! pill, a dot at its icon's corner when the sidebar is narrowed, or a
 //! spinner in either place while it is loading. Not a control of its own.
+const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const kit = nanoui.kit;
@@ -31,8 +32,29 @@ pub fn count(c: *ui.Context, opts: Item, text: f32, k: f32, color: ui.Color) voi
     if (opts.count_style == .pill) {
         const p = ui.div(c).h(@round(text * 1.25) * k).px(@round(text * 0.45) * k).roundedFull().bg(color).center();
         defer p.end();
-        ui.textf(c, .{ .size = text - 2, .weight = .semibold, .color = kit.tokens(c).primary_foreground }, "{d}", .{n});
+        ui.textf(c, .{ .size = text - 2, .weight = .semibold, .color = pillInk(kit.tokens(c), opts, color) }, "{d}", .{n});
     } else ui.textf(c, .{ .size = text - 2, .mono = true, .color = color }, "{d}", .{n});
+}
+
+/// The figure on a pill filled with `fill`: the theme's
+/// `primary_foreground`, as on the selection's tint, or on the caller's
+/// `count_color` whichever of it and the theme's text reads better, at
+/// 4.5:1 where either does.
+fn pillInk(t: kit.Tokens, opts: Item, fill: ui.Color) ui.Color {
+    if (opts.count_color == null) return t.primary_foreground;
+    const unders = [_]ui.Color{ parts.over(t.background, fill), parts.over(t.surface, fill) };
+    var best = t.primary_foreground;
+    var most: f32 = 0;
+    for ([_]ui.Color{ t.primary_foreground, t.foreground }) |ink| {
+        var least: f32 = std.math.inf(f32);
+        for (unders) |u| least = @min(least, parts.contrast(ink, u));
+        if (least >= parts.text_contrast) return ink;
+        if (least > most) {
+            best = ink;
+            most = least;
+        }
+    }
+    return best;
 }
 
 /// Draws the count of a narrowed row at its icon's corner, in `color`: a

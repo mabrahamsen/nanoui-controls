@@ -178,12 +178,14 @@ pub fn tabStripOpen(c: *ui.Context, tabs: []const Choice, index: *usize, opts: O
         if (forward) c.setScroll(view_id, .x, @min(most, offset + page));
         // The chosen tab into view each time it changes, or the tabs come
         // to overflow, until it is: the room narrows as the chevrons come.
+        // A tab wider than the room is in view from its start.
         if (!kept.over) kept.revealed = null else if (kept.revealed != index.*) if (chosen) |ch| if (tabs_at) |at| {
             const x = ch.x - at.x;
-            if (x < offset - 0.5) {
+            const wide = ch.w > r.w + 0.5;
+            if (x < offset - 0.5 or (wide and x > offset + 0.5)) {
                 c.setScroll(view_id, .x, x);
                 c.changed = true;
-            } else if (x + ch.w > offset + r.w + 0.5) {
+            } else if (!wide and x + ch.w > offset + r.w + 0.5) {
                 c.setScroll(view_id, .x, x + ch.w - r.w);
                 c.changed = true;
             } else kept.revealed = index.*;

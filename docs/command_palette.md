@@ -1,0 +1,69 @@
+[nanoui-controls](../README.md) › [Docs](README.md)
+
+# commandPalette
+
+⌘K, a few letters and Enter, to go to anything or do anything an app offers by name. It opens over the window, which dims behind it, with the keyboard in its query; what is typed finds the items loosely, the likeliest first.
+
+The caller keeps the palette (`CommandPalette`) and builds its items only while it is shown. The palette returns the index in `items` of the item chosen, in the frame it is chosen, and closes; the caller pairs each item with what it does by that index, keeping its own array beside the items. There are no callbacks, and no type over the app's actions.
+
+```zig
+palette: controls.CommandPalette = .{},
+
+const items: []const controls.CommandPaletteItem = if (s.palette.isShown()) s.paletteItems(c) else &.{};
+if (controls.commandPalette(c, &s.palette, items, .{ .placeholder = "Go to or do…" })) |i| s.run(i);
+```
+
+Call it once a frame, open or not: it reads its key (`shortcut`) while it is closed. Call it before the app reads its own shortcuts, so its keys are its own while it is open; it is drawn over the window wherever it is called.
+
+## The palette
+
+`CommandPalette` has `open` and `query`, the text typed (a `ui.TextBuffer`, freed with `deinit`), then fields of its own.
+
+- `show()` opens it empty, with the keyboard in the query; `close()` closes it; `toggle()` does one or the other.
+- `isShown()` is true while it is drawn, open or fading out: build the items only then.
+- As it closes, the keyboard goes back where it was before it opened, if that is still there.
+
+## Items
+
+A `CommandPaletteItem` is:
+
+- `title`, and `detail`, a muted line after it, cut short first when the row is narrow.
+- `group`, the heading it is listed under while nothing is typed; with a query, its row names it at its end.
+- `icon`, a nanoui icon name.
+- `key`, a `ui.Shortcut` that does the same, shown as keycaps written as the platform writes keys: "⌘R" on a Mac, "Ctrl+R" elsewhere, ⌘ written as Ctrl as nanoui reads it there. The palette shows the key; the app still handles it.
+- `keywords`, other words that find it, not shown ("sign in log on").
+- `disabled`: listed and dimmed, but the keys pass it and a click doesn't choose it.
+
+## Finding
+
+Each word typed must match somewhere in an item: loosely in its title ("lgn" finds "login": its letters in order, not necessarily together), or whole in its keywords, its group or its detail, ranked in that order. Case is set aside, in Latin, Greek and Cyrillic, and so are a Latin letter's marks ("kjokken" finds "Kjøkken"). A title's match scores higher where its letters run together and start words, and lower the later it starts; the best come first, items alike in the caller's order. The letters a title matched are drawn semibold in the accent, in a shade that reads on the panel.
+
+Spaces alone are nothing typed. With nothing typed, the items are listed in the caller's order under their groups' headings, each group together where its first item is.
+
+At most `max_results` (100) are listed, the rest counted under the list in `more_text` ("{} more"). `empty_text` ("Nothing matches") shows when a query finds nothing.
+
+## Keys
+
+- **Up** and **Down** move the highlight, passing disabled items, round from one end to the other; **Page Up** and **Page Down** move it by `max_rows` less one. **⌃N** and **⌃P** move it as the Mac's text system sends them.
+- **Enter** chooses the highlighted item; letters and Return in one frame choose from what those letters find.
+- **Escape** closes it.
+- **Tab** and **Shift-Tab** stay in the query, and the keyboard is kept in it while the palette is open, so nothing behind the dimming takes keys.
+- While an input method composes, Return, Escape, Up and Down are its own.
+- The highlight follows its item while the list changes under it, and goes to the next where its item goes; a new query starts at the top. The list scrolls to keep it in view as the keys move it.
+- `shortcut` opens and closes it: ⌘K, which nanoui reads as Ctrl+K off the Mac. Null leaves the opening to the app, with `show`.
+
+## The pointer
+
+Moving over a row highlights it, and a click chooses it. A click outside, on the dimming, closes it. The wheel over the palette or the dimming doesn't scroll what is behind. A press on what can't be chosen (a heading, the panel, a disabled row) leaves the keyboard in the query.
+
+## The look
+
+- `card` is the panel's [`Surface`](surface.md): the theme's popover fill and border, corners a little rounder than the theme's, a shadow, 560 points wide, and narrower in a narrow window. A width in points is multiplied by `scale`.
+- `size` sets the text: the title's, as the kit's controls at that size, the query's a point larger, the detail's and the groups' smaller; the rows' height follows it.
+- `max_rows` (8): the rows shown before the list scrolls; fewer when the window is short.
+- The footer shows the keys as nanoui's keycaps, with `move_text`, `choose_text` and `close_text`; all three empty leave it out.
+- It fades and scales in and out, as the kit's dialogs do; with Reduce Motion it appears and goes at once. It is drawn over popovers and the kit's dialogs, and under toasts and tooltips.
+
+## A screen reader
+
+hears the query as a field named by `label` (or the placeholder), which controls the list: the list is a list box named `results_text`, and the highlighted row its active option. Each row is an option, named by its title, its detail as its value, with its place and the count ("3 of 12"), selected while highlighted and unavailable while disabled. The groups' headings are headings. `empty_text` is said when a query finds nothing. The footer's keys are left out.

@@ -6,7 +6,9 @@
 //! settings, one of them folding, with its password in an input box that
 //! hides it until the eye shows it, and "Server" stops,
 //! starts and connects the service, its pane a notice while it isn't
-//! running.
+//! running. The server's name is renamed in place: click it, type and
+//! press Return; the server takes a moment to answer, and refuses a name
+//! with a "/" in it.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const controls = @import("nanoui_controls");
@@ -26,6 +28,17 @@ pub const Backups = struct {
     bytes: u64 = 4_213_000_000,
     took: i64 = 42 * 60 + 7,
     ago: i64 = 12 * 60,
+    /// The server's name, and the field that renames it.
+    name_store: [64]u8 = "Office server".* ++ @as([51]u8, @splat(0)),
+    name_len: usize = "Office server".len,
+    name_field: ui.TextBuffer = .{},
+    /// A new name sent to the server, at `asked_at`, while it answers.
+    asked: [64]u8 = undefined,
+    asked_len: usize = 0,
+    asking: bool = false,
+    asked_at: f64 = 0,
+    /// Why the server refused the last name.
+    refusal: []const u8 = "",
 
     pub fn view(b: *Backups, c: *ui.Context) void {
         const t = kit.tokens(c);
@@ -38,7 +51,7 @@ pub const Backups = struct {
             if (c.time - b.since > 1.5) b.server = .running else c.frameIn(0.1);
         }
         {
-            const bar = controls.header(c, .{ .icon = "internaldrive", .title = "Backups", .subtitle = "~/Documents to the office server", .subtitle_mono = true, .status = if (b.server == .running) .success else .warning });
+            const bar = controls.header(c, .{ .icon = "internaldrive", .title = "Backups", .subtitle = c.print("~/Documents to {s}", .{b.name()}), .subtitle_mono = true, .status = if (b.server == .running) .success else .warning });
             defer bar.end();
             switch (b.server) {
                 .running => controls.pill(c, "RUNNING", .{ .status = .success, .lead = .{ .dot = .{ .dim = @mod(c.time, 2) > 1.4 } } }),
@@ -77,6 +90,20 @@ pub const Backups = struct {
             f.stat("LAST", format.ago(c, b.ago, .{}), reading);
             f.stat("SPEED", format.rate(c, @as(f64, @floatFromInt(b.bytes)) / @as(f64, @floatFromInt(b.took))), reading);
         }
+        {
+            const p = controls.panel(c, .{ .title = "SERVER" });
+            defer p.end();
+            b.answer(c);
+            const row = ui.div(c).row().wFull().itemsStart().gap(8);
+            defer row.end();
+            {
+                // The label on the name's line.
+                const l = ui.div(c).py(7);
+                defer l.end();
+                ui.text(c, "Name", .{ .size = 13, .color = t.muted });
+            }
+            if (controls.editableText(c, b.name(), &b.name_field, .{ .label = "Server name", .weight = .semibold, .pending = b.asking, .error_text = b.refusal })) |v| b.ask(c, v);
+        }
         _ = controls.callout(c, "Snapshots are kept for 30 days, then pruned.", .{});
         if (b.warning) {
             if (controls.callout(c, "~/Projects/old-site doesn't exist any more, so it is skipped.", .{ .status = .warning, .title = "Missing folder", .closable = true })) b.warning = false;
@@ -102,7 +129,7 @@ pub const Backups = struct {
             defer p.end();
             if (b.advanced) {
                 controls.caption(c, "REPOSITORY PASSWORD", .{ .heading = false });
-                if (controls.inputBox(c, &b.password, .{ .icon = "lock", .label = "Repository password", .shown = &b.show_password, .paste = true, .size = .sm }).cleared) b.password.set("");
+                _ = controls.inputBox(c, &b.password, .{ .icon = "lock", .label = "Repository password", .shown = &b.show_password, .paste = true, .size = .sm });
                 const h = controls.captionOpen(c, "COMPRESSION", .{ .aside = "zstd", .heading = false });
                 h.trailing();
                 controls.pill(c, "FAST", .{ .status = .info });
@@ -112,6 +139,34 @@ pub const Backups = struct {
                 r.end();
             }
         }
+    }
+
+    fn name(b: *const Backups) []const u8 {
+        return b.name_store[0..b.name_len];
+    }
+
+    /// Sends `v` to the server as its new name, cut to 64 bytes.
+    fn ask(b: *Backups, c: *ui.Context, v: []const u8) void {
+        b.asked_len = @min(v.len, b.asked.len);
+        @memcpy(b.asked[0..b.asked_len], v[0..b.asked_len]);
+        b.asking = true;
+        b.asked_at = c.time;
+        b.refusal = "";
+    }
+
+    /// The server's answer to a new name, a moment after it was sent: it
+    /// refuses one with a "/" in it, and takes the rest.
+    fn answer(b: *Backups, c: *ui.Context) void {
+        if (!b.asking) return;
+        if (c.time - b.asked_at < 1) return c.frameIn(0.1);
+        b.asking = false;
+        const v = b.asked[0..b.asked_len];
+        if (std.mem.indexOfScalar(u8, v, '/') != null) {
+            b.refusal = "A server's name can't have a \"/\" in it.";
+            return;
+        }
+        @memcpy(b.name_store[0..v.len], v);
+        b.name_len = v.len;
     }
 
     fn toggle(b: *Backups, c: *ui.Context) void {

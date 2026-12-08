@@ -153,10 +153,11 @@ pub fn lineColor(c: *ui.Context) ui.Color {
 /// follows, on a scale from `lo` at the bottom to `hi` at `top` points
 /// down, as `chart.valueLines` draws its lines: each with its label at its
 /// start, above it or, at the top, under it, unless `labels` is false (an
-/// axis says them). A tick at a value line's value is left out, as is a
-/// label that would overlap a value line's or the tick's above it. They
-/// sit in a box of their own, there with no ticks too.
-pub fn draw(c: *ui.Context, t: Ticks, lines: []const chart.ValueLine, h: f32, top: f32, lo: f32, hi: f32, labels: bool) void {
+/// axis says them), their room at `scale` `k`. A tick at a value line's
+/// value is left out, as is a label that would overlap a value line's or
+/// the tick's above it. They sit in a box of their own, there with no
+/// ticks too.
+pub fn draw(c: *ui.Context, t: Ticks, lines: []const chart.ValueLine, h: f32, top: f32, lo: f32, hi: f32, labels: bool, k: f32) void {
     const box = ui.div(c).absolute().wFull().h(h);
     defer box.end();
     if (!(hi > lo)) return;
@@ -171,23 +172,23 @@ pub fn draw(c: *ui.Context, t: Ticks, lines: []const chart.ValueLine, h: f32, to
         const y = @round(top + (hi - @min(v, hi)) / (hi - lo) * (h - top));
         ui.div(c).absolute().offset(0, @max(0, @min(y, h - 1))).wFull().h(1).bg(lineColor(c)).end();
         if (!labels) continue;
-        const ly = if (y - 13 >= 0) y - 13 else y + 2;
-        if (last) |prev| if (ly - prev < 12) continue;
-        if (nearLabel(ly, lines, h, top, lo, hi)) continue;
+        const ly = if (y - 13 * k >= 0) y - 13 * k else y + 2 * k;
+        if (last) |prev| if (ly - prev < 12 * k) continue;
+        if (nearLabel(ly, lines, h, top, lo, hi, k)) continue;
         last = ly;
-        const d = ui.div(c).absolute().offset(2, ly).h(12);
+        const d = ui.div(c).absolute().offset(2 * k, ly).h(12 * k);
         defer d.end();
         ui.text(c, t.label(c, i), .{ .size = chart.axis_text_size, .mono = true, .color = tk.muted });
     }
 }
 
 /// Whether a label at `y` would overlap one of `lines`' labels, where
-/// `chart.valueLines` puts them.
-fn nearLabel(y: f32, lines: []const chart.ValueLine, h: f32, top: f32, lo: f32, hi: f32) bool {
+/// `chart.valueLines` puts them at `scale` `k`.
+fn nearLabel(y: f32, lines: []const chart.ValueLine, h: f32, top: f32, lo: f32, hi: f32, k: f32) bool {
     for (lines) |l| {
         if (l.label.len == 0 or !(l.value >= lo and l.value <= hi)) continue;
-        const ly = @max(0, @round(top + (hi - l.value) / (hi - lo) * (h - top)) - 13);
-        if (@abs(ly - y) < 12) return true;
+        const ly = @max(0, @round(top + (hi - l.value) / (hi - lo) * (h - top)) - 13 * k);
+        if (@abs(ly - y) < 12 * k) return true;
     }
     return false;
 }

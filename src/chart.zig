@@ -168,10 +168,10 @@ fn piece(c: *ui.Context, cv: *ui.Canvas, center: ui.Point, r_out: f32, r_in: f32
 /// Draws `lines` across the open box, `h` points tall, behind what
 /// follows: on a scale from `lo` at the bottom to `hi` at `top` points
 /// down, each with its label above it at the start, unless `labels` is
-/// false (an axis says them). Lines off the scale are left out. They sit
-/// in a box of their own, so what follows keeps its place among the
-/// box's children as lines come and go.
-pub fn valueLines(c: *ui.Context, lines: []const ValueLine, h: f32, top: f32, lo: f32, hi: f32, labels: bool) void {
+/// false (an axis says them), its room at `scale` `k`. Lines off the
+/// scale are left out. They sit in a box of their own, so what follows
+/// keeps its place among the box's children as lines come and go.
+pub fn valueLines(c: *ui.Context, lines: []const ValueLine, h: f32, top: f32, lo: f32, hi: f32, labels: bool, k: f32) void {
     if (lines.len == 0) return;
     const t = kit.tokens(c);
     const box = ui.div(c).absolute().wFull().h(h);
@@ -181,7 +181,7 @@ pub fn valueLines(c: *ui.Context, lines: []const ValueLine, h: f32, top: f32, lo
         const y = @round(top + (hi - l.value) / (hi - lo) * (h - top));
         ui.div(c).absolute().offset(0, @min(y, h - 1)).wFull().h(1).bg(t.border.alpha(0.8)).end();
         if (labels and l.label.len > 0) {
-            const d = ui.div(c).absolute().offset(2, @max(0, y - 13)).h(12);
+            const d = ui.div(c).absolute().offset(2 * k, @max(0, y - 13 * k)).h(12 * k);
             defer d.end();
             ui.text(c, l.label, .{ .size = axis_text_size, .mono = true, .color = t.muted });
         }

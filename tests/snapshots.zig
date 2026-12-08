@@ -115,8 +115,11 @@ const Setup = struct {
     cell: ?[2][]const u8 = null,
     /// The pointer rests here.
     at: ?[2]f32 = null,
+    /// This text is clicked, before the pointer goes to `over`.
+    click: ?[]const u8 = null,
     /// The columns scrolled sideways this far.
     scroll_x: f32 = 0,
+    width: f32 = 360,
     height: f32 = 240,
 };
 
@@ -137,12 +140,16 @@ fn expectView(name: []const u8, view: ui.View, setup: Setup) !void {
     theme.font = "DejaVu Sans";
     theme.mono_font = "DejaVu Sans Mono";
     var t: ui.Tester = undefined;
-    try t.init(gpa, view, .{ .width = 360, .height = setup.height, .theme = theme });
+    try t.init(gpa, view, .{ .width = setup.width, .height = setup.height, .theme = theme });
     defer t.deinit();
     t.settle(1);
     if (setup.scroll_x != 0) {
         t.hscroll(180, 120, -setup.scroll_x);
         t.moveTo(-100, -100);
+        t.settle(1);
+    }
+    if (setup.click) |text| {
+        try t.clickText(text);
         t.settle(1);
     }
     if (setup.over) |text| {
@@ -1498,6 +1505,38 @@ test "icon tiles, a header and input boxes, light and dark" {
     try expectView("framed-dark", .init(&x, Framed.view), .{ .height = 330, .dark = true });
 }
 
+/// Names edited in place: at rest, under the pointer, edited, under the
+/// caller's error, while the caller's change is out, empty, and
+/// disabled.
+const Renamed = struct {
+    fields: [7]ui.TextBuffer = @splat(.{}),
+
+    fn view(x: *Renamed, c: *ui.Context) void {
+        const root = ui.div(c).column().sizeFull().p(10).gap(6);
+        defer root.end();
+        _ = controls.editableText(c, "Studio", &x.fields[0], .{ .label = "Name", .size = .lg, .weight = .semibold });
+        _ = controls.editableText(c, "Office NAS", &x.fields[1], .{ .label = "Name" });
+        _ = controls.editableText(c, "Travel disk", &x.fields[2], .{ .label = "Name" });
+        _ = controls.editableText(c, "Cloud", &x.fields[3], .{ .label = "Name", .error_text = "That name is taken." });
+        _ = controls.editableText(c, "Archive", &x.fields[4], .{ .label = "Name", .pending = true });
+        _ = controls.editableText(c, "", &x.fields[5], .{ .label = "Name", .placeholder = "Untitled", .width = .auto });
+        _ = controls.editableText(c, "Read-only", &x.fields[6], .{ .label = "Name", .mono = true, .disabled = true });
+    }
+
+    fn deinit(x: *Renamed) void {
+        for (&x.fields) |*f| f.deinit();
+    }
+};
+
+test "names edited in place: at rest, under the pointer, edited, refused, pending, empty and disabled, light and dark" {
+    var x: Renamed = .{};
+    defer x.deinit();
+    try expectView("renamed", .init(&x, Renamed.view), .{ .height = 290, .click = "Travel disk", .over = "Office NAS" });
+    x.deinit();
+    x = .{};
+    try expectView("renamed-dark", .init(&x, Renamed.view), .{ .height = 290, .dark = true, .click = "Travel disk", .over = "Office NAS" });
+}
+
 /// Controls in a square shape without glows, as an instrument's panel or
 /// paper would draw them.
 const Squared = struct {
@@ -1661,4 +1700,105 @@ test "a legend, a callout, a notice and swatches in a narrow parent, light and d
     var x: Narrow = .{};
     try expectView("narrow", .init(&x, Narrow.view), .{ .height = 180 });
     try expectView("narrow-dark", .init(&x, Narrow.view), .{ .height = 180, .dark = true });
+}
+
+/// Controls at a `scale` of 1.5, in an app zoomed as much: a sidebar's
+/// icons, chevrons and pill, a form's ⓘ, link and fold, an input box's
+/// buttons, and a chart's labels without an axis.
+const Zoomed = struct {
+    const k: f32 = 1.5;
+    open: bool = true,
+    more: bool = true,
+    advanced: bool = false,
+    on: bool = true,
+    search: ui.TextBuffer = .{},
+
+    fn view(x: *Zoomed, c: *ui.Context) void {
+        c.setZoom(k);
+        const t = kit.tokens(c);
+        const root = ui.div(c).row().sizeFull().p(8 * k).gap(12 * k);
+        defer root.end();
+        {
+            const side = ui.div(c).column().w(190 * k).hFull();
+            defer side.end();
+            var sb = controls.sidebar(c, "zoomed", "inbox", .{ .scale = k });
+            sb.item("inbox", "Backups", .{ .icon = "internaldrive", .count = 4, .count_style = .pill });
+            if (sb.branch("folders", "Folders", .{ .icon = "folder" }, &x.open)) |g| {
+                sb.item("work", "Work", .{ .icon = "doc.text", .count = 12, .count_style = .pill, .count_color = .hex(0xf59e0b) });
+                g.end();
+            }
+            if (sb.group("more", "More", &x.more)) |g| {
+                sb.item("trash", "Trash", .{ .icon = "trash" });
+                g.end();
+            }
+            _ = sb.end();
+        }
+        const col = ui.div(c).column().w(0).grow().gap(12 * k);
+        defer col.end();
+        var f = controls.form(c, .{ .size = .sm, .scale = k, .control_align = .end });
+        {
+            const r = f.row("Back up", .{ .info = "While the computer is awake." });
+            _ = ui.toggle(c, "", &x.on);
+            r.end();
+        }
+        _ = f.link("Repository", "studio", .{});
+        _ = f.foldingHeading("Advanced", &x.advanced, .{});
+        f.end();
+        _ = controls.inputBox(c, &x.search, .{ .icon = "magnifyingglass", .placeholder = "Search", .paste = true, .scale = k });
+        const latency = [_]f32{ 12, 18, 9, 27, 42, 31, 22, 15 };
+        var b = controls.bars(c, .{ .count = latency.len, .units = true, .max = 50, .fixed_max = true, .ticks = 3, .tick_units = "ms", .value_lines = &.{.{ .value = 30, .label = "SLO" }}, .height = .{ .px = 80 }, .gap = 2, .scale = k });
+        while (b.next()) |slot| slot.bar(&.{.{ .value = latency[slot.index], .color = t.primary }});
+        b.end();
+    }
+};
+
+test "a sidebar, a form, an input box and a chart without an axis at a scale of 1.5, light and dark" {
+    var x: Zoomed = .{};
+    defer x.search.deinit();
+    x.search.set("logs");
+    try expectView("zoomed", .init(&x, Zoomed.view), .{ .width = 720, .height = 420 });
+    try expectView("zoomed-dark", .init(&x, Zoomed.view), .{ .width = 720, .height = 420, .dark = true });
+}
+
+/// A command palette over a page: open with nothing typed, its items
+/// under their groups' headings; and with a query, the letters it found
+/// lit, a disabled item among those found.
+const Paletting = struct {
+    palette: controls.CommandPalette = .{},
+    query: []const u8 = "",
+
+    const items = [_]controls.CommandPaletteItem{
+        .{ .title = "Grid", .group = "Go to", .icon = "square.grid.3x3", .detail = "Ten thousand files" },
+        .{ .title = "Form", .group = "Go to", .icon = "slider.horizontal.3" },
+        .{ .title = "Monitor", .group = "Go to", .icon = "waveform.path.ecg", .detail = "Charts" },
+        .{ .title = "Reload", .group = "Actions", .icon = "arrow.clockwise", .key = .{ .key = 'r', .cmd = true } },
+        .{ .title = "Narrow the sidebar", .group = "Actions", .icon = "sidebar.left", .key = .{ .key = '\\', .cmd = true } },
+        .{ .title = "Delete every backup", .group = "Actions", .icon = "trash", .disabled = true },
+    };
+
+    fn view(x: *Paletting, c: *ui.Context) void {
+        if (!x.palette.open and !x.palette.drawn) {
+            x.palette.show();
+            x.palette.query.set(x.query);
+        }
+        const root = ui.div(c).column().sizeFull().p(12).gap(6);
+        defer root.end();
+        for (0..8) |i| ui.text(c, c.print("A line of the page behind, {d}", .{i + 1}), .{});
+        _ = controls.commandPalette(c, &x.palette, &items, .{ .placeholder = "Go to or do…" });
+    }
+};
+
+test "a command palette, with nothing typed and with a query, light and dark" {
+    var x: Paletting = .{};
+    defer x.palette.deinit();
+    try expectView("palette", .init(&x, Paletting.view), .{ .height = 400 });
+    x.palette.deinit();
+    x = .{};
+    try expectView("palette-dark", .init(&x, Paletting.view), .{ .height = 400, .dark = true });
+    x.palette.deinit();
+    x = .{ .query = "de" };
+    try expectView("palette-query", .init(&x, Paletting.view), .{ .height = 300 });
+    x.palette.deinit();
+    x = .{ .query = "de" };
+    try expectView("palette-query-dark", .init(&x, Paletting.view), .{ .height = 300, .dark = true });
 }

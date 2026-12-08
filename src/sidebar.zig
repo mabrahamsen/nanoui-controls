@@ -106,7 +106,8 @@ pub const Item = struct {
     /// A number at the end: how many there are.
     count: ?usize = null,
     /// The count's color; null takes the theme's muted text, or with
-    /// `.pill`, the selection's tint.
+    /// `.pill`, the selection's tint. A pill's figure on it is in the
+    /// theme's text where that reads better than its accent's.
     count_color: ?ui.Color = null,
     /// The count as muted text, or as a filled pill that stands out, for
     /// what waits to be seen (unread mail).
@@ -340,7 +341,7 @@ pub fn SidebarOf(comptime Key: type) type {
             {
                 const slot = ui.div(c).w(@round(text * 1.3) * k).h(text * k).center();
                 defer slot.end();
-                if (opts.icon) |name| ui.icon(c, name, .{ .size = text - 0.5, .color = opts.icon_color orelse if (on or holds) tint else t.muted.mix(t.foreground, wash * 0.5) });
+                if (opts.icon) |name| ui.icon(c, name, .{ .size = (text - 0.5) * k, .color = opts.icon_color orelse if (on or holds) tint else t.muted.mix(t.foreground, wash * 0.5) });
                 if (narrow) count_mod.badge(c, opts, text, k, count_col);
             }
             if (narrow) {
@@ -367,7 +368,7 @@ pub fn SidebarOf(comptime Key: type) type {
                     defer chev.end();
                     const ci = chev.interaction();
                     if (ci.hovered) c.cursor_hand = true;
-                    ui.icon(c, if (o.*) "chevron.down" else "chevron.right", .{ .size = text - 3.5, .color = if (ci.hovered) t.foreground else t.muted });
+                    ui.icon(c, if (o.*) "chevron.down" else "chevron.right", .{ .size = (text - 3.5) * k, .color = if (ci.hovered) t.foreground else t.muted });
                     ui.access.hide(c, chev.index);
                     if (ci.clicked) {
                         o.* = !o.*;
@@ -473,7 +474,7 @@ pub fn SidebarOf(comptime Key: type) type {
                     ui.text(c, title, .{ .size = text - 1.5, .weight = .semibold, .color = col });
                     ui.spacer(c);
                 }
-                ui.icon(c, if (open.*) "chevron.down" else "chevron.right", .{ .size = text - 3.5, .color = col });
+                ui.icon(c, if (open.*) "chevron.down" else "chevron.right", .{ .size = (text - 3.5) * k, .color = col });
                 ui.access.describe(c, head.index, .{ .role = .button, .label = title, .value = if (open.*) sb.opts.expanded_text else sb.opts.collapsed_text, .header = true });
                 if (at_cursor) focus.atKeys(c, sb.own, head.index);
             }

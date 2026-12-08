@@ -8,7 +8,7 @@ A control that has the keyboard draws a ring, in the app's `c.focus_ring` if it 
 controls.setFocusRingShows(.keyboard);
 ```
 
-Then a key shows the ring and the pointer hides it, as nanoui's `c.keyboard_modality` says, and the ring nanoui draws round the controls' own boxes comes off with it. A click on a control that is a button (the stat button, a bar list's row, the form's link rows and folding headings) acts and leaves the keyboard where it was, such as in a text field being typed in; Tab still reaches it. A control with keys of its own (the grid, the sidebar, the swatches, the pager, the charts, the splitter) still takes the keyboard on a click, so its keys work at once, and rings once a key is used. The grid rings the row at its keys inside its edge, as the sidebar does: the selected row, or with none, the first row in view, which Down selects.
+Then a key shows the ring and the pointer hides it, as nanoui's `c.keyboard_modality` says, and the ring nanoui draws round the controls' own boxes comes off with it. A click on a control that is a button (the stat button, a bar list's row, the form's link rows and folding headings) acts and leaves the keyboard where it was, such as in a text field being typed in; Tab still reaches it. A control with keys of its own (the grid, the sidebar, the swatches, the pager, the charts, the splitter) still takes the keyboard on a click, so its keys work at once, and rings once a key is used. A click on an `editableText` starts its edit, the keyboard in its field. The grid rings the row at its keys inside its edge, as the sidebar does: the selected row, or with none, the first row in view, which Down selects.
 
 ## The entry at the keys, to a screen reader
 
@@ -25,7 +25,7 @@ var g = controls.grid(c, &columns, .{ .count = files.len, .selected = &selected 
 
 `c.focusNext` just before a control gives it the keyboard, keyed or not.
 
-nanoui drops the keyboard when the box that has it goes. A callout closed from the keys, with Enter or Space on its ✕, leaves the keyboard on the stop for Tab before it, so the next Tab goes on to what followed it; with none before it, Tab starts at the top, at what followed it. A toast closed from the keys, by its ✕ or its action, gives the keyboard to the next toast's button, or the one before it, and with none left, back to where it was before Tab reached the toasts, if that is still there. A close by the pointer leaves the keyboard as the click left it.
+nanoui drops the keyboard when the box that has it goes. A callout closed from the keys, with Enter or Space on its ✕, leaves the keyboard on the stop for Tab before it, so the next Tab goes on to what followed it; with none before it, Tab starts at the top, at what followed it. A toast closed from the keys, by its ✕ or its action, gives the keyboard to the next toast's button, or the one before it, and with none left, back to where it was before Tab reached the toasts, if that is still there. A command palette, however it closes, gives the keyboard back where it was before it opened, if that is still there. A close by the pointer leaves the keyboard as the click left it.
 
 ## What a screen reader is told
 

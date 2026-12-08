@@ -1,6 +1,7 @@
 //! The input box's tests: its glow, its buttons named and working and
-//! giving the field the keyboard back, a plain box, a disabled one, its
-//! width, two boxes, and a secret kept from a screen reader.
+//! giving the field the keyboard back, a clear that empties it, a plain
+//! box, a disabled one, its width, two boxes, and a secret kept from a
+//! screen reader.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
@@ -38,10 +39,7 @@ const Secret = struct {
         const before: u32 = @intCast(c.nodes.items.len);
         const r = inputBox(c, &x.buf, .{ .icon = "lock", .label = "Password", .shown = &x.shown, .paste = true, .clearable = x.clearable });
         x.border = c.node(before).style.border;
-        if (r.cleared) {
-            x.cleared = true;
-            x.buf.set("");
-        }
+        if (r.cleared) x.cleared = true;
         if (r.pasted) x.pasted = true;
     }
 };
@@ -117,6 +115,49 @@ test "a hidden secret's text isn't told to a screen reader, a shown one's is, an
     x.shown = true;
     t.settle(1);
     for (try elements(&t, &arena)) |e| if (e.role == .text_field) try std.testing.expectEqualStrings("hunter2", e.value);
+}
+
+const Search = struct {
+    buf: ui.TextBuffer = .{},
+    /// Empties the buffer on `cleared` too, as callers did.
+    empties: bool = false,
+    cleared: usize = 0,
+    changed: usize = 0,
+    /// What the buffer held in the frame the clear was heard.
+    left: usize = 99,
+
+    fn view(x: *Search, c: *ui.Context) void {
+        const r = inputBox(c, &x.buf, .{ .icon = "magnifyingglass", .placeholder = "Search" });
+        if (r.field.changed) x.changed += 1;
+        if (r.cleared) {
+            x.cleared += 1;
+            x.left = x.buf.text().len;
+            if (x.empties) x.buf.set("");
+        }
+    }
+};
+
+test "the clear button empties the box, which reports a change, and a caller that empties it too empties an empty one" {
+    for ([_]bool{ false, true }) |empties| {
+        var x: Search = .{ .empties = empties };
+        defer x.buf.deinit();
+        x.buf.set("logs");
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, Search.view), .{ .width = 400, .height = 80 });
+        defer t.deinit();
+        t.settle(1);
+        try std.testing.expectEqual(@as(usize, 0), x.changed);
+        // In the frame of the clear: emptied, and a change.
+        try press(&t, "Clear");
+        try std.testing.expectEqual(@as(usize, 1), x.cleared);
+        try std.testing.expectEqual(@as(usize, 0), x.left);
+        try std.testing.expectEqual(@as(usize, 0), x.buf.text().len);
+        try std.testing.expectEqual(@as(usize, 1), x.changed);
+        // None after.
+        t.settle(1);
+        try std.testing.expectEqual(@as(usize, 1), x.changed);
+        try std.testing.expectEqual(@as(usize, 1), x.cleared);
+    }
 }
 
 test "a plain box has no eye, and a clear button only with text" {

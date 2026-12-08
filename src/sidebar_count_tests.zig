@@ -1,6 +1,7 @@
 //! The sidebar's tests of counts that are loading (a spinner in the
 //! count's place, at the icon's corner when narrowed, and what a screen
-//! reader hears), and of icons that say how a place stands.
+//! reader hears), of icons that say how a place stands, and of the
+//! ink of a pill's figure.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
@@ -160,4 +161,52 @@ test "a row's icon takes its color, chosen or not and narrowed, and a screen rea
     t.moveTo(icon.x + icon.w / 2, icon.y + icon.h / 2);
     t.settle(2);
     try std.testing.expect(t.hasText("NAS — failing"));
+}
+
+/// Pill counts in the selection's tint, an amber and a navy.
+const Pills = struct {
+    const amber: ui.Color = .hex(0xf59e0b);
+    const navy: ui.Color = .hex(0x1e3a8a);
+
+    fn view(_: *Pills, c: *ui.Context) void {
+        const root = ui.div(c).column().w(220).h(200);
+        defer root.end();
+        var sb = sidebar(c, "pills", "none", .{});
+        sb.item("unread", "Unread", .{ .count = 3, .count_style = .pill });
+        sb.item("flagged", "Flagged", .{ .count = 5, .count_style = .pill, .count_color = amber });
+        sb.item("sent", "Sent", .{ .count = 8, .count_style = .pill, .count_color = navy });
+        _ = sb.end();
+    }
+
+    /// The color of the text `str`.
+    fn ink(t: *ui.Tester, str: []const u8) ui.Color {
+        for (t.ctx.nodes.items) |node| switch (node.content) {
+            .text => |tx| if (std.mem.eql(u8, tx.str, str)) return tx.color,
+            else => {},
+        };
+        unreachable;
+    }
+};
+
+test "a pill count's figure reads on the caller's color, and takes the theme's on the selection's tint" {
+    const parts = @import("parts.zig");
+    for ([_]ui.Theme{ ui.Theme.light, ui.Theme.dark_theme }) |theme| {
+        var x: Pills = .{};
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, Pills.view), .{ .width = 300, .height = 220, .theme = theme });
+        defer t.deinit();
+        t.settle(1);
+        const tk = nanoui.kit.tokens(&t.ctx);
+        try std.testing.expectEqual(tk.primary_foreground, Pills.ink(&t, "3"));
+        for ([_]struct { []const u8, ui.Color }{ .{ "5", Pills.amber }, .{ "8", Pills.navy } }) |pill| {
+            const got = Pills.ink(&t, pill[0]);
+            try std.testing.expect(std.meta.eql(got, tk.primary_foreground) or std.meta.eql(got, tk.foreground));
+            // At 4.5:1 where either ink reaches it, else the better.
+            const best = @max(parts.contrast(tk.primary_foreground, pill[1]), parts.contrast(tk.foreground, pill[1]));
+            const has = parts.contrast(got, pill[1]);
+            if (best >= parts.text_contrast) try std.testing.expect(has >= parts.text_contrast) else try std.testing.expectEqual(best, has);
+        }
+        // White on amber is about 2:1: the theme's dark text instead.
+        if (!theme.dark) try std.testing.expectEqual(tk.foreground, Pills.ink(&t, "5"));
+    }
 }

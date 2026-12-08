@@ -83,7 +83,7 @@ pub fn callout(c: *ui.Context, text: []const u8, opts: Options) bool {
     const r = calloutOpen(c, text, opts);
     defer r.end();
     if (!opts.closable) return false;
-    const x = buttons.closeButton(c, opts.close_text, false);
+    const x = buttons.closeButton(c, opts.close_text, false, opts.scale);
     if (focus.byKeys(c, x)) focus.stepBack(c, x.id);
     return x.clicked;
 }

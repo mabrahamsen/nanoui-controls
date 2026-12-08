@@ -152,7 +152,7 @@ pub fn barList(c: *ui.Context, items: []const Item, opts: Options) ?usize {
     }
     for (items, 0..) |it, i| {
         if (it.key.len > 0) ui.key(c, it.key) else ui.keyInt(c, i);
-        var row = ui.div(c).row().wFull().itemsCenter().gap(10 * k).rounded(shape_mod.corner(@max(0, t.radius - 2)));
+        var row = ui.div(c).row().wFull().itemsCenter().gap(10 * k).rounded(shape_mod.corner(@max(0, t.radius - 2)) * k);
         if (opts.padded) row = row.px(6 * k).py(@round(text * 0.35) * k);
         if (opts.clickable) {
             // Each row takes the keyboard, as a button does: Tab moves
@@ -173,7 +173,7 @@ pub fn barList(c: *ui.Context, items: []const Item, opts: Options) ?usize {
         if (icons) {
             const slot = ui.div(c).w(@round(text * 1.3) * k).h(text * k).center();
             defer slot.end();
-            if (it.icon) |name| ui.icon(c, name, .{ .size = text - 0.5, .color = it.icon_color orelse t.muted });
+            if (it.icon) |name| ui.icon(c, name, .{ .size = (text - 0.5) * k, .color = it.icon_color orelse t.muted });
         }
         // A value that is not a number draws no bar.
         const share = chart.level(it.value, opts.min, max) orelse 0;
