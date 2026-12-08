@@ -1,6 +1,8 @@
 //! A grid: rows of cells under a header of column titles, each column
 //! lined up from row to row. Clicking a sortable column's title sorts by
-//! it, and clicking it again sorts the other way. Only the rows in view are
+//! it, and clicking it again sorts the other way; so do Space and Enter
+//! on the title at the header's keys, a stop for Tab before the rows,
+//! where Left and Right move among the sortable titles. Only the rows in view are
 //! built, as with `ui.list`, so a long grid costs what a screenful does.
 //!
 //! The grid fills the room left in its parent, which needs a bounded
@@ -160,13 +162,6 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
         s.* = if (shown > 0) shown - 1 else null;
         c.changed = true;
     };
-    // Keyed by the row at the keys, as the keyboard moves with them: the
-    // first box is what `c.focusNext` just before names.
-    const own = keys.take(c, c.node((card orelse box).index).id, opts.selected != null, if (opts.selected) |s| s.* else null);
-    // A list of options to a screen reader, its titles and rows elements
-    // of their own.
-    ui.access.describe(c, box.index, .{ .role = .listbox, .label = opts.label });
-    if (opts.selection) |m| if (own.focused and shown > 0 and c.shortcut(.{ .key = 'a', .cmd = true })) @memset(m[0..shown], true);
     // Copied in here and written back by `end`.
     const kept = lay_mod.state(c, Kept).*;
     const press: Press = if (c.input.down) lay_mod.state(c, Press).* else .{};
@@ -174,9 +169,17 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
     // Said as it starts loading; after what else is said in the frame,
     // in the next frame if it doesn't fit.
     const loading_said = if (opts.loading) |l| kept.loading or parts.say(c, l.label) else false;
-    const lay = lay_mod.layout(c, columns, opts, box, kept.sx);
-    const head: @import("grid_header.zig").Head = if (opts.header) header(c, columns, opts, lay) else .{};
+    var lay = lay_mod.layout(c, columns, opts, box, kept.sx);
+    // The header, with sortable columns a stop for Tab before the rows'.
+    const head: @import("grid_header.zig").Head = if (opts.header) header(c, columns, opts, &lay) else .{};
     if (opts.header and opts.header_line) ui.div(c).wFull().h(1).bg(t.border).end();
+    // Keyed by the row at the keys, as the keyboard moves with them: the
+    // first box is what `c.focusNext` just before names.
+    const own = keys.take(c, c.node((card orelse box).index).id, opts.selected != null, if (opts.selected) |s| s.* else null);
+    // A list of options to a screen reader, its titles and rows elements
+    // of their own.
+    ui.access.describe(c, box.index, .{ .role = .listbox, .label = opts.label });
+    if (opts.selection) |m| if (own.focused and shown > 0 and c.shortcut(.{ .key = 'a', .cmd = true })) @memset(m[0..shown], true);
     if (opts.loading) |l| if (opts.count > 0) loading_mod.line(c, opts, l);
     var g: Grid = .{ .c = c, .box = box, .columns = columns, .opts = opts, .lay = lay, .anchor = kept.anchor, .press = press, .sorted = head.sorted, .focused = own.focused, .own = own.id, .fit = head.fit, .titles = head.titles, .card = card, .lost = followed.lost | by.lost, .print = followed.print, .key_at = by.at, .pressed = own.clicked, .loading_said = loading_said, .base = if (opts.card) |s| s.fill orelse t.surface else t.background };
     if (followed.anchor) |a| g.anchor = a;
@@ -542,4 +545,5 @@ test {
     _ = @import("grid_key_tests.zig");
     _ = @import("grid_first_tests.zig");
     _ = @import("grid_access_tests.zig");
+    _ = @import("grid_sort_keys_tests.zig");
 }

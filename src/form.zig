@@ -14,7 +14,8 @@
 //!     f.end();
 //!
 //! A row's label names its control to a screen reader, as nanoui names a
-//! control by the text just before it on its line.
+//! control by the text just before it on its line; a text field's own
+//! name, its placeholder, then goes in its hint (`form_names.zig`).
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
@@ -24,6 +25,7 @@ const parts = @import("parts.zig");
 const measure = @import("measure.zig");
 const Surface = @import("surface.zig").Surface;
 const sections = @import("form_sections.zig");
+const names = @import("form_names.zig");
 const shape_mod = @import("shape.zig");
 
 /// Where a form's labels or controls sit in their room: at its start,
@@ -136,6 +138,10 @@ pub const PropertyOptions = struct {
     /// A value too long for its line wraps; off, it ends in "…" and says
     /// itself whole in a tooltip.
     wrap: bool = true,
+    /// What a screen reader hears after the value: the words of what a
+    /// `propertyOpen` draws after it ("3 property lists"), which aren't
+    /// read from what is drawn.
+    after_text: []const u8 = "",
 };
 
 /// Opens a form as wide as its parent: add its `row`s, `property`s,
@@ -195,18 +201,18 @@ pub const Form = struct {
         const label_box = f.drawLabel(label, .{ .required = opts.required, .info = opts.info, .disabled = opts.disabled, .names = true });
         const at_end = f.atEnd();
         if (at_end) ui.spacer(c);
-        return .{ .c = c, .row = r, .opts = opts, .size = f.opts.size, .indent = if (f.stacked) 0 else f.columnWidth() + f.opts.gap * k, .at_end = at_end, .label_box = label_box };
+        return .{ .c = c, .row = r, .opts = opts, .size = f.opts.size, .indent = if (f.stacked) 0 else f.columnWidth() + f.opts.gap * k, .at_end = at_end, .label = label, .label_box = label_box };
     }
 
     /// `label` in the form's column, then `value`, wrapping within the
     /// room left, the label beside its first line. A screen reader hears
-    /// them as one: "Hostname, studio.local".
+    /// them as one: "Hostname, studio.local", then `after_text`.
     pub fn property(f: *Form, label: []const u8, value: []const u8, opts: PropertyOptions) void {
         const c = f.c;
         f.before(label, false, false);
         const r = f.openRow(false);
         defer r.end();
-        ui.access.describe(c, r.index, .{ .role = .static_text, .label = label, .value = value });
+        ui.access.describe(c, r.index, .{ .role = .static_text, .label = label, .value = parts.both(c, value, opts.after_text) });
         const style: ui.TextStyle = .{ .size = f.opts.size.text(), .mono = opts.mono, .color = kit.tokens(c).foreground };
         _ = f.drawLabel(label, .{ .top = f.firstLine(f.labelStyle(), style) });
         var v = ui.div(c).wFull().pt(f.firstLine(style, style));
@@ -225,14 +231,18 @@ pub const Form = struct {
     /// the value for the caller's pills or words ("TUNNELED"): draw them,
     /// then `end` it. The value takes the room they leave, wrapping in it
     /// or cut short before them (`wrap = false`), and they follow it.
-    /// Not `propertyOpt`, which draws a property only when it has a value.
+    /// A screen reader hears the label and the value, then `after_text`,
+    /// the words of what follows: what is drawn there isn't read, as it
+    /// could be a button's. Not `propertyOpt`, which draws a property
+    /// only when it has a value.
     pub fn propertyOpen(f: *Form, label: []const u8, value: []const u8, opts: PropertyOptions) FormProperty {
         const c = f.c;
         const k = f.opts.scale;
         f.before(label, false, false);
         const r = f.openRow(false);
-        // Heard as the label and the value, then what the caller adds.
-        ui.access.describe(c, r.index, .{ .role = .static_text, .label = label, .value = value });
+        // Heard as the label and the value, then the words of what the
+        // caller adds.
+        ui.access.describe(c, r.index, .{ .role = .static_text, .label = label, .value = parts.both(c, value, opts.after_text) });
         const style: ui.TextStyle = .{ .size = f.opts.size.text(), .mono = opts.mono, .color = kit.tokens(c).foreground };
         const label_box = f.drawLabel(label, .{ .top = f.firstLine(f.labelStyle(), style) });
         // The value and what follows it, centered on each other, in the
@@ -524,12 +534,13 @@ pub const Row = struct {
     indent: f32,
     /// The control is at the row's end, and its hint under it there.
     at_end: bool,
-    /// The label's box, which names the control.
+    /// The label and its box, which names the control.
+    label: []const u8,
     label_box: u32,
 
     /// Ends the row, then puts its hint or error under the control.
     pub fn end(r: Row) void {
-        nameControl(r.c, r.label_box, r.opts.err);
+        names.nameControl(r.c, r.label_box, r.label, r.opts.err);
         r.row.end();
         const msg = if (r.opts.err.len > 0) r.opts.err else r.opts.hint;
         if (msg.len == 0) return;
@@ -542,56 +553,11 @@ pub const Row = struct {
     }
 };
 
-/// Gives the first control after the label in box `label_box` that has no
-/// name of its own the label's description ("Notify, required", and the
-/// ⓘ's text as its hint), and leaves the label out, so it isn't read
-/// twice. nanoui would name it from the label only while the label is
-/// just before it on its line, and without the hint. The row's `err`
-/// goes first in the control's hint, whether it names itself or not, and
-/// is said once as it appears or changes while the control has the
-/// keyboard.
-fn nameControl(c: *ui.Context, label_box: u32, err: []const u8) void {
-    const items = c.a11y_items.items;
-    const from = for (items, 0..) |it, i| {
-        if (it.node_index == label_box) break i;
-    } else return;
-    const label = &items[from];
-    const names = !label.hidden and label.label.len > 0;
-    for (items[from + 1 ..]) |*it| {
-        if (it.hidden) continue;
-        switch (it.role) {
-            .static_text, .group, .list, .row, .image, .popover => continue,
-            else => {},
-        }
-        const text = if (it.label.len > 0) it.label else ui.access.textOf(c, c.alloc(), it.node_index) catch return;
-        if (names and text.len == 0) {
-            it.label = label.label;
-            if (it.hint.len == 0) it.hint = label.hint;
-            label.hidden = true;
-        }
-        if (err.len > 0) it.hint = if (it.hint.len > 0) c.print("{s}, {s}", .{ err, it.hint }) else err;
-        sayError(c, err, c.focus == it.id);
-        return;
-    }
-}
-
-/// Says a row's `err` once, as it appears or changes, if its control
-/// `focused`: one not being typed in is told by its hint when it is
-/// reached. Called each frame in the row, so an error gone and back is
-/// said again.
-fn sayError(c: *ui.Context, err: []const u8, focused: bool) void {
-    const said = c.state(struct { hash: u64 = 0 }, "form-error");
-    const h = if (err.len > 0) std.hash.Wyhash.hash(0, err) else 0;
-    if (said.hash == h) return;
-    // Said in the next frame if it doesn't fit after what else is said.
-    if (h != 0 and focused and !parts.say(c, err)) return;
-    said.hash = h;
-}
-
 test {
     _ = @import("form_tests.zig");
     _ = @import("form_sections_tests.zig");
     _ = @import("form_cards_tests.zig");
     _ = @import("form_facts_tests.zig");
     _ = @import("form_errors_tests.zig");
+    _ = @import("form_names.zig");
 }

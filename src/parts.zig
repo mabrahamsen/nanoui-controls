@@ -187,6 +187,14 @@ pub fn say(c: *ui.Context, text: []const u8) bool {
     return true;
 }
 
+/// `first` then `then`, as a screen reader says them: a comma between
+/// them ("3, alert"), or either alone when the other is empty.
+pub fn both(c: *ui.Context, first: []const u8, then: []const u8) []const u8 {
+    if (then.len == 0) return first;
+    if (first.len == 0) return then;
+    return c.print("{s}, {s}", .{ first, then });
+}
+
 /// `s` cut to at most `n` bytes, at a character's start.
 pub fn cutAt(s: []const u8, n: usize) []const u8 {
     if (s.len <= n) return s;

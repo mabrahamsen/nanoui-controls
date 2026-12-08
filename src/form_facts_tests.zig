@@ -220,3 +220,48 @@ test "a form's labels can be monospaced, plain or as captions, and its column fi
     try std.testing.expect(styleOf(&t, "LINK").mono);
     try std.testing.expectEqual(kit.Size.md.text(), styleOf(&t, "LINK").size);
 }
+
+/// A property and an open one, each with the words of what follows its
+/// value, and an open one without them, a button after its value.
+const Said = struct {
+    fn view(_: *Said, c: *ui.Context) void {
+        const root = ui.div(c).column().w(400);
+        defer root.end();
+        var f = form(c, .{});
+        f.property("Agents", "~/Library/LaunchAgents", .{ .after_text = "3 property lists" });
+        {
+            const p = f.propertyOpen("Link", "40 Gb/s", .{ .after_text = "tunneled" });
+            ui.text(c, "TUNNELED", .{ .size = 10 });
+            p.end();
+        }
+        {
+            const p = f.propertyOpen("Host", "studio.local", .{});
+            _ = kit.button(c, "Copy", .{ .size = .xs });
+            p.end();
+        }
+        f.end();
+    }
+};
+
+test "a property is heard with the words of what follows its value, and without them as before" {
+    var x: Said = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Said.view), .{ .width = 420, .height = 200 });
+    defer t.deinit();
+    t.settle(2);
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    var list: std.ArrayList(ui.access.Element) = .empty;
+    try ui.access.tree(&t.ctx, arena.allocator(), &list);
+    try std.testing.expectEqualStrings("~/Library/LaunchAgents, 3 property lists", propertyValue(list.items, "Agents"));
+    try std.testing.expectEqualStrings("40 Gb/s, tunneled", propertyValue(list.items, "Link"));
+    // What is drawn after the value isn't read into it, a button's words
+    // nor a pill's.
+    try std.testing.expectEqualStrings("studio.local", propertyValue(list.items, "Host"));
+}
+
+/// The value of the property a screen reader hears as `label`.
+fn propertyValue(list: []const ui.access.Element, label: []const u8) []const u8 {
+    for (list) |e| if (e.role == .static_text and std.mem.eql(u8, e.label, label)) return e.value;
+    return "(none)";
+}

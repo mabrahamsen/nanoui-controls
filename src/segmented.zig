@@ -38,6 +38,9 @@ pub const Options = struct {
     max_count: usize = 999,
     /// What a screen reader says of a count still loading.
     loading_text: []const u8 = "loading",
+    /// What a screen reader says of an option that alerts, after its
+    /// count ("3, alert") or on its own.
+    alert_text: []const u8 = "alert",
     /// Dimmed, it doesn't change or take the keyboard, and is said to be
     /// unavailable.
     disabled: bool = false,
@@ -70,9 +73,10 @@ pub fn segmented(c: *ui.Context, choices: []const Choice, index: *usize, opts: O
             const ink = if (on) t.primary_foreground else t.muted;
             if (choice.icon.len > 0) ui.icon(c, choice.icon, .{ .size = size * k, .color = ink });
             ui.text(c, choice.label, .{ .size = size, .weight = if (on) .semibold else .regular, .color = ink });
+            choices_mod.alertDot(c, choice, k);
             if (choice.count != null or choice.loading) choices_mod.badge(c, choice, false, opts.max_count, k);
         }
-        ui.access.describe(c, seg.index, .{ .role = .radio_button, .label = choice.label, .value = choices_mod.countText(c, choice, opts.loading_text), .hint = opts.label, .selected = on, .enabled = !off });
+        ui.access.describe(c, seg.index, .{ .role = .radio_button, .label = choice.label, .value = choices_mod.valueText(c, choice, opts.loading_text, opts.alert_text), .hint = opts.label, .selected = on, .enabled = !off });
         g.atKeys(c, i, seg.index);
         g.click(c, i, hit);
     }

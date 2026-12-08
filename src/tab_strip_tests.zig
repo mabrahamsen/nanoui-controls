@@ -120,7 +120,84 @@ test "a screen reader hears each tab as a tab, with its count or that it is load
     try std.testing.expectEqualStrings("Reviews", tabs[0].label);
     try std.testing.expectEqualStrings("3", tabs[0].value);
     try std.testing.expect(tabs[0].selected);
+    try std.testing.expectEqualStrings("1, alert", tabs[1].value);
     try std.testing.expectEqualStrings("loading", tabs[2].value);
+}
+
+/// Tabs that alert with no count, a count of 0, a count loading and a
+/// count above 0, and one that doesn't, at `scale`.
+const Alerts = struct {
+    index: usize = 0,
+    scale: f32 = 1,
+    alert_text: []const u8 = "alert",
+
+    const tabs = [_]Choice{
+        .{ .label = "Inbox", .alert = true },
+        .{ .label = "Zero", .count = 0, .alert = true },
+        .{ .label = "Busy", .loading = true, .alert = true },
+        .{ .label = "Failed", .count = 2, .alert = true },
+        .{ .label = "Quiet" },
+    };
+
+    fn view(x: *Alerts, c: *ui.Context) void {
+        const root = ui.div(c).column().w(760).p(8);
+        defer root.end();
+        _ = strip_mod.tabStrip(c, &tabs, &x.index, .{ .scale = x.scale, .alert_text = x.alert_text });
+    }
+};
+
+/// The boxes filled in the danger color: the alerts' dots.
+pub fn dots(t: *ui.Tester, buf: []ui.Rect) []ui.Rect {
+    const danger = kit.tokens(&t.ctx).danger;
+    var n: usize = 0;
+    for (t.ctx.nodes.items) |node| if (node.style.background) |bg| if (std.meta.eql(bg, danger)) {
+        buf[n] = t.ctx.rects.get(node.id).?;
+        n += 1;
+    };
+    return buf[0..n];
+}
+
+test "a tab that alerts with no count, or a count of 0, has a dot in the danger color after its label, 6 points across times scale" {
+    var x: Alerts = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Alerts.view), .{ .width = 800, .height = 100 });
+    defer t.deinit();
+    for ([_]f32{ 1, 2 }) |k| {
+        x.scale = k;
+        t.settle(1);
+        var buf: [8]ui.Rect = undefined;
+        const found = dots(&t, &buf);
+        // Inbox's and Zero's: not Busy's, loading, nor Failed's, whose
+        // badge is tinted, nor Quiet's.
+        try std.testing.expectEqual(@as(usize, 2), found.len);
+        for (found, [_][]const u8{ "Inbox", "Zero" }) |dot, name| {
+            try std.testing.expectEqual(6 * k, dot.w);
+            try std.testing.expectEqual(6 * k, dot.h);
+            const label = t.findText(name).?;
+            try std.testing.expect(dot.x >= label.x + label.w);
+            try std.testing.expect(@abs((dot.y + dot.h / 2) - (label.y + label.h / 2)) < 1);
+        }
+    }
+}
+
+test "a screen reader hears that a tab alerts, after its count or on its own, in the caller's words" {
+    var x: Alerts = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Alerts.view), .{ .width = 800, .height = 100 });
+    defer t.deinit();
+    t.settle(1);
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    var list: std.ArrayList(ui.access.Element) = .empty;
+    try ui.access.tree(&t.ctx, arena.allocator(), &list);
+    const heard = [_][]const u8{ "alert", "0, alert", "loading, alert", "2, alert", "" };
+    for (list.items[1..], heard) |e, value| try std.testing.expectEqualStrings(value, e.value);
+    x.alert_text = "needs you";
+    t.settle(1);
+    list = .empty;
+    try ui.access.tree(&t.ctx, arena.allocator(), &list);
+    try std.testing.expectEqualStrings("needs you", list.items[1].value);
+    try std.testing.expectEqualStrings("2, needs you", list.items[4].value);
 }
 
 test "tabStripOf keeps an enum's value" {

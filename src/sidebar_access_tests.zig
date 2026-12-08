@@ -1,7 +1,7 @@
 //! The sidebar's tests of where the keyboard is: the row at the keys as
 //! a screen reader hears it, a row's level in a branch, Space where it
 //! comes as a character, the keyboard kept as a box before the sidebar
-//! comes and goes, and the selected row's count.
+//! comes and goes, the selected row's count, and a heading with no title.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
@@ -39,6 +39,38 @@ test "a screen reader hears the row at the keys as Tab arrives and as the arrows
     const folders = (try atFocus(&t, arena.allocator())).?;
     try std.testing.expectEqualStrings("Folders", folders.label);
     try std.testing.expect(folders.header);
+}
+
+/// Rows in two groups, a heading with no title, a gap, between them.
+const Gapped = struct {
+    fn view(_: *Gapped, c: *ui.Context) void {
+        const root = ui.div(c).column().w(220).h(300);
+        defer root.end();
+        var sb = sidebar(c, "gapped", "inbox", .{});
+        sb.heading("Mail");
+        sb.item("inbox", "Inbox", .{});
+        sb.heading("");
+        sb.item("trash", "Trash", .{});
+        _ = sb.end();
+    }
+};
+
+test "a heading with no title is a gap a screen reader passes, not an empty heading" {
+    var x: Gapped = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Gapped.view), .{ .width = 300, .height = 320 });
+    defer t.deinit();
+    t.settle(1);
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    var list: std.ArrayList(ui.access.Element) = .empty;
+    try ui.access.tree(&t.ctx, arena.allocator(), &list);
+    var headings: usize = 0;
+    for (list.items) |e| {
+        if (e.header) headings += 1;
+        if (e.role == .static_text) try std.testing.expect(e.label.len > 0);
+    }
+    try std.testing.expectEqual(@as(usize, 1), headings);
 }
 
 /// Places, some sharing a start, under a notice that comes and goes.

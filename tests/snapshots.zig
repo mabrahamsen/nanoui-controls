@@ -1325,8 +1325,9 @@ test "callouts, light and dark" {
     try expectView("callouts-dark", .init(&x, callouts), .{ .height = 345, .dark = true });
 }
 
-/// Segmented groups and tab strips: counts, a count loading, an alert, a
-/// disabled option, icons, and an open strip with a button.
+/// Segmented groups and tab strips: counts, a count loading, an alert with
+/// a count and one without, a disabled option, icons, and an open strip
+/// with a button.
 const Choosing = struct {
     range: usize = 1,
     mode: usize = 0,
@@ -1339,7 +1340,7 @@ const Choosing = struct {
         _ = controls.segmented(c, &.{ .{ .label = "Today" }, .{ .label = "Week", .count = 12 }, .{ .label = "Month", .disabled = true } }, &x.range, .{});
         _ = controls.segmented(c, &.{ .{ .label = "List", .icon = "list.bullet" }, .{ .label = "Grid", .icon = "square.grid.2x2" } }, &x.mode, .{ .size = .xs });
         _ = controls.tabStrip(c, &.{ .{ .label = "Reviews", .count = 3 }, .{ .label = "Failed", .count = 2, .alert = true }, .{ .label = "Work", .loading = true } }, &x.tab, .{});
-        var s = controls.tabStripOpen(c, &.{ .{ .label = "General" }, .{ .label = "Sync", .disabled = true }, .{ .label = "Archive", .count = 1500 } }, &x.other, .{ .size = .xs });
+        var s = controls.tabStripOpen(c, &.{ .{ .label = "General", .alert = true }, .{ .label = "Sync", .disabled = true }, .{ .label = "Archive", .count = 1500 } }, &x.other, .{ .size = .xs });
         _ = kit.button(c, "Manage", .{ .size = .xs, .variant = .ghost });
         _ = s.end();
     }
