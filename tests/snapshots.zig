@@ -115,6 +115,8 @@ const Setup = struct {
     cell: ?[2][]const u8 = null,
     /// The pointer rests here.
     at: ?[2]f32 = null,
+    /// This text is clicked, before the pointer goes to `over`.
+    click: ?[]const u8 = null,
     /// The columns scrolled sideways this far.
     scroll_x: f32 = 0,
     height: f32 = 240,
@@ -143,6 +145,10 @@ fn expectView(name: []const u8, view: ui.View, setup: Setup) !void {
     if (setup.scroll_x != 0) {
         t.hscroll(180, 120, -setup.scroll_x);
         t.moveTo(-100, -100);
+        t.settle(1);
+    }
+    if (setup.click) |text| {
+        try t.clickText(text);
         t.settle(1);
     }
     if (setup.over) |text| {
@@ -1495,6 +1501,38 @@ test "icon tiles, a header and input boxes, light and dark" {
     defer x.deinit();
     try expectView("framed", .init(&x, Framed.view), .{ .height = 330 });
     try expectView("framed-dark", .init(&x, Framed.view), .{ .height = 330, .dark = true });
+}
+
+/// Names edited in place: at rest, under the pointer, edited, under the
+/// caller's error, while the caller's change is out, empty, and
+/// disabled.
+const Renamed = struct {
+    fields: [7]ui.TextBuffer = @splat(.{}),
+
+    fn view(x: *Renamed, c: *ui.Context) void {
+        const root = ui.div(c).column().sizeFull().p(10).gap(6);
+        defer root.end();
+        _ = controls.editableText(c, "Studio", &x.fields[0], .{ .label = "Name", .size = .lg, .weight = .semibold });
+        _ = controls.editableText(c, "Office NAS", &x.fields[1], .{ .label = "Name" });
+        _ = controls.editableText(c, "Travel disk", &x.fields[2], .{ .label = "Name" });
+        _ = controls.editableText(c, "Cloud", &x.fields[3], .{ .label = "Name", .error_text = "That name is taken." });
+        _ = controls.editableText(c, "Archive", &x.fields[4], .{ .label = "Name", .pending = true });
+        _ = controls.editableText(c, "", &x.fields[5], .{ .label = "Name", .placeholder = "Untitled", .width = .auto });
+        _ = controls.editableText(c, "Read-only", &x.fields[6], .{ .label = "Name", .mono = true, .disabled = true });
+    }
+
+    fn deinit(x: *Renamed) void {
+        for (&x.fields) |*f| f.deinit();
+    }
+};
+
+test "names edited in place: at rest, under the pointer, edited, refused, pending, empty and disabled, light and dark" {
+    var x: Renamed = .{};
+    defer x.deinit();
+    try expectView("renamed", .init(&x, Renamed.view), .{ .height = 290, .click = "Travel disk", .over = "Office NAS" });
+    x.deinit();
+    x = .{};
+    try expectView("renamed-dark", .init(&x, Renamed.view), .{ .height = 290, .dark = true, .click = "Travel disk", .over = "Office NAS" });
 }
 
 /// Controls in a square shape without glows, as an instrument's panel or

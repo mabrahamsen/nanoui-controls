@@ -32,6 +32,7 @@ A page for each control, or family of controls, and for what they all share: how
 - [iconTile](icon_tile.md)
 - [header](header.md)
 - [inputBox](input_box.md)
+- [editableText](editable_text.md)
 - [commandPalette](command_palette.md)
 - [Charts](charts.md), and what they share: [trend](charts.md#trend), [line](charts.md#line), [bars](charts.md#bars), [breakdown](charts.md#breakdown), [donut](charts.md#donut), [barList](charts.md#barlist), [meter](charts.md#meter), [gauge](charts.md#gauge), [stat](charts.md#stat) and [legend](charts.md#legend)
 

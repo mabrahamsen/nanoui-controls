@@ -178,6 +178,7 @@ pub fn main(init: std.process.Init) !void {
     defer state.history.field.deinit();
     defer state.history.search.deinit();
     defer state.backups.password.deinit();
+    defer state.backups.name_field.deinit();
     defer state.palette.deinit();
     _ = try app.newWindow(.{
         .title = "nanoui-controls",
