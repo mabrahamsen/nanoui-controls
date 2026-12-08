@@ -2,6 +2,12 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## Unreleased
+
+### Added
+
+- Command palette: `commandPalette`, ⌘K (Ctrl+K off the Mac), a few letters and Enter, to go to anything or do anything an app offers by name. The caller keeps it (`CommandPalette`: `show`, `close`, `toggle`, `isShown`) and builds its items (`CommandPaletteItem`: a title, a detail, a group, an icon, a key shown as keycaps, keywords, disabled) only while it is shown; it returns the index of the item chosen. Each word typed finds items loosely in their titles, or whole in their keywords, groups and details, the best first, the letters found lit; with nothing typed they are listed under their groups' headings. Up, Down, Page Up, Page Down, ⌃N and ⌃P move a highlight that follows its item as the list changes, Enter chooses, Escape or a click on the dimming closes; the keyboard stays in the query, an input method's keys are its own, and the keyboard goes back where it was as it closes. A screen reader hears a field that controls a list box of options, each with its place. The gallery opens one with ⌘K, listing its views and a few actions.
+
 ## 0.13.2
 
 ### Changed

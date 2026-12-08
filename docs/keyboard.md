@@ -25,7 +25,7 @@ var g = controls.grid(c, &columns, .{ .count = files.len, .selected = &selected 
 
 `c.focusNext` just before a control gives it the keyboard, keyed or not.
 
-nanoui drops the keyboard when the box that has it goes. A callout closed from the keys, with Enter or Space on its ✕, leaves the keyboard on the stop for Tab before it, so the next Tab goes on to what followed it; with none before it, Tab starts at the top, at what followed it. A toast closed from the keys, by its ✕ or its action, gives the keyboard to the next toast's button, or the one before it, and with none left, back to where it was before Tab reached the toasts, if that is still there. A close by the pointer leaves the keyboard as the click left it.
+nanoui drops the keyboard when the box that has it goes. A callout closed from the keys, with Enter or Space on its ✕, leaves the keyboard on the stop for Tab before it, so the next Tab goes on to what followed it; with none before it, Tab starts at the top, at what followed it. A toast closed from the keys, by its ✕ or its action, gives the keyboard to the next toast's button, or the one before it, and with none left, back to where it was before Tab reached the toasts, if that is still there. A command palette, however it closes, gives the keyboard back where it was before it opened, if that is still there. A close by the pointer leaves the keyboard as the click left it.
 
 ## What a screen reader is told
 

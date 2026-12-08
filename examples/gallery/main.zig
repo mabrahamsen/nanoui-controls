@@ -14,7 +14,9 @@
 //! times of day typed as chips, and toasts raised by buttons
 //! (choices.zig). "More to come" is a row
 //! that can't be chosen yet. The counts load
-//! for a moment at launch.
+//! for a moment at launch. ⌘K (Ctrl+K off the Mac) opens a command
+//! palette to go to any view or fold Charts, narrow the sidebar (⌘\)
+//! or load the counts again by name (palette.zig).
 //!
 //! Drag the splitter beside the sidebar to resize it, or click it and use
 //! Left and Right: narrower than 120 points, the sidebar shows only its
@@ -33,6 +35,7 @@ const sidebar = @import("sidebar.zig");
 const groups = @import("groups.zig");
 const status = @import("status.zig");
 const choices = @import("choices.zig");
+const palette = @import("palette.zig");
 
 const Gallery = struct {
     /// The key of the view shown, as the sidebar chose it.
@@ -56,6 +59,9 @@ const Gallery = struct {
     history: choices.History = .{},
     /// When the first frame was drawn: the counts load for a moment after.
     launched: ?f64 = null,
+    /// The command palette, and its items while it is shown.
+    palette: controls.CommandPalette = .{},
+    commands: palette.List = .{},
 
     const narrow = 120;
     const icons_width = 52;
@@ -66,6 +72,11 @@ const Gallery = struct {
         const t = kit.tokens(c);
         const root = ui.div(c).row().sizeFull();
         defer root.end();
+        // First, so its keys are its own while it is open; it is drawn
+        // over the window wherever it is called.
+        const items = if (g.palette.isShown()) palette.list(&g.commands, g.charts_open, g.side_width < narrow) else &.{};
+        if (controls.commandPalette(c, &g.palette, items, .{ .placeholder = "Go to or do…", .label = "Go to or do" })) |i| g.run(g.commands.commands[i]);
+        if (c.shortcut(palette.narrow_key)) g.run(.narrow_sidebar);
         var opts = g.tuning.options(c, g.side_width < narrow);
         opts.label = "Views";
         const icons_only = opts.icons_only;
@@ -139,6 +150,21 @@ const Gallery = struct {
             g.tuning.view(c);
         } else g.browser.view(c);
     }
+
+    /// Does what the palette's item does.
+    fn run(g: *Gallery, command: palette.Command) void {
+        switch (command) {
+            .show => |key| {
+                g.shown = key;
+                if (palette.inCharts(key)) g.charts_open = true;
+                if (palette.inEvery(key)) g.every_open = true;
+            },
+            .fold_charts => g.charts_open = !g.charts_open,
+            .narrow_sidebar => g.side_width = if (g.side_width < narrow) 210 else icons_width,
+            .reload_counts => g.launched = null,
+            .none => {},
+        }
+    }
 };
 
 pub fn main(init: std.process.Init) !void {
@@ -152,6 +178,7 @@ pub fn main(init: std.process.Init) !void {
     defer state.history.field.deinit();
     defer state.history.search.deinit();
     defer state.backups.password.deinit();
+    defer state.palette.deinit();
     _ = try app.newWindow(.{
         .title = "nanoui-controls",
         .width = 980,
