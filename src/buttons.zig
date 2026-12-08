@@ -24,6 +24,9 @@ pub const Options = struct {
     /// `setFocusRingShows` says: for a button that goes as it is pressed,
     /// a toast's.
     keep_keyboard: bool = false,
+    /// Multiplies its lengths and its icon, as the control's it is in;
+    /// its text zooms with the app.
+    scale: f32 = 1,
 };
 
 /// A button reading `title`; its interaction, `clicked` by a click, or by
@@ -38,6 +41,7 @@ pub fn button(c: *ui.Context, title: []const u8, opts: Options) ui.Interaction {
     // it was; this one is, and says itself where the keyboard goes.
     c.focus = was;
     if (index >= c.nodes.items.len or c.nodes.items[index].id != it.id) return it;
+    scaleBox(c, index, opts.scale);
     const name = if (opts.label.len > 0) opts.label else if (title.len > 0) title else opts.tooltip;
     ui.access.describe(c, index, .{ .role = .button, .label = name, .enabled = !opts.disabled });
     if (opts.disabled) return it;
@@ -67,9 +71,34 @@ pub fn iconButton(c: *ui.Context, icon: []const u8, opts: Options) ui.Interactio
 }
 
 /// A ✕, `text` in its tooltip and its name to a screen reader: what
-/// closes a callout or a toast.
-pub fn closeButton(c: *ui.Context, text: []const u8, keep_keyboard: bool) ui.Interaction {
-    return iconButton(c, "xmark", .{ .size = .xs, .label = text, .tooltip = text, .keep_keyboard = keep_keyboard });
+/// closes a callout or a toast, at `scale` `k`.
+pub fn closeButton(c: *ui.Context, text: []const u8, keep_keyboard: bool, k: f32) ui.Interaction {
+    return iconButton(c, "xmark", .{ .size = .xs, .label = text, .tooltip = text, .keep_keyboard = keep_keyboard, .scale = k });
+}
+
+/// The kit's button in box `index` at `k` times its lengths: its height,
+/// a width in points, its padding, gap and corners, and its icons, which
+/// nanoui draws at the size they are given; its text zooms with the app.
+pub fn scaleBox(c: *ui.Context, index: u32, k: f32) void {
+    if (k == 1) return;
+    const s = &c.node(index).style;
+    if (s.height == .px) s.height = .{ .px = s.height.px * k };
+    if (s.width == .px) s.width = .{ .px = s.width.px * k };
+    s.padding = .{ .top = s.padding.top * k, .right = s.padding.right * k, .bottom = s.padding.bottom * k, .left = s.padding.left * k };
+    s.gap *= k;
+    s.radius *= k;
+    var i = c.node(index).first_child;
+    while (i < c.nodes.items.len) : (i = c.node(i).next) {
+        const n = c.node(i);
+        switch (n.content) {
+            .icon => |*icon| {
+                icon.size *= k;
+                if (n.style.width == .px) n.style.width = .{ .px = n.style.width.px * k };
+                if (n.style.height == .px) n.style.height = .{ .px = n.style.height.px * k };
+            },
+            else => {},
+        }
+    }
 }
 
 test "a button is reached by Tab, pressed with Enter or Space, and named by its words" {
@@ -80,7 +109,7 @@ test "a button is reached by Tab, pressed with Enter or Space, and named by its 
             const row = ui.div(c).row().gap(8).p(8);
             defer row.end();
             if (iconButton(c, "eye", .{ .label = "Show password", .disabled = x.disabled }).clicked) x.clicked += 1;
-            if (closeButton(c, "Close", false).clicked) x.clicked += 10;
+            if (closeButton(c, "Close", false, 1).clicked) x.clicked += 10;
         }
     };
     var x: T = .{};
@@ -113,6 +142,49 @@ test "a button is reached by Tab, pressed with Enter or Space, and named by its 
     t.key(.enter);
     t.settle(1);
     try std.testing.expectEqual(@as(usize, 21), x.clicked);
+}
+
+test "a button's lengths and icon follow scale, its text the app's zoom" {
+    const T = struct {
+        k: f32 = 1,
+        fn view(x: *@This(), c: *ui.Context) void {
+            const row = ui.div(c).row().gap(8).p(8).itemsStart();
+            defer row.end();
+            _ = iconButton(c, "eye", .{ .label = "Show", .scale = x.k });
+            _ = button(c, "Paste", .{ .icon = "doc.on.clipboard", .scale = x.k });
+        }
+    };
+    var rects: [2][2]ui.Rect = undefined;
+    var icons: [2][2]f32 = undefined;
+    for ([_]f32{ 1, 2 }, 0..) |k, n| {
+        var x: T = .{ .k = k };
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 300, .height = 120 });
+        defer t.deinit();
+        t.settle(1);
+        var b: usize = 0;
+        var i: usize = 0;
+        for (t.ctx.nodes.items) |node| {
+            if (node.interactive and b < 2) {
+                rects[n][b] = t.ctx.rects.get(node.id).?;
+                b += 1;
+            }
+            switch (node.content) {
+                .icon => |ic| {
+                    icons[n][i] = ic.size;
+                    i += 1;
+                },
+                else => {},
+            }
+        }
+        try std.testing.expectEqual(@as(usize, 2), i);
+    }
+    // The square twice as large, the titled one twice as tall and wider.
+    try std.testing.expectApproxEqAbs(rects[0][0].w * 2, rects[1][0].w, 0.5);
+    try std.testing.expectApproxEqAbs(rects[0][0].h * 2, rects[1][0].h, 0.5);
+    try std.testing.expectApproxEqAbs(rects[0][1].h * 2, rects[1][1].h, 0.5);
+    try std.testing.expect(rects[1][1].w > rects[0][1].w * 1.3);
+    for (0..2) |i| try std.testing.expectEqual(icons[0][i] * 2, icons[1][i]);
 }
 
 test "a click on a button doesn't count twice, and with .keyboard leaves the keyboard where it was" {

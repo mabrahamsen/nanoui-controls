@@ -198,6 +198,59 @@ test "tabs too many for the strip scroll sideways, between chevrons, the chosen 
     try std.testing.expectEqual(@as(usize, 7), x.index);
 }
 
+/// A tab whose name is wider than the strip, between two that aren't.
+const Wide = struct {
+    index: usize = 1,
+    /// The last pass of the last frame asked for another.
+    asked: bool = false,
+    const tabs = [_]Choice{
+        .{ .label = "Overview" },
+        .{ .label = "Every failed run of the nightly builds this month" },
+        .{ .label = "Billing" },
+    };
+    fn view(x: *Wide, c: *ui.Context) void {
+        const root = ui.div(c).column().w(160).p(8);
+        defer root.end();
+        _ = strip_mod.tabStrip(c, &tabs, &x.index, .{});
+        x.asked = c.changed;
+    }
+};
+
+test "a tab wider than the strip is scrolled to its start once, and asks for no more frames" {
+    var x: Wide = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Wide.view), .{ .width = 400, .height = 100 });
+    defer t.deinit();
+    // It settles in a frame or two after the chevrons come.
+    for (0..4) |_| t.frame();
+    const label = Wide.tabs[1].label;
+    const at = t.findText(label).?.x;
+    for (0..5) |_| {
+        t.frame();
+        try std.testing.expect(!x.asked);
+        try std.testing.expect(!t.ctx.animating);
+        try std.testing.expectEqual(@as(u32, 1), t.ctx.stats.passes);
+        try std.testing.expectEqual(at, t.findText(label).?.x);
+    }
+    // Its start is in view, after the left chevron.
+    try std.testing.expect(at > 8 and at < 8 + 60);
+    // The last chosen, it is scrolled into view, and that settles too.
+    t.key(.tab);
+    t.key(.end);
+    for (0..4) |_| t.frame();
+    try std.testing.expectEqual(@as(usize, 2), x.index);
+    const billing = t.findText("Billing").?;
+    try std.testing.expect(billing.x + billing.w <= 160);
+    t.frame();
+    try std.testing.expect(!x.asked and !t.ctx.animating);
+    // Back to the wide one, from the end: at its start again.
+    t.key(.left);
+    for (0..4) |_| t.frame();
+    try std.testing.expectEqual(at, t.findText(label).?.x);
+    t.frame();
+    try std.testing.expect(!x.asked and !t.ctx.animating);
+}
+
 test "tabs that fit have no chevrons" {
     var x: Tabs = .{};
     var t: ui.Tester = undefined;

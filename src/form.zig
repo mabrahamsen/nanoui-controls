@@ -302,7 +302,7 @@ pub const Form = struct {
             var tip = it;
             tip.hovered = it.hovered and measure.cutOff(c, value, style);
             kit.tooltip(c, tip, value, .{});
-            ui.icon(c, "chevron.right", .{ .size = f.opts.size.text() - 3, .color = col });
+            ui.icon(c, "chevron.right", .{ .size = (f.opts.size.text() - 3) * k, .color = col });
         }
         return live and it.clicked;
     }
@@ -443,7 +443,7 @@ pub const Form = struct {
         if (l.info.len > 0) {
             const i = ui.div(c).pl(2 * k).w(infoWidth(size, k)).center();
             defer i.end();
-            ui.icon(c, "info.circle", .{ .size = size - 1, .color = t.muted });
+            ui.icon(c, "info.circle", .{ .size = (size - 1) * k, .color = t.muted });
             kit.tooltip(c, parts.still(c, i), l.info, .{});
         }
         return col.index;
@@ -508,10 +508,10 @@ pub const FormProperty = struct {
     }
 };
 
-/// The ⓘ's box beside a label of `size`: the icon, a point under the
-/// text, is drawn a point wider either side, after a gap of 2.
+/// The ⓘ's box beside a label of `size`, at `scale` `k`: the icon, a
+/// point under the text, a point wider either side, after a gap of 2.
 fn infoWidth(size: f32, k: f32) f32 {
-    return size + 1 + 2 * k;
+    return (size + 1) * k + 2 * k;
 }
 
 /// A form's row, open for its control: draw it, then `end` it.

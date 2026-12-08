@@ -5,11 +5,12 @@
 //! as dots until an eye shows it. Each button is named to a screen
 //! reader, which isn't told a hidden secret's text.
 //!
-//! The caller keeps the text and does what the buttons ask: empties the
-//! buffer on `cleared`, reads the clipboard on `pasted`.
+//! The caller keeps the text. The clear button empties it, and says so in
+//! `cleared` for a caller that does more; the caller reads the clipboard
+//! on `pasted`.
 //!
 //!     const r = controls.inputBox(c, &s.search, .{ .icon = "magnifyingglass", .placeholder = "Search" });
-//!     if (r.cleared) s.search.set("");
+//!     if (r.field.changed) s.filter(s.search.text());
 //!
 //!     _ = controls.inputBox(c, &s.password, .{ .icon = "lock", .label = "Password", .shown = &s.show });
 const std = @import("std");
@@ -65,9 +66,11 @@ pub const Options = struct {
 
 /// What happened this frame: the field's, and the buttons clicked.
 pub const Result = struct {
-    /// nanoui's: `changed`, `submitted` (Return), `focused`.
+    /// nanoui's: `changed`, `submitted` (Return), `focused`. A clear is a
+    /// change too.
     field: ui.TextFieldResult = .{},
-    /// The clear button was pressed: empty the buffer.
+    /// The clear button was pressed, and emptied the buffer: for a caller
+    /// that does more on a clear, such as closing a search.
     cleared: bool = false,
     /// The Paste button was pressed: read the clipboard into the buffer.
     pasted: bool = false,
@@ -117,7 +120,7 @@ pub fn inputBox(c: *ui.Context, buffer: *ui.TextBuffer, opts: Options) Result {
         ui.key(c, "input-box-eye");
         // The eye says how the secret stands: crossed out while hidden,
         // which nanoui draws everywhere.
-        const hit = buttons.iconButton(c, if (s.*) "eye" else "eye.slash", .{ .size = .xs, .tooltip = if (s.*) opts.hide_text else opts.show_text, .keep_keyboard = true });
+        const hit = buttons.iconButton(c, if (s.*) "eye" else "eye.slash", .{ .size = .xs, .tooltip = if (s.*) opts.hide_text else opts.show_text, .keep_keyboard = true, .scale = k });
         if (hit.clicked) {
             s.* = !s.*;
             if (!hit.focused) buffer.focus();
@@ -125,14 +128,18 @@ pub fn inputBox(c: *ui.Context, buffer: *ui.TextBuffer, opts: Options) Result {
     }
     if (opts.clearable orelse (buffer.text().len > 0 and opts.shown == null)) {
         ui.key(c, "input-box-clear");
-        if (buttons.iconButton(c, "xmark", .{ .size = .xs, .tooltip = opts.clear_text, .keep_keyboard = true }).clicked) {
+        if (buttons.iconButton(c, "xmark", .{ .size = .xs, .tooltip = opts.clear_text, .keep_keyboard = true, .scale = k }).clicked) {
             r.cleared = true;
+            if (buffer.text().len > 0) {
+                buffer.clear();
+                r.field.changed = true;
+            }
             buffer.focus();
         }
     }
     if (opts.paste) {
         ui.key(c, "input-box-paste");
-        const hit = buttons.button(c, opts.paste_text, .{ .variant = .ghost, .size = .xs, .keep_keyboard = true });
+        const hit = buttons.button(c, opts.paste_text, .{ .variant = .ghost, .size = .xs, .keep_keyboard = true, .scale = k });
         if (hit.clicked) {
             r.pasted = true;
             if (!hit.focused) buffer.focus();

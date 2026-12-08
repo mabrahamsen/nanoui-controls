@@ -19,6 +19,7 @@ const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const kit = nanoui.kit;
 const focus = @import("focus.zig");
+const buttons = @import("buttons.zig");
 const shape_mod = @import("shape.zig");
 
 pub const Options = struct {
@@ -153,20 +154,11 @@ fn button(c: *ui.Context, icon: []const u8, text: []const u8, label: []const u8,
     if (index < c.nodes.items.len and c.nodes.items[index].id == it.id) {
         ui.access.describe(c, index, .{ .label = label, .selected = current, .enabled = !disabled });
         const n = c.node(index);
-        if (opts.scale != 1) scaleBox(&n.style, opts.scale);
+        buttons.scaleBox(c, index, opts.scale);
         // The slot is its width: the number centers in it, unpadded.
         if (width != null) n.style.padding = .{};
     }
     return it.clicked and !current;
-}
-
-/// A kit button's box at `k` times its lengths: its height, a width in
-/// points, its padding and its corners; its text zooms with the app.
-fn scaleBox(s: *ui.Style, k: f32) void {
-    if (s.height == .px) s.height = .{ .px = s.height.px * k };
-    if (s.width == .px) s.width = .{ .px = s.width.px * k };
-    s.padding = .{ .top = s.padding.top * k, .right = s.padding.right * k, .bottom = s.padding.bottom * k, .left = s.padding.left * k };
-    s.radius *= k;
 }
 
 /// An ellipsis for the pages between two numbered ones, in slot `at`, as

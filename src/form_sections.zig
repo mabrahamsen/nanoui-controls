@@ -98,7 +98,7 @@ fn head(f: *Form, title: []const u8, opts: HeadingOptions, open: ?*bool) void {
         ui.text(c, title, .{ .size = text - 0.5, .weight = .semibold, .color = if (tint) |col| parts.readable(t, col, 0) else t.foreground });
         if (open) |o| {
             ui.spacer(c);
-            ui.icon(c, if (o.*) "chevron.down" else "chevron.right", .{ .size = text - 3.5, .color = if (hovered) t.foreground else t.muted });
+            ui.icon(c, if (o.*) "chevron.down" else "chevron.right", .{ .size = (text - 3.5) * k, .color = if (hovered) t.foreground else t.muted });
         } else ui.access.describe(c, line.index, .{ .role = .static_text, .label = title, .header = true });
     }
     if (opts.description.len > 0) {
