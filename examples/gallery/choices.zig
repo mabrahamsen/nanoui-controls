@@ -45,10 +45,7 @@ pub const History = struct {
             .month => 120,
             .year => 1460,
         };
-        {
-            const r = controls.inputBox(c, &h.search, .{ .icon = "magnifyingglass", .placeholder = "Filter runs", .size = .sm });
-            if (r.cleared) h.search.set("");
-        }
+        _ = controls.inputBox(c, &h.search, .{ .icon = "magnifyingglass", .placeholder = "Filter runs", .size = .sm });
         _ = controls.segmentedOf(c, Range, &h.range, &.{
             .{ .label = "Today" },
             .{ .label = "Week" },

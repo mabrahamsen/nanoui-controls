@@ -256,10 +256,10 @@ fn open(c: *ui.Context, opts: Options, given: ?ticks_mod.Ticks) Bars {
     const in: chart.Inspect = if (opts.interactive) .beginFrom(c, row.index, opts.count, empty, false) else .{};
     // The ticks first, so the value lines are drawn over them.
     if (opts.ticks > 0 or given != null) {
-        ticks_mod.draw(c, sc.ticks, opts.value_lines, chart.linesHeight(c, opts.height, k, row.index), 0, sc.lo, sc.hi, opts.axis == .none);
+        ticks_mod.draw(c, sc.ticks, opts.value_lines, chart.linesHeight(c, opts.height, k, row.index), 0, sc.lo, sc.hi, opts.axis == .none, k);
     }
     if (opts.value_lines.len > 0) {
-        chart.valueLines(c, opts.value_lines, chart.linesHeight(c, opts.height, k, row.index), 0, sc.lo, sc.hi, opts.axis == .none);
+        chart.valueLines(c, opts.value_lines, chart.linesHeight(c, opts.height, k, row.index), 0, sc.lo, sc.hi, opts.axis == .none, k);
     }
     const current = if (in.current) |s| (if (opts.readings != null) s - empty + skip else s) else null;
     return .{ .current = current, .focused = in.focused, .c = c, .holder = holder, .frame = frame, .row = row, .opts = opts, .inspect = in, .scale = sc, .empty = empty, .skip = skip, .current_slot = in.current, .last_peak = peak };

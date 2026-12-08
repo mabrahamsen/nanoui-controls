@@ -102,7 +102,7 @@ pub const Backups = struct {
             defer p.end();
             if (b.advanced) {
                 controls.caption(c, "REPOSITORY PASSWORD", .{ .heading = false });
-                if (controls.inputBox(c, &b.password, .{ .icon = "lock", .label = "Repository password", .shown = &b.show_password, .paste = true, .size = .sm }).cleared) b.password.set("");
+                _ = controls.inputBox(c, &b.password, .{ .icon = "lock", .label = "Repository password", .shown = &b.show_password, .paste = true, .size = .sm });
                 const h = controls.captionOpen(c, "COMPRESSION", .{ .aside = "zstd", .heading = false });
                 h.trailing();
                 controls.pill(c, "FAST", .{ .status = .info });

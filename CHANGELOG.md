@@ -2,6 +2,18 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## Unreleased
+
+### Changed
+
+- Input box: the clear button empties the buffer itself, and `field.changed` is true in that frame, so a filter that runs on a change runs on a clear. It set `cleared` and left the text, so every caller wrote `if (r.cleared) buffer.set("")`, and one that forgot it had a Clear button that did nothing. `cleared` is still set, for a caller that does more on a clear (wipes a secret, closes a search); one that still empties the buffer on it empties an empty one.
+
+### Fixed
+
+- `scale`: the icons nanoui draws at the size they are given, while it zooms text, are multiplied by it, as `tabStrip`'s, `segmented`'s, the grid's and the toasts' were: a sidebar row's icon, a branch's and a group's chevron; a form link's chevron, a label's ⓘ and the room kept for it, and a folding heading's chevron; a bar list's icons, and its rows' corners. The buttons inside controls follow it too, their boxes, corners and icons: an input box's eye, clear and Paste, a callout's ✕, and a toast's action and ✕; the pager's arrows, whose buttons scaled, do too. In a chart without an axis, a value line's and a tick's label keep their room over their line at it, where they sat on the line at 150%. A stat's unit sits at its figure's foot, and a loading stat's slot is as tall as its figure's line, at it. At a `scale` of 1, nothing changes.
+- Sidebar: a pill count in a `count_color` of the caller's draws its figure in whichever of the theme's accent text and its text reads better on it, at 4.5:1 where either does: white on an amber read at about 2:1. A pill in the selection's tint is as before.
+- Tab strip: a tab wider than the strip is scrolled to its start and counts as in view. Neither end of it was ever in view, so each frame scrolled it to the other end and asked for another, and the strip flickered between them while the window drew at the display's rate.
+
 ## 0.13.2
 
 ### Changed

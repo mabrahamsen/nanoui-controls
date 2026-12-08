@@ -101,12 +101,13 @@ const Latency = struct {
     axis: @import("chart.zig").Axis = .none,
     top: f32 = 0,
     bottom: f32 = 0,
+    scale: f32 = 1,
 
     fn view(x: *Latency, c: *ui.Context) void {
         const root = ui.div(c).column().w(300).p(10);
         defer root.end();
         const read = [_]f32{ 12, x.peak, 20 };
-        var b = bars(c, .{ .count = 3, .units = true, .max = if (x.fixed) x.peak else 10, .fixed_max = x.fixed, .ticks = 6, .tick_units = "ms", .value_lines = x.lines, .axis = x.axis, .height = .{ .px = 120 }, .label = "Latency" });
+        var b = bars(c, .{ .count = 3, .units = true, .max = if (x.fixed) x.peak else 10, .fixed_max = x.fixed, .ticks = 6, .tick_units = "ms", .value_lines = x.lines, .axis = x.axis, .height = .{ .px = 120 }, .label = "Latency", .scale = x.scale });
         while (b.next()) |slot| slot.bar(&.{.{ .value = read[slot.index], .color = red }});
         x.top = b.top;
         x.bottom = b.bottom;
@@ -179,6 +180,44 @@ test "a value line is drawn over the ticks, and a tick at its value is left out"
             if (std.meta.eql(bg, color)) last_tick = i else value_line = i;
         };
         try std.testing.expect(value_line > last_tick);
+    }
+}
+
+/// The box around the text `str`.
+fn labelBox(t: *ui.Tester, str: []const u8) ui.Rect {
+    for (t.ctx.nodes.items) |node| switch (node.content) {
+        .text => |tx| if (std.mem.eql(u8, tx.str, str)) return t.ctx.rects.get(t.ctx.nodes.items[node.parent].id).?,
+        else => {},
+    };
+    unreachable;
+}
+
+test "without an axis, the labels' room over their lines follows scale" {
+    for ([_]f32{ 1, 2 }) |k| {
+        var x: Latency = .{ .lines = &.{.{ .value = 25, .label = "limit" }}, .scale = k };
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, Latency.view), .{ .width = 400, .height = 400 });
+        defer t.deinit();
+        t.settle(1);
+        // Each label's box is 12 points tall at 1, and ends a point over
+        // a line: the value line's, and a tick's.
+        const color = ticks_mod.lineColor(&t.ctx);
+        var value_y: ?f32 = null;
+        var tick_ys: [8]f32 = undefined;
+        var n: usize = 0;
+        for (t.ctx.nodes.items) |node| if (node.style.background) |bg| if (node.style.height == .px and node.style.height.px == 1) {
+            const y = t.ctx.rects.get(node.id).?.y;
+            if (std.meta.eql(bg, color)) {
+                tick_ys[n] = y;
+                n += 1;
+            } else value_y = y;
+        };
+        const limit = labelBox(&t, "limit");
+        try std.testing.expectEqual(12 * k, limit.h);
+        try std.testing.expectEqual(value_y.?, limit.y + 13 * k);
+        const tick = labelBox(&t, "20 ms");
+        try std.testing.expectEqual(12 * k, tick.h);
+        try std.testing.expect(std.mem.indexOfScalar(f32, tick_ys[0..n], tick.y + 13 * k) != null);
     }
 }
 

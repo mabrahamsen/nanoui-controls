@@ -293,7 +293,7 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
         var first: u64 = 0;
         if (toast.action_len > 0) {
             ui.key(c, c.print("toast-action-{d}", .{toast.id}));
-            const act = buttons.button(c, toast.action(), .{ .variant = .ghost, .size = .xs, .keep_keyboard = true });
+            const act = buttons.button(c, toast.action(), .{ .variant = .ghost, .size = .xs, .keep_keyboard = true, .scale = k });
             keyed = act.focused;
             by_keys = focus.byKeys(c, act);
             first = act.id;
@@ -304,7 +304,7 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
             }
         }
         ui.key(c, c.print("toast-close-{d}", .{toast.id}));
-        const close = buttons.closeButton(c, opts.close_text, true);
+        const close = buttons.closeButton(c, opts.close_text, true, k);
         keyed = keyed or close.focused;
         by_keys = by_keys or focus.byKeys(c, close);
         if (first == 0) first = close.id;

@@ -177,9 +177,9 @@ fn draw(c: *ui.Context, box: ui.Div, label: []const u8, value: []const u8, opts:
         const row = ui.div(c).row().itemsCenter().gap(8 * opts.scale);
         defer row.end();
         if (opts.loading) {
-            // As tall as the figure's line, or the spinner, which follows
-            // `scale`, where it is the taller.
-            const slot = ui.div(c).h(@max(@round(size * 1.2), @round(size * 0.7) * opts.scale)).row().itemsCenter();
+            // As tall as the figure's line, or the spinner where it is the
+            // taller, at `scale`.
+            const slot = ui.div(c).h(@max(@round(size * 1.2), @round(size * 0.7)) * opts.scale).row().itemsCenter();
             defer slot.end();
             kit.spinner(c, .{ .size = @round(size * 0.7) * opts.scale });
         } else if (opts.unit.len > 0) {
@@ -187,7 +187,7 @@ fn draw(c: *ui.Context, box: ui.Div, label: []const u8, value: []const u8, opts:
             const fig = ui.div(c).row().itemsEnd().gap(3 * opts.scale);
             defer fig.end();
             ui.text(c, value, .{ .size = size, .weight = .semibold, .mono = opts.mono, .color = value_color });
-            const u = ui.div(c).pb(@round(size * 0.12));
+            const u = ui.div(c).pb(@round(size * 0.12) * opts.scale);
             defer u.end();
             ui.text(c, opts.unit, .{ .size = @round(size * 0.55), .weight = .medium, .color = t.muted });
         } else ui.text(c, value, .{ .size = size, .weight = .semibold, .mono = opts.mono, .color = value_color });

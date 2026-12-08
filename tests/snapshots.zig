@@ -117,6 +117,7 @@ const Setup = struct {
     at: ?[2]f32 = null,
     /// The columns scrolled sideways this far.
     scroll_x: f32 = 0,
+    width: f32 = 360,
     height: f32 = 240,
 };
 
@@ -137,7 +138,7 @@ fn expectView(name: []const u8, view: ui.View, setup: Setup) !void {
     theme.font = "DejaVu Sans";
     theme.mono_font = "DejaVu Sans Mono";
     var t: ui.Tester = undefined;
-    try t.init(gpa, view, .{ .width = 360, .height = setup.height, .theme = theme });
+    try t.init(gpa, view, .{ .width = setup.width, .height = setup.height, .theme = theme });
     defer t.deinit();
     t.settle(1);
     if (setup.scroll_x != 0) {
@@ -1660,4 +1661,62 @@ test "a legend, a callout, a notice and swatches in a narrow parent, light and d
     var x: Narrow = .{};
     try expectView("narrow", .init(&x, Narrow.view), .{ .height = 180 });
     try expectView("narrow-dark", .init(&x, Narrow.view), .{ .height = 180, .dark = true });
+}
+
+/// Controls at a `scale` of 1.5, in an app zoomed as much: a sidebar's
+/// icons, chevrons and pill, a form's ⓘ, link and fold, an input box's
+/// buttons, and a chart's labels without an axis.
+const Zoomed = struct {
+    const k: f32 = 1.5;
+    open: bool = true,
+    more: bool = true,
+    advanced: bool = false,
+    on: bool = true,
+    search: ui.TextBuffer = .{},
+
+    fn view(x: *Zoomed, c: *ui.Context) void {
+        c.setZoom(k);
+        const t = kit.tokens(c);
+        const root = ui.div(c).row().sizeFull().p(8 * k).gap(12 * k);
+        defer root.end();
+        {
+            const side = ui.div(c).column().w(190 * k).hFull();
+            defer side.end();
+            var sb = controls.sidebar(c, "zoomed", "inbox", .{ .scale = k });
+            sb.item("inbox", "Backups", .{ .icon = "internaldrive", .count = 4, .count_style = .pill });
+            if (sb.branch("folders", "Folders", .{ .icon = "folder" }, &x.open)) |g| {
+                sb.item("work", "Work", .{ .icon = "doc.text", .count = 12, .count_style = .pill, .count_color = .hex(0xf59e0b) });
+                g.end();
+            }
+            if (sb.group("more", "More", &x.more)) |g| {
+                sb.item("trash", "Trash", .{ .icon = "trash" });
+                g.end();
+            }
+            _ = sb.end();
+        }
+        const col = ui.div(c).column().w(0).grow().gap(12 * k);
+        defer col.end();
+        var f = controls.form(c, .{ .size = .sm, .scale = k, .control_align = .end });
+        {
+            const r = f.row("Back up", .{ .info = "While the computer is awake." });
+            _ = ui.toggle(c, "", &x.on);
+            r.end();
+        }
+        _ = f.link("Repository", "studio", .{});
+        _ = f.foldingHeading("Advanced", &x.advanced, .{});
+        f.end();
+        _ = controls.inputBox(c, &x.search, .{ .icon = "magnifyingglass", .placeholder = "Search", .paste = true, .scale = k });
+        const latency = [_]f32{ 12, 18, 9, 27, 42, 31, 22, 15 };
+        var b = controls.bars(c, .{ .count = latency.len, .units = true, .max = 50, .fixed_max = true, .ticks = 3, .tick_units = "ms", .value_lines = &.{.{ .value = 30, .label = "SLO" }}, .height = .{ .px = 80 }, .gap = 2, .scale = k });
+        while (b.next()) |slot| slot.bar(&.{.{ .value = latency[slot.index], .color = t.primary }});
+        b.end();
+    }
+};
+
+test "a sidebar, a form, an input box and a chart without an axis at a scale of 1.5, light and dark" {
+    var x: Zoomed = .{};
+    defer x.search.deinit();
+    x.search.set("logs");
+    try expectView("zoomed", .init(&x, Zoomed.view), .{ .width = 720, .height = 420 });
+    try expectView("zoomed-dark", .init(&x, Zoomed.view), .{ .width = 720, .height = 420, .dark = true });
 }

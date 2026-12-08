@@ -97,11 +97,11 @@ pub fn line(c: *ui.Context, series: []const Series, opts: Options) Line {
     // The ticks and the value lines first, so the canvas draws over them,
     // and the value lines over the ticks.
     if (opts.ticks > 0) {
-        ticks_mod.draw(c, ticks, opts.value_lines, chart.linesHeight(c, opts.height, k, box.index), pad, opts.min, peak, opts.axis == .none);
+        ticks_mod.draw(c, ticks, opts.value_lines, chart.linesHeight(c, opts.height, k, box.index), pad, opts.min, peak, opts.axis == .none, k);
     }
     if (opts.value_lines.len > 0) {
         const lines_h = chart.linesHeight(c, opts.height, k, box.index);
-        chart.valueLines(c, opts.value_lines, lines_h, pad, opts.min, peak, opts.axis == .none);
+        chart.valueLines(c, opts.value_lines, lines_h, pad, opts.min, peak, opts.axis == .none, k);
     }
     const cv = ui.canvas(c, .{ .absolute = true, .width = .fill, .height = .fill });
     const w = cv.size.w;
