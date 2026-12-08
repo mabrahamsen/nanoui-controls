@@ -1,12 +1,13 @@
 //! A flow: cells of one width, as many to a row as fit, so a list of cells
 //! wraps onto more rows instead of running off its parent, as nanoui's
-//! rows would. It takes its parent's width as the last frame laid it out,
-//! as the legend does, so it wraps anew when the window is resized.
+//! rows would. nanoui breaks the rows as it lays out the frame, at the
+//! width the flow has in it, so it wraps anew in the frame its parent's
+//! width changes: a window resized, a splitter dragged.
 //!
-//! The cells are all in the flow's box, placed by the flow from their
-//! sizes in the last frame, not in a box for each row: nanoui's ids follow
-//! their parent's, so a cell that moved to another row would be a new box,
-//! and what has the keyboard in it would lose it.
+//! The cells are all in one row that wraps (`wrapRows`), not in a box for
+//! each row: nanoui's ids follow their parent's, so a cell that moved to
+//! another row would be a new box, and what has the keyboard in it would
+//! lose it.
 //!
 //!     var f = controls.flow(c, 180, .{ .gap = 16 });
 //!     for (readings) |r| {
@@ -39,53 +40,58 @@ pub const Options = struct {
 /// before `scale`: add them with `cell`, then `end` it.
 pub fn flow(c: *ui.Context, cell_width: f32, opts: Options) Flow {
     const k = opts.scale;
-    const box = ui.div(c).column().wFull();
-    // The width as the last frame laid it out; until then, the window's.
-    const width = if (measure.lastSize(c, box.index)) |s| s.w else c.size.w;
+    const box = ui.div(c).column().wFull().gap(opts.row_gap * k);
+    // The width as the last frame laid it out, for `per_row` and `rows`,
+    // which say how the cells are on screen, and for how far `fill`
+    // stretches them; until then, the window's.
+    const last = measure.lastSize(c, box.index);
+    const width = if (last) |s| s.w else c.size.w;
     // A cell and its gap take at least a point, so a row holds a finite
-    // number of them.
+    // number of them, as nanoui breaks them.
     const fit = @floor(@max(0, width + opts.gap * k) / @max(1, (cell_width + opts.gap) * k));
     const per_row: usize = @intFromFloat(@max(1, fit));
     const n: f32 = @floatFromInt(per_row);
+    // A full row's share of the width: a cell grows to it, no further, so
+    // a last row of fewer cells keeps their width. Until the flow has been
+    // laid out, the cells keep `cell_width`.
     const shared = (width - opts.gap * k * (n - 1)) / n;
-    const cell_px = if (opts.fill) @max(cell_width * k, shared) else cell_width * k;
-    return .{ .c = c, .box = box, .opts = opts, .cell_px = cell_px, .per_row = per_row };
+    const widest = if (opts.fill and last != null) @max(cell_width * k, shared) else cell_width * k;
+    return .{ .c = c, .box = box, .opts = opts, .cell_px = cell_width * k, .widest = widest, .per_row = per_row };
 }
 
 /// An open flow: add its cells, then `end` it.
 pub const Flow = struct {
-    /// How many cells fit in a row.
+    /// How many cells fit in a row, as the last frame laid them out.
     per_row: usize,
-    /// How many rows the cells took, so far.
+    /// How many rows the cells took, so far, as the last frame laid them
+    /// out.
     rows: usize = 0,
 
     // The rest is the flow's own.
     c: *ui.Context,
+    /// A column of runs, each a row that wraps: `breakRow` ends one.
     box: ui.Div,
     opts: Options,
-    /// Each cell's width, in points as drawn.
+    /// Each cell's width, in points as drawn, and with `fill` the widest
+    /// it grows to.
     cell_px: f32,
+    widest: f32,
+    /// The run open, a row that wraps.
+    run: ?ui.Div = null,
     /// Cells in the row being filled.
     in_row: usize = 0,
-    /// The top of the row being filled, and its height so far: its
-    /// tallest cell's.
-    top: f32 = 0,
-    row_h: f32 = 0,
 
     /// The next cell's box, a column: draw in it, then end it.
     pub fn cell(f: *Flow) ui.Div {
         const k = f.opts.scale;
         if (f.rows == 0 or f.in_row == f.per_row) {
-            if (f.rows > 0) f.top += f.row_h + f.opts.row_gap * k;
             f.rows += 1;
             f.in_row = 0;
-            f.row_h = 0;
         }
-        var d = ui.div(f.c).column().w(f.cell_px).clip().absolute();
-        // Until it has been laid out, a cell takes no height.
-        if (measure.lastSize(f.c, d.index)) |s| f.row_h = @max(f.row_h, s.h);
-        d = d.offset(@as(f32, @floatFromInt(f.in_row)) * (f.cell_px + f.opts.gap * k), f.top);
         f.in_row += 1;
+        if (f.run == null) f.run = ui.div(f.c).row().wFull().gap(f.opts.gap * k).wrapRows(f.opts.row_gap * k);
+        var d = ui.div(f.c).column().w(f.cell_px).clip();
+        if (f.widest > f.cell_px) d = d.grow().maxW(f.widest);
         return d;
     }
 
@@ -100,11 +106,14 @@ pub const Flow = struct {
     /// Starts the next cell on a new row.
     pub fn breakRow(f: *Flow) void {
         if (f.rows > 0) f.in_row = f.per_row;
+        if (f.run) |r| r.end();
+        f.run = null;
     }
 
     /// Ends the flow, as tall as its rows.
     pub fn end(f: *Flow) void {
-        _ = f.box.h(f.top + f.row_h);
+        if (f.run) |r| r.end();
+        f.run = null;
         f.box.end();
     }
 };
@@ -169,11 +178,23 @@ test "cells wrap onto rows of as many as fit the parent, and wrap anew when it c
     try std.testing.expectEqual(one.x, four.x);
     try std.testing.expect(four.y > one.y);
     try std.testing.expectEqual(@as(usize, 2), x.rows);
+    // The frame the parent widens in, without a resize, wraps the cells
+    // to it; `rows` says so from the next.
     x.width = 600;
-    // A frame to lay out the new width, and one to wrap to it.
-    for (0..2) |_| t.frame();
+    t.frame();
     try std.testing.expectEqual(t.findText("one").?.y, t.findText("four").?.y);
+    t.frame();
     try std.testing.expectEqual(@as(usize, 1), x.rows);
+}
+
+test "in its first frame, a flow wraps at its parent's width, not the window's" {
+    var x: Cells = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Cells.view), .{ .width = 900, .height = 300 });
+    defer t.deinit();
+    try std.testing.expectEqual(t.findText("one").?.y, t.findText("three").?.y);
+    try std.testing.expect(t.findText("four").?.y > t.findText("one").?.y);
+    try std.testing.expectEqual(t.findText("one").?.x, t.findText("four").?.x);
 }
 
 test "cells of no width and no gap make a row of many, not a crash" {
@@ -228,9 +249,11 @@ test "a flow of compact readings wraps as it narrows, each one element to a scre
     const label = t.findText("FILES").?;
     const figure = t.findText("312").?;
     try std.testing.expect(figure.y > label.y and figure.h > label.h);
-    // It wraps from the width the last frame laid out.
+    // It wraps in the frame its parent narrows in.
     x.width = 200;
-    for (0..2) |_| t.frame();
+    t.frame();
+    try std.testing.expect(t.findText("TIME").?.y > t.findText("FILES").?.y);
+    t.frame();
     try std.testing.expectEqual(@as(usize, 2), x.rows);
     var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
     defer arena.deinit();
@@ -268,7 +291,7 @@ test "a cell keeps the keyboard in it when the flow wraps it onto another row" {
     try std.testing.expectEqual(t.findText("0").?.y, t.findText("2").?.y);
     // One to a row: the third moves to the third row, and keeps the keyboard.
     x.width = 200;
-    for (0..2) |_| t.frame();
+    t.frame();
     try std.testing.expect(t.findText("2").?.y > t.findText("1").?.y);
     try std.testing.expect(t.findText("1").?.y > t.findText("0").?.y);
     try std.testing.expectEqual(focus, t.ctx.focus);

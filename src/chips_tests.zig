@@ -174,11 +174,56 @@ test "chips wrap onto new lines in a narrow box, the field on a line of its own 
     var t: ui.Tester = undefined;
     try start(&x, &t, T.view);
     defer t.deinit();
-    for (0..2) |_| t.frame();
     const a = t.findText("node_modules/").?;
     const b = t.findText("*.iso").?;
     try std.testing.expect(b.y > a.y);
     try std.testing.expect(b.x + b.w < 260);
+}
+
+test "in its first frame, a chip input wraps at its own width, not the window's" {
+    const T = struct {
+        buf: ui.TextBuffer = .{},
+        fn view(x: *@This(), c: *ui.Context) void {
+            _ = chipInput(c, &.{ "node_modules/", "*.tmp", "/Downloads", "build/", "*.iso" }, &x.buf, .{ .width = .{ .px = 260 } });
+        }
+    };
+    var x: T = .{};
+    defer x.buf.deinit();
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 900, .height = 160 });
+    defer t.deinit();
+    const b = t.findText("*.iso").?;
+    try std.testing.expect(b.y > t.findText("node_modules/").?.y);
+    try std.testing.expect(b.x + b.w < 260);
+}
+
+test "a chip's × keeps the keyboard as the box narrows and the chip moves to another line" {
+    const T = struct {
+        buf: ui.TextBuffer = .{},
+        width: f32 = 380,
+        removed: ?usize = null,
+        fn view(x: *@This(), c: *ui.Context) void {
+            const r = chipInput(c, &.{ "9:00", "21:30", "noon" }, &x.buf, .{ .width = .{ .px = x.width } });
+            if (r.removed) |i| x.removed = i;
+        }
+    };
+    var x: T = .{};
+    defer x.buf.deinit();
+    var t: ui.Tester = undefined;
+    try start(&x, &t, T.view);
+    defer t.deinit();
+    for (0..3) |_| t.key(.tab);
+    t.settle(1);
+    const focused = t.ctx.focus;
+    try std.testing.expect(focused != 0);
+    try std.testing.expectEqual(t.findText("9:00").?.y, t.findText("noon").?.y);
+    x.width = 150;
+    t.frame();
+    try std.testing.expect(t.findText("noon").?.y > t.findText("9:00").?.y);
+    try std.testing.expectEqual(focused, t.ctx.focus);
+    t.key(.enter);
+    t.settle(1);
+    try std.testing.expectEqual(@as(?usize, 2), x.removed);
 }
 
 test "a disabled chip input shows its chips without a × or a field" {

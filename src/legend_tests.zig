@@ -38,11 +38,20 @@ test "a fitted legend is as wide as its items, and still wraps where its parent 
     const r = t.ctx.rects.get(t.ctx.node(x.box).id).?;
     try std.testing.expect(r.w < 300);
     try std.testing.expectApproxEqAbs(t.findText("Read").?.y, t.findText("Other things").?.y, 0.5);
-    // As a resize would, the width changes and frames follow.
+    // It wraps in the frame its parent narrows in.
     x.width = 120;
     t.frame();
-    t.settle(1);
     try std.testing.expect(t.findText("Other things").?.y > t.findText("Read").?.y);
+}
+
+test "in its first frame, a legend wraps at its parent's width, not the window's" {
+    var x: Fitted = .{ .width = 120 };
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Fitted.view), .{ .width = 500, .height = 300 });
+    defer t.deinit();
+    try std.testing.expect(t.findText("Other things").?.y > t.findText("Read").?.y);
+    const r = t.findText("Other things").?;
+    try std.testing.expect(r.x + r.w <= 120.5);
 }
 
 test "a swatch on its own is a dot or a line, as a legend draws one" {

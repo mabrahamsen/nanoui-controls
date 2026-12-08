@@ -1,5 +1,5 @@
 //! Measuring a box: its size as the last frame laid it out, for what is
-//! drawn to fit it (a chart's lines, a legend's wrapping, a flow's cells,
+//! drawn to fit it (a chart's lines, how far a flow's cells stretch,
 //! a form's stacking). Not a control of its own.
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
