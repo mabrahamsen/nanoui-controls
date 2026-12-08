@@ -28,6 +28,7 @@ Controls for [nanoui](https://github.com/justrach/nanoui) apps that nanoui's own
 | [`header`](docs/header.md) | What a window or a pane is: a tile, a title and a subtitle, with pills and buttons at its end; the tile alone, narrowed. |
 | [`inputBox`](docs/input_box.md) | A text field in a frame of its own: an icon, a clear button, Paste, and an eye for a secret. |
 | [`editableText`](docs/editable_text.md) | A name or a title edited where it stands: a click, Space or Enter turns it into a field, Return keeps the new text and Escape puts it back. |
+| [`commandPalette`](docs/command_palette.md) | ⌘K, a few letters and Enter: go to anything or do anything an app offers by name, found loosely as it is typed. |
 | [`trend`](docs/charts.md#trend) | A history drawn as bars, scaled to its peak, the older bars fainter: a CPU's load, a temperature. |
 | [`line`](docs/charts.md#line) | Histories drawn as lines, filled under as areas if wanted, which the user can point at or step through. |
 | [`bars`](docs/charts.md#bars) | A row of slots for any bar chart, each a bar of colored parts, up from zero or down below it, which the user can point at or step through. |

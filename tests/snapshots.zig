@@ -1758,3 +1758,46 @@ test "a sidebar, a form, an input box and a chart without an axis at a scale of 
     try expectView("zoomed", .init(&x, Zoomed.view), .{ .width = 720, .height = 420 });
     try expectView("zoomed-dark", .init(&x, Zoomed.view), .{ .width = 720, .height = 420, .dark = true });
 }
+
+/// A command palette over a page: open with nothing typed, its items
+/// under their groups' headings; and with a query, the letters it found
+/// lit, a disabled item among those found.
+const Paletting = struct {
+    palette: controls.CommandPalette = .{},
+    query: []const u8 = "",
+
+    const items = [_]controls.CommandPaletteItem{
+        .{ .title = "Grid", .group = "Go to", .icon = "square.grid.3x3", .detail = "Ten thousand files" },
+        .{ .title = "Form", .group = "Go to", .icon = "slider.horizontal.3" },
+        .{ .title = "Monitor", .group = "Go to", .icon = "waveform.path.ecg", .detail = "Charts" },
+        .{ .title = "Reload", .group = "Actions", .icon = "arrow.clockwise", .key = .{ .key = 'r', .cmd = true } },
+        .{ .title = "Narrow the sidebar", .group = "Actions", .icon = "sidebar.left", .key = .{ .key = '\\', .cmd = true } },
+        .{ .title = "Delete every backup", .group = "Actions", .icon = "trash", .disabled = true },
+    };
+
+    fn view(x: *Paletting, c: *ui.Context) void {
+        if (!x.palette.open and !x.palette.drawn) {
+            x.palette.show();
+            x.palette.query.set(x.query);
+        }
+        const root = ui.div(c).column().sizeFull().p(12).gap(6);
+        defer root.end();
+        for (0..8) |i| ui.text(c, c.print("A line of the page behind, {d}", .{i + 1}), .{});
+        _ = controls.commandPalette(c, &x.palette, &items, .{ .placeholder = "Go to or do…" });
+    }
+};
+
+test "a command palette, with nothing typed and with a query, light and dark" {
+    var x: Paletting = .{};
+    defer x.palette.deinit();
+    try expectView("palette", .init(&x, Paletting.view), .{ .height = 400 });
+    x.palette.deinit();
+    x = .{};
+    try expectView("palette-dark", .init(&x, Paletting.view), .{ .height = 400, .dark = true });
+    x.palette.deinit();
+    x = .{ .query = "de" };
+    try expectView("palette-query", .init(&x, Paletting.view), .{ .height = 300 });
+    x.palette.deinit();
+    x = .{ .query = "de" };
+    try expectView("palette-query-dark", .init(&x, Paletting.view), .{ .height = 300, .dark = true });
+}
