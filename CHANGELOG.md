@@ -2,6 +2,15 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## 0.13.2
+
+### Changed
+
+- Flow, chip input and legend: nanoui wraps their rows (`wrapRows`, nanoui 0.14.14) as it lays out the frame, at the width they have in it. They wrapped at the width the last frame laid out, and in their first frame at the window's, so a first frame drew them too wide for a narrower parent (a flow's cells on top of each other), and the frame a splitter was dragged or a pane folded drew them at the old breaks. Card choice and swatches with `wrap` wrap through a flow, and wrap as it does.
+- Chip input and legend: a chip or an item that moves to another line is the same box, as a flow's cell is, so the keyboard on a chip's × stays on it, and a hover or tooltip goes on. Each line was a box of its own.
+- Legend: `lines` counts the lines as the last frame laid them out, as a flow's `rows` does, and is 0 in the legend's first frame. An item wider than the legend is cut short to its line's width, its detail at the line's end.
+- Flow: with `fill`, the cells stretch from the width the last frame laid out, as before; in the flow's first frame they keep `cell_width`.
+
 ## 0.13.1
 
 ### Changed

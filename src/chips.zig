@@ -14,7 +14,6 @@ const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const kit = nanoui.kit;
 const focus = @import("focus.zig");
-const measure = @import("measure.zig");
 const parts = @import("parts.zig");
 const pill_mod = @import("pill.zig");
 const surface = @import("surface.zig");
@@ -83,45 +82,37 @@ pub fn chipInput(c: *ui.Context, chips: []const []const u8, buffer: *ui.TextBuff
     if (opts.disabled) box = box.opacity(focus.dimmed);
     c.node(box.index).style.width = surface.scaled(opts.width, k);
     defer box.end();
-    // The room for chips: the box's width as the last frame laid it out,
-    // or in its first, the window's.
-    const width = (if (measure.lastSize(c, box.index)) |s| s.w else c.size.w) - 2 * pad * k;
     if (!opts.disabled and box.interaction().clicked) buffer.focus();
 
-    var rows: Rows = .{ .c = c, .width = width, .gap = 6 * k };
-    // A chip is never wider than the room: a longer one is cut short.
-    const widest = @max(0, width);
+    // The chips and the field in one row that nanoui wraps where the
+    // box's width ends, so a chip is the same box on any line.
+    const rows = ui.div(c).row().wFull().itemsCenter().gap(6 * k).wrapRows(6 * k);
+    defer rows.end();
     for (opts.inherited, 0..) |v, i| {
-        rows.place(@min(widest, chipWidth(c, v, style, k, false)));
         ui.key(c, c.print("inherited-{d}", .{i}));
-        _ = chip_(c, v, .{ .style = style, .k = k, .color = t.muted, .closes = false, .tooltip = opts.inherited_note, .max_width = widest / k });
+        _ = chip_(c, v, .{ .style = style, .k = k, .color = t.muted, .closes = false, .tooltip = opts.inherited_note });
     }
     for (chips, 0..) |v, i| {
-        rows.place(@min(widest, chipWidth(c, v, style, k, !opts.disabled)));
         const ok = i >= opts.invalid.len or !opts.invalid[i];
         ui.key(c, c.print("chip-{d}", .{i}));
         // Its × goes with the chip: the field takes the keyboard, by a
         // click or by the keys alike.
-        if (chip_(c, v, .{ .style = style, .k = k, .color = if (ok) t.foreground else t.danger, .closes = !opts.disabled, .tooltip = if (ok) "" else opts.invalid_text, .remove_text = opts.remove_text, .max_width = widest / k })) {
+        if (chip_(c, v, .{ .style = style, .k = k, .color = if (ok) t.foreground else t.danger, .closes = !opts.disabled, .tooltip = if (ok) "" else opts.invalid_text, .remove_text = opts.remove_text })) {
             result.removed = i;
             buffer.focus();
         }
     }
-    if (opts.disabled) {
-        rows.end();
-        return result;
-    }
-    // The field, in what is left of the last line, or a line of its own.
-    rows.place(opts.field_width * k);
+    if (opts.disabled) return result;
+    // The field, in what is left of the last line when that is
+    // `field_width` or more, or a line of its own.
     const empty_before = buffer.text().len == 0;
     {
-        const f = ui.div(c).row().w(0).grow();
+        const f = ui.div(c).row().w(opts.field_width * k).grow();
         defer f.end();
         const r = ui.textField(c, buffer, .{ .bare = true, .width = .fill, .size = style.size, .mono = opts.mono, .placeholder = if (chips.len == 0 and opts.inherited.len == 0) opts.placeholder else opts.add_placeholder });
         result.focused = r.focused;
         result.added = take(c, buffer, opts.separators, r.submitted);
     }
-    rows.end();
     // Backspace with nothing typed takes the last chip back.
     if (result.focused and empty_before and chips.len > 0 and backspaced(c)) result.removed = chips.len - 1;
     // What the caller removes shows in this frame.
@@ -186,38 +177,9 @@ fn add(c: *ui.Context, out: *std.ArrayList([]const u8), piece: []const u8) void 
     if (v.len > 0) out.append(c.alloc(), c.print("{s}", .{v})) catch {};
 }
 
-/// Boxes placed in lines that run on to a new one where `width` ends:
-/// `place` each box's width just before making it, then `end`.
-const Rows = struct {
-    c: *ui.Context,
-    width: f32,
-    gap: f32,
-    row: ?ui.Div = null,
-    used: f32 = 0,
-
-    fn place(r: *Rows, w: f32) void {
-        // A point to spare: text measured and laid out may round apart.
-        if (r.row == null or (r.used > 0 and r.used + r.gap + w > r.width - 1)) {
-            if (r.row) |row| row.end();
-            r.row = ui.div(r.c).row().wFull().itemsCenter().gap(r.gap);
-            r.used = 0;
-        }
-        r.used += (if (r.used > 0) r.gap else 0) + w;
-    }
-
-    fn end(r: *Rows) void {
-        if (r.row) |row| row.end();
-        r.row = null;
-    }
-};
-
 const chip_px: f32 = 8;
 const close_w: f32 = 14;
 const close_gap: f32 = 3;
-
-fn chipWidth(c: *ui.Context, v: []const u8, style: ui.TextStyle, k: f32, closes: bool) f32 {
-    return @ceil(c.text.width(v, style)) + 2 * chip_px * k + if (closes) (close_gap + close_w) * k else 0;
-}
 
 const ChipLook = struct {
     style: ui.TextStyle,
@@ -226,8 +188,6 @@ const ChipLook = struct {
     closes: bool,
     tooltip: []const u8,
     remove_text: []const u8 = "",
-    /// The widest it gets, in points before `scale`.
-    max_width: f32,
 };
 
 /// A value as a pill, with a × after it that Tab reaches and Space or
@@ -253,7 +213,9 @@ fn chip_(c: *ui.Context, v: []const u8, s: ChipLook) bool {
         .gap = if (s.closes) 0 else close_gap,
         .height = if (s.closes) line / k + 2 * py else null,
         .tooltip = s.tooltip,
-        .max_width = s.max_width,
+        // Cut short with "…" where it is wider than its line, as nanoui
+        // shrinks it to the line, and shown whole in a tooltip.
+        .max_width = std.math.inf(f32),
         .scale = k,
     }, parts.readable(t, s.color, 0.12));
     defer box.end();

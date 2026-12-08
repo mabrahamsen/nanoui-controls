@@ -15,7 +15,7 @@ if (r.removed) |i| removeTime(i);
 ```
 
 - A separator (`separators`, "," by default) or Enter ends a chip, and pasting text with separators makes several. Backspace in the empty field removes the last. `added` are the chips made this frame, trimmed and never empty; `removed` the index of one closed; `focused` whether the field has the keyboard.
-- The chips wrap where the width ends, and the field starts a new line when less than `field_width` is left. A chip is never wider than the field: a longer one ends in "…", keeping its ×, shows whole in a tooltip and is said whole.
+- The chips wrap where the width ends, as nanoui lays out the frame, so a chip and its × are the same box on any line. The field takes what is left of the last line, and starts a new line when less than `field_width` is left. A chip is never wider than the field: a longer one ends in "…", keeping its ×, shows whole in a tooltip and is said whole.
 - `invalid`, one flag a chip kept by the caller, draws a chip that doesn't read in the danger color, said with `invalid_text`. `inherited` values come first, muted and without a ×, `inherited_note` saying what they are. Their labels take a shade of the color that reads at 4.5:1 on its tint.
 - Tab reaches each ×, named with `remove_text` ("Remove {}"), and Space or Enter removes its chip, the field taking the keyboard. The × takes a click anywhere from the gap before it to the chip's end, the chip's height, so it is as easy to hit as a button.
 - `placeholder` and `add_placeholder`, `width`, `size` or `text_size`, `mono`, `disabled` (the chips without a × or a field) and `scale`.

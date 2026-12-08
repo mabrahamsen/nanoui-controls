@@ -1,6 +1,7 @@
 //! A legend: what a chart's colors stand for, a swatch and a label each,
 //! side by side, running on to a new line where the legend's width ends,
-//! as text wraps.
+//! as text wraps. nanoui breaks the lines as it lays out the frame, at the
+//! width the legend has in it.
 //!
 //!     var l = controls.legend(c, .{});
 //!     l.item(t.primary, "App 12.0 GB");
@@ -15,9 +16,9 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const kit = nanoui.kit;
-const chart = @import("chart.zig");
 const shape_mod = @import("shape.zig");
 const parts = @import("parts.zig");
+const measure = @import("measure.zig");
 
 pub const Options = struct {
     /// Between the items on a line, in points before `scale`.
@@ -50,21 +51,13 @@ pub const Options = struct {
 
 /// Opens a legend: add items with `item` or `itemDetail`, then `end`.
 pub fn legend(c: *ui.Context, opts: Options) Legend {
-    if (opts.width == .fit) {
-        // The parent's width, measured by a box across it that takes no
-        // room, as the legend itself is only as wide as its items.
-        const probe = ui.div(c).absolute().wFull().h(0);
-        const room = if (chart.lastSize(c, probe.index)) |s| s.w else c.size.w;
-        probe.end();
-        const box = ui.div(c).column().gap(opts.row_gap * opts.scale);
-        ui.access.describe(c, box.index, .{ .role = .list, .label = opts.label });
-        return .{ .c = c, .box = box, .opts = opts, .width = room };
-    }
-    const box = ui.div(c).column().wFull().gap(opts.row_gap * opts.scale);
+    const k = opts.scale;
+    // One row that nanoui wraps: as wide as the parent, or with `.fit` as
+    // its widest line, which still breaks where the parent's width ends.
+    var box = ui.div(c).row().itemsCenter().gap(opts.gap * k).wrapRows(opts.row_gap * k);
+    if (opts.width == .fill) box = box.wFull();
     ui.access.describe(c, box.index, .{ .role = .list, .label = opts.label });
-    // The width as the last frame laid it out; until then, the window's.
-    const width = if (chart.lastSize(c, box.index)) |s| s.w else c.size.w;
-    return .{ .c = c, .box = box, .opts = opts, .width = width };
+    return .{ .c = c, .box = box, .opts = opts };
 }
 
 /// A swatch's shape: a rounded square, as a legend's, a dot, or a short
@@ -104,17 +97,16 @@ fn swatchWidth(opts: SwatchOptions) f32 {
 }
 
 pub const Legend = struct {
-    /// How many lines the items took, so far.
+    /// How many lines the items took, so far, as the last frame laid them
+    /// out: none in the legend's first frame.
     lines: usize = 0,
 
     // The rest is the legend's own.
     c: *ui.Context,
     box: ui.Div,
     opts: Options,
-    width: f32,
-    line: ?ui.Div = null,
-    /// How much of the line the items on it take.
-    used: f32 = 0,
+    /// The bottom of the last item, as the last frame laid it out.
+    bottom: ?f32 = null,
 
     /// Adds a swatch of `color` and `label`.
     pub fn item(l: *Legend, color: ui.Color, label: []const u8) void {
@@ -128,22 +120,18 @@ pub const Legend = struct {
         const k = l.opts.scale;
         const style = l.labelStyle();
         const detail_style = l.detailStyle();
-        const sw = swatchWidth(l.swatchOptions());
         const inner = @round(style.size * 0.55) * k;
-        var w = sw + inner + @ceil(c.text.width(label, style));
-        if (detail.len > 0) w += inner + @ceil(c.text.width(detail, detail_style));
-        // Wider than the legend, it has a line of its own, its label cut
-        // short to keep the detail, and shows whole in a tooltip.
-        const room = @max(0, l.width - 1);
-        const cut = w > room;
-        l.place(@min(w, room));
-        var it = ui.div(c).row().itemsCenter().gap(inner);
-        if (cut) it = it.w(room);
+        // Wider than the legend, it has a line of its own, as nanoui
+        // shrinks it to the line, its label cut short to keep the detail,
+        // and shows whole in a tooltip.
+        const it = ui.div(c).row().itemsCenter().gap(inner);
         defer it.end();
+        l.count(it);
         swatch(c, color, l.swatchOptions());
-        if (cut) {
-            _ = parts.oneLine(c, label, style);
-        } else ui.text(c, label, style);
+        var cut_style = style;
+        cut_style.truncate = .ellipsis;
+        ui.text(c, label, cut_style);
+        const cut = measure.cutOff(c, label, cut_style);
         if (detail.len > 0) ui.text(c, detail, detail_style);
         if (cut) {
             // Said whole too, not as it is cut.
@@ -156,33 +144,28 @@ pub const Legend = struct {
     /// it doesn't fit there: a total, or what the items leave ("Free 7.0
     /// GB").
     pub fn trailing(l: *Legend, text: []const u8) void {
-        const style = l.labelStyle();
-        // The spacer before it is a box of its own: one more gap.
-        l.place(@ceil(l.c.text.width(text, style)) + l.opts.gap * l.opts.scale);
+        // A box that grows to the line's end, the text at its end.
+        const end_box = ui.div(l.c).row().itemsCenter().grow();
+        defer end_box.end();
+        l.count(end_box);
         ui.spacer(l.c);
-        ui.text(l.c, text, style);
+        ui.text(l.c, text, l.labelStyle());
     }
 
     /// Ends the legend.
     pub fn end(l: *Legend) void {
-        if (l.line) |r| r.end();
-        l.line = null;
         l.box.end();
     }
 
-    /// Makes room for something `w` wide on the line, or starts a new one.
-    fn place(l: *Legend, w: f32) void {
-        const gap = l.opts.gap * l.opts.scale;
-        // A point to spare: text measured and laid out may round apart.
-        if (l.line == null or (l.used > 0 and l.used + gap + w > l.width - 1)) {
-            if (l.line) |r| r.end();
-            var line = ui.div(l.c).row().itemsCenter().gap(gap);
-            if (l.opts.width == .fill) line = line.wFull();
-            l.line = line;
-            l.used = 0;
-            l.lines += 1;
-        }
-        l.used += (if (l.used > 0) gap else 0) + w;
+    /// Counts the line `d`, an item, was on in the last frame, if it
+    /// starts one.
+    fn count(l: *Legend, d: ui.Div) void {
+        const r = l.c.rects.get(l.c.node(d.index).id) orelse return;
+        // Centered on one line, items of other heights overlap; one on the
+        // next line starts below the last.
+        const new_line = if (l.bottom) |b| r.y >= b - 0.01 else true;
+        l.bottom = r.y + r.h;
+        if (new_line) l.lines += 1;
     }
 
     fn swatchOptions(l: *const Legend) SwatchOptions {
@@ -256,9 +239,9 @@ test "a legend follows its width as the window changes" {
     t.settle(1);
     try std.testing.expectEqual(@as(usize, 1), m.lines);
     t.resize(260, 200);
-    // The frame that lays the legend out at its new width asks for another
-    // at once, which lays the items out by it.
-    try std.testing.expect(t.ctx.animating);
+    // The frame that lays the legend out at its new width wraps its items;
+    // `lines` says so from the next.
+    try std.testing.expect(t.findText("Compressed 1.0 GB").?.y > t.findText("App 12.0 GB").?.y);
     t.frame();
     try std.testing.expect(m.lines > 1);
     t.resize(700, 200);

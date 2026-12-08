@@ -163,7 +163,7 @@ controls.stat(c, "Requests", "12,480", .{ .change = "+8%", .change_status = .suc
 
 ## legend
 
-What a chart's colors stand for: a swatch and a label each, side by side, running on to a new line where the legend's width ends, as text wraps.
+What a chart's colors stand for: a swatch and a label each, side by side, running on to a new line where the legend's width ends, as text wraps. nanoui breaks the lines as it lays out the frame, at the width the legend has in it; `lines` counts them as the last frame laid them out.
 
 ```zig
 var l = controls.legend(c, .{});
