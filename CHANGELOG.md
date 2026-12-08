@@ -2,6 +2,12 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## Unreleased
+
+### Added
+
+- Editable text: `editableText`, a name or a title edited where it stands. A click, or Space or Enter once Tab reaches it, turns the text into a field in an accent frame, its text exactly where the text was and all of it selected; Return keeps the new text and Escape puts the old one back, the keyboard going back to the text either way, and leaving the field by Tab or a click elsewhere keeps it as Return does. It returns the new text, trimmed, once, and the caller changes its own text, so a text it refuses shows again by itself. An empty text goes back with a line saying so, unless `allow_empty`; `error_text` shows why the caller refused the last text, said once; `pending` shows the text sent with "Saving…" beside it until the caller answers. A screen reader hears a button named by `label`, its text the value and "Rename" its hint, and a text field named `label` while it is edited. The gallery's Status renames its server in place.
+
 ## 0.13.2
 
 ### Changed
