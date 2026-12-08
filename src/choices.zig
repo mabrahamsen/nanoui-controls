@@ -21,7 +21,9 @@ pub const Choice = struct {
     /// was asked and when the request failed. While it is on, nanoui
     /// draws the window at every refresh of the display.
     loading: bool = false,
-    /// The count in the danger color, when above 0.
+    /// Asks for attention: the count in the danger color when above 0,
+    /// or else a dot in it after the label, and said after the count
+    /// (the control's `alert_text`).
     alert: bool = false,
     /// Dimmed, not chosen by a click, and passed by the keys.
     disabled: bool = false,
@@ -169,10 +171,18 @@ pub const Group = struct {
 pub const alert_tint = 0.14;
 
 /// What a screen reader says of an option's count: `loading_text` while
-/// it loads, the figure, or nothing.
-pub fn countText(c: *ui.Context, choice: Choice, loading_text: []const u8) []const u8 {
-    if (choice.loading) return loading_text;
-    return if (choice.count) |n| c.print("{d}", .{n}) else "";
+/// it loads, the figure, or nothing; then `alert_text` when it alerts
+/// ("3, alert").
+pub fn valueText(c: *ui.Context, choice: Choice, loading_text: []const u8, alert_text: []const u8) []const u8 {
+    const count = if (choice.loading) loading_text else if (choice.count) |n| c.print("{d}", .{n}) else "";
+    return if (choice.alert) parts.both(c, count, alert_text) else count;
+}
+
+/// A dot in the danger color, 6 points across before `scale`, for an
+/// option that alerts with no count to tint: none, 0, or not loading.
+pub fn alertDot(c: *ui.Context, choice: Choice, k: f32) void {
+    if (!choice.alert or choice.loading or (choice.count orelse 0) > 0) return;
+    parts.dot(c, kit.tokens(c).danger, 6 * k, 0);
 }
 
 /// An option's count as a badge: the accent on the chosen one (`on`), the

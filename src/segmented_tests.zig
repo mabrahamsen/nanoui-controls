@@ -123,6 +123,37 @@ test "a screen reader hears each option as a radio button, with its count and th
     try std.testing.expectEqualStrings("loading", list.items[3].value);
 }
 
+/// Options that alert, one with no count and one with a count.
+const Alerting = struct {
+    index: usize = 0,
+    const options = [_]Choice{ .{ .label = "New", .alert = true }, .{ .label = "Late", .count = 4, .alert = true }, .{ .label = "Done" } };
+
+    fn view(x: *Alerting, c: *ui.Context) void {
+        _ = segmented(c, &options, &x.index, .{ .alert_text = "overdue" });
+    }
+};
+
+test "an option that alerts with no count has a dot in the danger color, and is heard to alert" {
+    var x: Alerting = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Alerting.view), .{ .width = 420, .height = 80 });
+    defer t.deinit();
+    t.settle(1);
+    var buf: [4]ui.Rect = undefined;
+    const found = @import("tab_strip_tests.zig").dots(&t, &buf);
+    try std.testing.expectEqual(@as(usize, 1), found.len);
+    try std.testing.expectEqual(@as(f32, 6), found[0].w);
+    const label = t.findText("New").?;
+    try std.testing.expect(found[0].x >= label.x + label.w and found[0].x < t.findText("Late").?.x);
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    var list: std.ArrayList(ui.access.Element) = .empty;
+    try ui.access.tree(&t.ctx, arena.allocator(), &list);
+    try std.testing.expectEqualStrings("overdue", list.items[0].value);
+    try std.testing.expectEqualStrings("4, overdue", list.items[1].value);
+    try std.testing.expectEqualStrings("", list.items[2].value);
+}
+
 test "segmentedOf keeps an enum's value, and draws as the index it replaces" {
     const Mode = enum { light, dark, system };
     const T = struct {

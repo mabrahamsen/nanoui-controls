@@ -12,7 +12,7 @@ Then a key shows the ring and the pointer hides it, as nanoui's `c.keyboard_moda
 
 ## The entry at the keys, to a screen reader
 
-The grid, the sidebar, the swatches, `segmented`, `tabStrip` and `cardChoice` are one stop for Tab, and move among their rows or options with the arrows. Where the keyboard is, a screen reader finds the entry at the keys: as Tab arrives, it hears that row, swatch, segment, tab or card, its name, that it is selected or chosen, and in the grid and the sidebar its place among the rows ("3 of 1,204"); as the keys move, it hears the next. The order a screen reader walks doesn't change. A screen reader's press on the entry at the keys acts on it, as a click does.
+The grid, the sidebar, the swatches, `segmented`, `tabStrip` and `cardChoice` are one stop for Tab, and move among their rows or options with the arrows. A grid with sortable columns has one more, its header, before its rows: Left and Right move among the sortable titles, and Space or Enter sorts by the one at the keys. Where the keyboard is, a screen reader finds the entry at the keys: as Tab arrives, it hears that row, title, swatch, segment, tab or card, its name, that it is selected or chosen, and in the grid and the sidebar its place among the rows ("3 of 1,204"); as the keys move, it hears the next. The order a screen reader walks doesn't change. A screen reader's press on the entry at the keys acts on it, as a click does.
 
 ## The keyboard kept as boxes come and go
 

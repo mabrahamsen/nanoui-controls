@@ -35,6 +35,9 @@ pub const Options = struct {
     max_count: usize = 999,
     /// What a screen reader says of a tab still loading its count.
     loading_text: []const u8 = "loading",
+    /// What a screen reader says of a tab that alerts, after its
+    /// count ("3, alert") or on its own.
+    alert_text: []const u8 = "alert",
     /// What a screen reader calls the tabs together ("Views"): they are
     /// heard as a list by this name.
     label: []const u8 = "",
@@ -134,11 +137,12 @@ pub fn tabStripOpen(c: *ui.Context, tabs: []const Choice, index: *usize, opts: O
             const ink = if (on) t.foreground else t.muted;
             if (tab.icon.len > 0) ui.icon(c, tab.icon, .{ .size = size * k, .color = ink });
             ui.text(c, tab.label, .{ .size = size, .weight = if (on) .semibold else .medium, .color = ink });
+            choices_mod.alertDot(c, tab, k);
             if (tab.count != null or tab.loading) choices_mod.badge(c, tab, on, opts.max_count, k);
         }
         const bar = ui.div(c).wFull().h(2 * k).rounded(shape_mod.corner(1) * k);
         (if (on) bar.bg(t.primary) else bar).end();
-        ui.access.describe(c, head.index, .{ .role = .tab, .label = tab.label, .value = choices_mod.countText(c, tab, opts.loading_text), .selected = on, .enabled = !off });
+        ui.access.describe(c, head.index, .{ .role = .tab, .label = tab.label, .value = choices_mod.valueText(c, tab, opts.loading_text, opts.alert_text), .selected = on, .enabled = !off });
         g.atKeys(c, i, head.index);
         g.click(c, i, hit);
     }

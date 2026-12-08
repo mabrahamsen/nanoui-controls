@@ -2,6 +2,19 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## Unreleased
+
+### Added
+
+- Grid: sorting from the keys. With `sort` and a sortable column shown, the header is a stop for Tab of its own, before the rows': Left and Right move among the sortable titles shown, scrolling the one they reach into view, and Space or Enter sorts by the one at the keys, as a click does, a second press reversing it. The title at the keys is ringed, and a screen reader hears it as the keys move, its title, how it sorts now and the sort hint, and its press sorts by it. A keyboard user couldn't sort at all, and a screen reader heard the hint but couldn't press the title. A grid without sortable columns, or without `sort`, has no header stop.
+- Segmented and tabStrip: `alert_text` ("alert"), said after a count that alerts ("3, alert") or on its own. A choice that alerts with no count, or a count of 0, has a dot in the danger color after its label, 6 points across times `scale`; it showed nothing, so a tab couldn't ask for attention without a figure, and a screen reader never heard that one alerted.
+- Form: `after_text` on `PropertyOptions`, the words of what a `propertyOpen` draws after the value, which a screen reader hears after it ("~/Library/LaunchAgents, 3 property lists"). What is drawn there was never heard; it still isn't read, as it could be a button's.
+
+### Fixed
+
+- Form: a row's text field is named by the row's label whatever its own name. nanoui names a field by its placeholder, so the field kept it and the label was heard on its own; now the placeholder, or an `inputBox`'s `label`, goes first in the field's hint, unless it is the label's, the ⓘ's text after it, and the label isn't heard twice. A control of another kind is heard as before.
+- Sidebar: a `heading` with an empty title, a gap between rows, isn't described, and a screen reader no longer hears an empty heading.
+
 ## 0.13.2
 
 ### Changed

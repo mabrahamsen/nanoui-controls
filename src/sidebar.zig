@@ -413,7 +413,8 @@ pub fn SidebarOf(comptime Key: type) type {
         }
 
         /// A heading over the rows that follow ("Mailboxes"): text, which takes
-        /// no clicks.
+        /// no clicks. With an empty title it is a gap between rows, which a
+        /// screen reader passes.
         pub fn heading(sb: *Sb, title: []const u8) void {
             const c = sb.c;
             const k = sb.opts.scale;
@@ -425,7 +426,9 @@ pub fn SidebarOf(comptime Key: type) type {
             if (sb.opts.icons_only) {
                 ui.div(c).wFull().h(1).bg(t.border).end();
             } else ui.text(c, title, .{ .size = text - 1.5, .weight = .semibold, .color = t.muted });
-            ui.access.describe(c, h.index, .{ .role = .static_text, .label = title, .header = true });
+            if (title.len > 0) {
+                ui.access.describe(c, h.index, .{ .role = .static_text, .label = title, .header = true });
+            } else ui.access.hide(c, h.index);
         }
 
         /// A heading that folds the rows under it: draw them, then `end` the
