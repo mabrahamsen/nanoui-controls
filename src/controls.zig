@@ -228,6 +228,12 @@ const editable_text_mod = @import("editable_text.zig");
 pub const editableText = editable_text_mod.editableText;
 pub const EditableTextOptions = editable_text_mod.Options;
 
+const command_palette_mod = @import("command_palette.zig");
+pub const commandPalette = command_palette_mod.commandPalette;
+pub const CommandPalette = command_palette_mod.CommandPalette;
+pub const CommandPaletteItem = command_palette_mod.Item;
+pub const CommandPaletteOptions = command_palette_mod.Options;
+
 /// Figures as people read them: sizes, rates, counts, clocks, spans of
 /// time and paths (`format.zig`).
 pub const format = @import("format.zig");
@@ -290,6 +296,7 @@ test {
     _ = header_mod;
     _ = input_box_mod;
     _ = editable_text_mod;
+    _ = command_palette_mod;
     _ = @import("parts.zig");
     _ = @import("buttons.zig");
 }
