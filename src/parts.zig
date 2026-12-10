@@ -32,12 +32,13 @@ pub fn statusColor(t: kit.Tokens, status: kit.Status, color: ?ui.Color, neutral:
 pub const text_contrast: f32 = 4.5;
 
 /// `col` for text, or a shade of it toward the theme's text, enough to
-/// read at `text_contrast` over the background and over a surface, each
-/// tinted with `col` at `tint`'s opacity: a status's color reads faint as
-/// text in the light theme, a success's green above all. The dot, icon,
-/// tint and border beside it keep `col`.
+/// read at `text_contrast` over the background, a surface and a hovered
+/// one (a hovered card, `stat` or row), each tinted with `col` at
+/// `tint`'s opacity: a status's color reads faint as text in the light
+/// theme, a success's green above all. The dot, icon, tint and border
+/// beside it keep `col`.
 pub fn readable(t: kit.Tokens, col: ui.Color, tint: f32) ui.Color {
-    return readableOn(t, col, &.{ t.background.mix(col, tint), t.surface.mix(col, tint) });
+    return readableOn(t, col, &.{ t.background.mix(col, tint), t.surface.mix(col, tint), t.surface_hover.mix(col, tint) });
 }
 
 /// `col` for text, or a shade of it toward the theme's text, enough to
@@ -237,7 +238,7 @@ pub fn centeredText(c: *ui.Context, text: []const u8, style: ui.TextStyle) void 
     ui.text(c, text, wrapped);
 }
 
-test "status text reads at 4.5:1 on its tint in the light and dark themes, a success's green darkened in the light" {
+test "status text reads at 4.5:1 on its tint, on a surface hovered too, in the light and dark themes, a success's green darkened in the light" {
     const T = struct {
         fn view(_: *@This(), _: *ui.Context) void {}
     };
@@ -253,6 +254,10 @@ test "status text reads at 4.5:1 on its tint in the light and dark themes, a suc
             const ink = readable(tk, col, 0.08);
             try std.testing.expect(contrast(ink, tk.background.mix(col, 0.08)) >= text_contrast);
             try std.testing.expect(contrast(ink, tk.surface.mix(col, 0.08)) >= text_contrast);
+            try std.testing.expect(contrast(ink, tk.surface_hover.mix(col, 0.08)) >= text_contrast);
+            // A figure in the status's color, untinted, on a hovered box.
+            const figure = statusColor(tk, s, null, .text);
+            try std.testing.expect(contrast(readable(tk, figure, 0), tk.surface_hover) >= text_contrast);
         }
         // Where it reads already, it is as it is.
         try std.testing.expectEqual(tk.foreground, readable(tk, tk.foreground, 0));

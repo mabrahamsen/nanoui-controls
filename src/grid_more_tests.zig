@@ -168,6 +168,36 @@ test "cards have room between them, the selected one in the accent, and a status
     try std.testing.expect(danger and accent);
 }
 
+test "a card at the keys keeps its ring over its status, and is edged in the status once the keys move on" {
+    var x: Runs = .{ .cards = true, .selected = 1 };
+    var t: ui.Tester = undefined;
+    try start(&x, &t, Runs.view);
+    defer t.deinit();
+    t.key(.tab);
+    t.settle(1);
+    const tk = kit.tokens(&t.ctx);
+    const danger = kit.statusColor(tk, .danger);
+    const ring = @import("focus.zig").ringIn(&t.ctx, tk.primary);
+    // The borders of the cards, in order.
+    const Borders = struct {
+        fn of(tt: *ui.Tester, out: *[3]ui.Color) void {
+            var n: usize = 0;
+            for (tt.ctx.nodes.items) |node| if (node.style.border) |b| if (n < 3) {
+                out[n] = b;
+                n += 1;
+            };
+        }
+    };
+    var b: [3]ui.Color = undefined;
+    Borders.of(&t, &b);
+    try std.testing.expectEqual(ring, b[1]);
+    t.key(.down);
+    t.settle(1);
+    Borders.of(&t, &b);
+    try std.testing.expectEqual(danger, b[1]);
+    try std.testing.expectEqual(ring, b[2]);
+}
+
 test "a status on a plain row is a bar at its leading edge" {
     var x: Runs = .{};
     var t: ui.Tester = undefined;

@@ -51,5 +51,5 @@ if (controls.tabStrip(c, &tabs, &tab, .{})) scrollToTop();
 
 - A screen reader hears the tabs as a list, named by `label` ("Views"), and each as a tab in it, with its count or `loading_text` as its value, then `alert_text` if it alerts; the chosen tab as Tab arrives and as the arrows move.
 - `tabStripOf` keeps the tab as an enum's value. `tabStripOpen` leaves the tabs' line open for a button at its end; its `end()` draws the rule and says whether the tab changed.
-- Tabs too many for the strip scroll sideways, by the wheel (either way) and the trackpad, between chevrons at its ends that page through them; the chosen tab, by a click, the keys or the caller, is scrolled into view; one wider than the strip, to its start. Tabs that fit have no chevrons.
+- Tabs too many for the strip scroll sideways, by the wheel (either way) and the trackpad, between chevrons at its ends that page through them; the chosen tab, by a click, the keys or the caller, is scrolled into view; one wider than the strip, to its start. Tabs that fit have no chevrons. With a box of the caller's after the tabs that grows too (a spacer before a button), the chevrons go only once the strip has grown, or the tabs narrowed, since they last overflowed without them, so they don't come and go each frame.
 - `size` or `text_size`, `max_count`, `disabled` and `scale`.
