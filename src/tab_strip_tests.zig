@@ -328,6 +328,76 @@ test "a tab wider than the strip is scrolled to its start once, and asks for no 
     try std.testing.expect(!x.asked and !t.ctx.animating);
 }
 
+/// Tabs in an open strip with a spacer after them, before a button at the
+/// line's end: two boxes that grow, sharing the room the chevrons leave.
+const Spaced = struct {
+    index: usize = 0,
+    width: f32 = 0,
+    /// The last pass of the last frame asked for another.
+    asked: bool = false,
+    fn view(x: *Spaced, c: *ui.Context) void {
+        const root = ui.div(c).column().w(x.width).p(8);
+        defer root.end();
+        var s = strip_mod.tabStripOpen(c, &Many.tabs, &x.index, .{});
+        ui.spacer(c);
+        _ = kit.button(c, "Manage", .{ .size = .xs });
+        _ = s.end();
+        x.asked = c.changed;
+    }
+
+    /// Whether the tabs of a strip `width` wide overflow their room
+    /// without chevrons: the strip's first choice, from its first frame
+    /// laid out, which has none.
+    fn overflows(width: f32) !bool {
+        var x: Spaced = .{ .width = width };
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, view), .{ .width = 2400, .height = 100 });
+        defer t.deinit();
+        t.frame();
+        return chevrons(&t) > 0;
+    }
+};
+
+test "chevrons settle when the caller's own after the tabs grows too, and go once the strip widens" {
+    // The narrowest strip whose tabs fit without chevrons, as its text
+    // measures here.
+    var lo: f32 = 300;
+    var hi: f32 = 2300;
+    try std.testing.expect(try Spaced.overflows(lo) and !try Spaced.overflows(hi));
+    while (hi - lo > 1) {
+        const mid = (lo + hi) / 2;
+        if (try Spaced.overflows(mid)) lo = mid else hi = mid;
+    }
+    // A little narrower, the tabs overflow without chevrons, and get half
+    // the chevrons' room once they are up: they would fit in the room
+    // reckoned without them, but not in what they would get.
+    var x: Spaced = .{ .width = hi - 20 };
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Spaced.view), .{ .width = 2400, .height = 100 });
+    defer t.deinit();
+    for (0..4) |_| t.frame();
+    for (0..5) |_| {
+        t.frame();
+        try std.testing.expect(!x.asked);
+        try std.testing.expectEqual(@as(u32, 1), t.ctx.stats.passes);
+        try std.testing.expectEqual(@as(usize, 2), chevrons(&t));
+    }
+    // Wide enough for the tabs without them, they go, and that settles.
+    x.width = hi + 100;
+    for (0..4) |_| t.frame();
+    try std.testing.expectEqual(@as(usize, 0), chevrons(&t));
+    t.frame();
+    try std.testing.expect(!x.asked);
+    // Narrowed again, they come back and stay.
+    x.width = hi - 20;
+    for (0..4) |_| t.frame();
+    for (0..3) |_| {
+        t.frame();
+        try std.testing.expect(!x.asked);
+        try std.testing.expectEqual(@as(usize, 2), chevrons(&t));
+    }
+}
+
 test "tabs that fit have no chevrons" {
     var x: Tabs = .{};
     var t: ui.Tester = undefined;

@@ -2,6 +2,15 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## 0.14.1
+
+### Fixed
+
+- Text inked to read at 4.5:1 reads on a hovered surface too: a pill's label given no color, a chip's, a stat's figure, a notice's title, a gauge's words, a panel's and a folding heading's tinted title and an editable text's problem were held over the background and a surface, while a hovered card row, stat, bar list row or editable text puts them on the theme's hovered surface, where they read at 3.7 to 4.5:1 in nanoui's themes. They are a shade nearer the theme's text there; a color that reads on all three is as it was. An alerting count's figure is held over its badge's own fill.
+- Grid: the card at the keys keeps its ring over a row's `status`, whose border took the ring's place, so nothing showed where the keys were.
+- Tab strip: with a box of the caller's after the tabs that grows too, such as a spacer before a button at the line's end, the chevrons no longer come and go each frame. The two boxes share the room the chevrons leave, so for tabs between the two widths the chevrons went, the tabs overflowed, they came back, and the window drew at the display's rate. They go once the strip has grown, or the tabs narrowed, since the tabs last overflowed without them.
+- The charts page names `trend` among the charts that can be inspected, with `interactive` and its `tips`; it said to use `line` or `bars` for that.
+
 ## 0.14.0
 
 ### Added

@@ -274,7 +274,8 @@ pub fn fadeFrom(g: *Grid, o: Opening) void {
     c.animationFrame();
 }
 
-/// The row's edge in `s`'s color (`Row.status`).
+/// The row's edge in `s`'s color (`Row.status`): a card's border, but
+/// for the card at the keys while it shows its ring.
 pub fn rowStatus(g: *Grid, s: kit.Status) void {
     const r = g.row orelse return;
     const c = g.c;
@@ -282,7 +283,9 @@ pub fn rowStatus(g: *Grid, s: kit.Status) void {
     const k = g.opts.scale;
     const color = if (s == .neutral) t.primary else kit.statusColor(t, s);
     if (g.opts.row_style == .cards) {
-        _ = r.border(color);
+        // The card at the keys keeps its ring, which the status's border
+        // would take the place of.
+        if (!(g.row_at_keys and focus.showRing(c, true))) _ = r.border(color);
         return;
     }
     cells.endCell(g);

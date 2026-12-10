@@ -152,6 +152,7 @@ pub fn tabStripOpen(c: *ui.Context, tabs: []const Choice, index: *usize, opts: O
     const tabs_size = measure.lastSize(c, tabs_row.index);
     tabs_row.end();
     const room = measure.lastSize(c, view.index);
+    const strip_size = measure.lastSize(c, strip.index);
     // The wheel pans the tabs, across or down, while the pointer is over
     // them, rather than a page they are in.
     if (kept.over and view.hovered()) {
@@ -167,6 +168,18 @@ pub fn tabStripOpen(c: *ui.Context, tabs: []const Choice, index: *usize, opts: O
         const whole = last.w + if (kept.laid) chevrons else 0;
         const was = kept.over;
         kept.over = ts.w > whole + 0.5;
+        // Laid out with chevrons, the room without them is reckoned, and
+        // is too much where the caller's own after the tabs grows too and
+        // shares it. So they go only once the strip is wider, or the tabs
+        // narrower, than when they last overflowed without them: else
+        // they would overflow again, and the chevrons come and go each
+        // frame.
+        const strip_w = if (strip_size) |s| s.w else 0;
+        if (was and kept.laid and !kept.over and strip_w <= kept.bare_strip + 0.5 and ts.w >= kept.bare_tabs - 0.5) kept.over = true;
+        if (kept.over and !kept.laid) {
+            kept.bare_strip = strip_w;
+            kept.bare_tabs = ts.w;
+        }
         // The chevrons come or go in this frame, built again.
         if (kept.over != was) c.changed = true;
         const r: ui.Size = .{ .w = whole - if (kept.over) chevrons else 0, .h = last.h };
@@ -217,6 +230,10 @@ const Kept = struct {
     offset: f32 = 0,
     /// The tab last scrolled into view.
     revealed: ?usize = null,
+    /// The strip's width and the tabs' when they last overflowed their
+    /// room without chevrons.
+    bare_strip: f32 = 0,
+    bare_tabs: f32 = 0,
 };
 
 /// A chevron's width and height, in points before `scale`.

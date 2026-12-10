@@ -122,7 +122,8 @@ pub const Row = struct {
     grid: *Grid,
 
     /// Tints the row's edge in `s`'s color, a card's border or a plain
-    /// row's leading edge: a failed run, a warning. Call it before the
+    /// row's leading edge: a failed run, a warning. The card at the keys
+    /// keeps its ring over it while the ring shows. Call it before the
     /// row's cells.
     pub fn status(r: Row, s: kit.Status) void {
         rows.rowStatus(r.grid, s);
