@@ -2,6 +2,12 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## 0.14.3
+
+### Changed
+
+- Built on nanoui 0.15.0, which an app using these controls must pin too. A theme can now set its warning and info colors, and the controls' warning and info take them: a notice's, a pill's, a callout's, an icon tile's, a panel's, a form section's and a grid row's. Nothing else changes.
+
 ## 0.14.2
 
 ### Fixed
