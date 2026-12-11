@@ -93,7 +93,7 @@ pub fn line(c: *ui.Context, series: []const Series, opts: Options) Line {
     // keys don't stop on them.
     var longest: usize = 0;
     for (series) |s| longest = @max(longest, @min(s.values.len, opts.capacity));
-    const in: chart.Inspect = if (opts.interactive) .beginFrom(c, box.index, opts.capacity, opts.capacity - longest, true) else .{};
+    const in: chart.Inspect = if (opts.interactive) .beginFrom(c, box.index, opts.capacity, opts.capacity - longest, pad) else .{};
     // The ticks and the value lines first, so the canvas draws over them,
     // and the value lines over the ticks.
     if (opts.ticks > 0) {

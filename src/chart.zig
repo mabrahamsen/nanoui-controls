@@ -359,25 +359,32 @@ pub fn describeScale(c: *ui.Context, index: u32, label: []const u8, value: []con
     ui.access.describe(c, index, .{ .role = .image, .label = label, .value = value, .hint = hint });
 }
 
+/// How far along points inset `p` from each side of a box `w` wide a
+/// place `x` into it is, from 0 at the first point to 1 at the last.
+fn along(x: f32, w: f32, p: f32) f32 {
+    const span = w - 2 * p;
+    return if (span > 0) (x - p) / span else x / w;
+}
+
 /// What the pointer or the keys point at in a chart of `count` slots
 /// across box `index`: the pointer's slot when it moves over the chart,
 /// and, while the chart has the keyboard, the one Left and Right (and
 /// Home and End) move to from there, until the pointer moves again. The
 /// box takes the keyboard on a click or Tab. Slots are `count` equal
-/// widths, or with `points`, points from one end to the other, the
-/// nearest taken.
+/// widths, or with `points`, points from one end to the other, inset that
+/// far from each side as a line draws them, the nearest taken.
 pub const Inspect = struct {
     current: ?usize = null,
     focused: bool = false,
     id: u64 = 0,
 
-    pub fn begin(c: *ui.Context, index: u32, count: usize, points: bool) Inspect {
+    pub fn begin(c: *ui.Context, index: u32, count: usize, points: ?f32) Inspect {
         return beginFrom(c, index, count, 0, points);
     }
 
     /// As `begin`, the slots before `first` empty: neither the pointer nor
     /// the keys stop on them.
-    pub fn beginFrom(c: *ui.Context, index: u32, count: usize, first: usize, points: bool) Inspect {
+    pub fn beginFrom(c: *ui.Context, index: u32, count: usize, first: usize, points: ?f32) Inspect {
         // Not a button: Enter and Space are left for what comes after it.
         // With nothing to point at, Tab passes it by.
         const it = c.interact(index, .{ .focusable = count > first, .text = true });
@@ -401,8 +408,8 @@ pub const Inspect = struct {
             if (it.rect) |r| if (r.w > 0 and kept.x != c.input.mouse.x) {
                 kept.x = c.input.mouse.x;
                 const n: f32 = @floatFromInt(count);
-                const x = (c.input.mouse.x - r.x) / r.w;
-                kept.slot = @intFromFloat(std.math.clamp(if (points) @round(x * (n - 1)) else x * n, 0, n - 1));
+                const x = c.input.mouse.x - r.x;
+                kept.slot = @intFromFloat(std.math.clamp(if (points) |p| @round(along(x, r.w, p) * (n - 1)) else x / r.w * n, 0, n - 1));
                 kept.voiced = false;
             };
         }
