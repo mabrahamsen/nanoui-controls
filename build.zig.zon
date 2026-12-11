@@ -6,8 +6,8 @@
     .dependencies = .{
         // The latest nanoui release: an app using these controls pins the same one.
         .nanoui = .{
-            .url = "git+https://github.com/justrach/nanoui?ref=v0.14.17#0ebfc70063a08a261352d2485288959d1a8ab9e0",
-            .hash = "nanoui-0.14.17-we0KMY6ZbQDYm_voiBkWrW3nEuP7LPUA9p1DBKdxLF5O",
+            .url = "git+https://github.com/justrach/nanoui?ref=v0.15.0#0528aaa5a9fe2b2041b3ac8f6df0291acd1f5edc",
+            .hash = "nanoui-0.15.0-we0KMa4VeQC9jXmvwfN20_BAii-vOuMgwQj2u5ZLhXRb",
         },
     },
     .paths = .{ "build.zig", "build.zig.zon", "src", "README.md", "docs", "CHANGELOG.md", "LICENSE" },
