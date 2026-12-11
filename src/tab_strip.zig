@@ -137,7 +137,7 @@ pub fn tabStripOpen(c: *ui.Context, tabs: []const Choice, index: *usize, opts: O
             const ink = if (on) t.foreground else t.muted;
             if (tab.icon.len > 0) ui.icon(c, tab.icon, .{ .size = size * k, .color = ink });
             ui.text(c, tab.label, .{ .size = size, .weight = if (on) .semibold else .medium, .color = ink });
-            choices_mod.alertDot(c, tab, k);
+            choices_mod.alertDot(c, tab, false, k);
             if (tab.count != null or tab.loading) choices_mod.badge(c, tab, on, opts.max_count, k);
         }
         const bar = ui.div(c).wFull().h(2 * k).rounded(shape_mod.corner(1) * k);
