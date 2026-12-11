@@ -8,6 +8,7 @@ const kit = nanoui.kit;
 const seg_mod = @import("segmented.zig");
 const segmented = seg_mod.segmented;
 const Choice = @import("choices.zig").Choice;
+const parts = @import("parts.zig");
 
 const Range = struct {
     index: usize = 0,
@@ -125,7 +126,7 @@ test "a screen reader hears each option as a radio button, with its count and th
 
 /// Options that alert, one with no count and one with a count.
 const Alerting = struct {
-    index: usize = 0,
+    index: usize = 2,
     const options = [_]Choice{ .{ .label = "New", .alert = true }, .{ .label = "Late", .count = 4, .alert = true }, .{ .label = "Done" } };
 
     fn view(x: *Alerting, c: *ui.Context) void {
@@ -152,6 +153,27 @@ test "an option that alerts with no count has a dot in the danger color, and is 
     try std.testing.expectEqualStrings("overdue", list.items[0].value);
     try std.testing.expectEqualStrings("4, overdue", list.items[1].value);
     try std.testing.expectEqualStrings("", list.items[2].value);
+}
+
+test "an alerting option's dot on the chosen segment is in its text color, which reads on the accent" {
+    for ([_]ui.Theme{ ui.Theme.light, ui.Theme.dark_theme }) |theme| {
+        var x: Alerting = .{ .index = 0 };
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, Alerting.view), .{ .width = 420, .height = 80, .theme = theme });
+        defer t.deinit();
+        t.settle(1);
+        var buf: [4]ui.Rect = undefined;
+        try std.testing.expectEqual(@as(usize, 0), @import("tab_strip_tests.zig").dots(&t, &buf).len);
+        const tk = kit.tokens(&t.ctx);
+        var dots: usize = 0;
+        for (t.ctx.nodes.items) |node| if (node.style.background) |bg| if (std.meta.eql(bg, tk.primary_foreground) and t.ctx.rects.get(node.id).?.w == 6) {
+            dots += 1;
+        };
+        try std.testing.expectEqual(@as(usize, 1), dots);
+        // A mark reads at 3:1 on what is behind it; the danger color didn't.
+        try std.testing.expect(parts.contrast(tk.primary_foreground, tk.primary) >= 3);
+        if (!theme.dark) try std.testing.expect(parts.contrast(tk.danger, tk.primary) < 1.5);
+    }
 }
 
 test "segmentedOf keeps an enum's value, and draws as the index it replaces" {

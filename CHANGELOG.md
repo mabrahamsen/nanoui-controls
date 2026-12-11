@@ -2,6 +2,13 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## 0.14.2
+
+### Fixed
+
+- Line: the pointer resting on a point near either end picks that point. A line draws its points in from the chart's sides, while the pointer was measured across the whole width, so where readings are closer than about 7 points, the pointer on one of the first or last few dots picked the reading beside it, and the marker and the tooltip showed that one. `bars` is as before.
+- Segmented: an option that alerts with no count has its dot in the accent's text color while it is chosen. A danger-colored dot on the accent was told from it by its hue alone, at about 1:1 in nanoui's light theme. Elsewhere, and on a tab strip, the dot is the danger color as before.
+
 ## 0.14.1
 
 ### Fixed

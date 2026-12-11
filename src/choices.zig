@@ -179,10 +179,13 @@ pub fn valueText(c: *ui.Context, choice: Choice, loading_text: []const u8, alert
 }
 
 /// A dot in the danger color, 6 points across before `scale`, for an
-/// option that alerts with no count to tint: none, 0, or not loading.
-pub fn alertDot(c: *ui.Context, choice: Choice, k: f32) void {
+/// option that alerts with no count to tint: none, 0, or not loading. On
+/// the accent's fill (`on_accent`, a chosen segment), where the danger
+/// color shows by its hue alone, it is the accent's text color.
+pub fn alertDot(c: *ui.Context, choice: Choice, on_accent: bool, k: f32) void {
     if (!choice.alert or choice.loading or (choice.count orelse 0) > 0) return;
-    parts.dot(c, kit.tokens(c).danger, 6 * k, 0);
+    const t = kit.tokens(c);
+    parts.dot(c, if (on_accent) t.primary_foreground else t.danger, 6 * k, 0);
 }
 
 /// An option's count as a badge: the accent on the chosen one (`on`), the

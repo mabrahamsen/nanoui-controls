@@ -90,6 +90,46 @@ test "an interactive line follows the pointer to the nearest reading, and says i
     try std.testing.expectEqual(@as(?usize, null), d.current);
 }
 
+/// 121 readings across 400 points, 3.3 points apart: closer than the
+/// points' inset from the sides, twice over.
+const Dense = struct {
+    current: ?usize = null,
+    const read = blk: {
+        var r: [121]f32 = undefined;
+        for (&r, 0..) |*v, i| v.* = @floatFromInt(i % 7);
+        break :blk r;
+    };
+    fn view(d: *Dense, c: *ui.Context) void {
+        const root = ui.div(c).column().sizeFull();
+        defer root.end();
+        var l = line(c, &.{.{ .values = &read }}, .{ .capacity = read.len, .height = .{ .px = 60 }, .interactive = true, .label = "Dense" });
+        d.current = l.current;
+        l.end();
+    }
+};
+
+test "the pointer on a dense line's dot picks that dot's reading, at the ends too" {
+    var d: Dense = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&d, Dense.view), .{ .width = 400, .height = 100 });
+    defer t.deinit();
+    t.settle(1);
+    // Point i is drawn 3.5 points in from the sides, then evenly.
+    const n = Dense.read.len;
+    for ([_]usize{ 0, 1, 2, 60, n - 3, n - 2, n - 1 }) |i| {
+        t.moveTo(3.5 + @as(f32, @floatFromInt(i)) * (400 - 7) / @as(f32, @floatFromInt(n - 1)), 30);
+        t.settle(1);
+        try std.testing.expectEqual(@as(?usize, i), d.current);
+    }
+    // The pointer at the very edges still picks the ends.
+    t.moveTo(0, 30);
+    t.settle(1);
+    try std.testing.expectEqual(@as(?usize, 0), d.current);
+    t.moveTo(399.5, 30);
+    t.settle(1);
+    try std.testing.expectEqual(@as(?usize, n - 1), d.current);
+}
+
 test "an interactive line takes the keyboard, and a screen reader hears the current reading" {
     var d: Disk = .{};
     var t: ui.Tester = undefined;

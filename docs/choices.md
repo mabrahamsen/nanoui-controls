@@ -6,7 +6,7 @@ One choice out of a few or several: `segmented` and `tabStrip` among labels, `ca
 
 ## segmented
 
-One choice out of a few, as one bordered group, the chosen option filled with the accent: nanoui's `ui.segmented` with the keyboard, counts and icons. Each option is a `Choice`, which `tabStrip` takes too: a `label`, an `icon`, a `count` in a badge (or a spinner while it is `loading`, and in the danger color's tint with `alert`, its figure in a shade of it that reads at 4.5:1), `disabled`, and a `tooltip`. An option that alerts with no count, or a count of 0, has a dot in the danger color after its label instead, 6 points across times `scale`.
+One choice out of a few, as one bordered group, the chosen option filled with the accent: nanoui's `ui.segmented` with the keyboard, counts and icons. Each option is a `Choice`, which `tabStrip` takes too: a `label`, an `icon`, a `count` in a badge (or a spinner while it is `loading`, and in the danger color's tint with `alert`, its figure in a shade of it that reads at 4.5:1), `disabled`, and a `tooltip`. An option that alerts with no count, or a count of 0, has a dot in the danger color after its label instead, 6 points across times `scale`; on the chosen segment, whose accent would hide a danger-colored dot, it is the accent's text color.
 
 ```zig
 const ranges = [_]controls.Choice{ .{ .label = "Today" }, .{ .label = "Week", .count = 12 } };

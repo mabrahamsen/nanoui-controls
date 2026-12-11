@@ -253,7 +253,7 @@ fn open(c: *ui.Context, opts: Options, given: ?ticks_mod.Ticks) Bars {
     // Without gaps, the slots overlap by a point, as a meter's segments.
     const row = ui.div(c).row().gap(if (opts.gap) |g| (if (g > 0) g * k else -1) else 1);
     frame.size(c, row.index, .fill, if (framed) opts.height else .fill);
-    const in: chart.Inspect = if (opts.interactive) .beginFrom(c, row.index, opts.count, empty, false) else .{};
+    const in: chart.Inspect = if (opts.interactive) .beginFrom(c, row.index, opts.count, empty, null) else .{};
     // The ticks first, so the value lines are drawn over them.
     if (opts.ticks > 0 or given != null) {
         ticks_mod.draw(c, sc.ticks, opts.value_lines, chart.linesHeight(c, opts.height, k, row.index), 0, sc.lo, sc.hi, opts.axis == .none, k);

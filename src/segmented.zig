@@ -73,7 +73,7 @@ pub fn segmented(c: *ui.Context, choices: []const Choice, index: *usize, opts: O
             const ink = if (on) t.primary_foreground else t.muted;
             if (choice.icon.len > 0) ui.icon(c, choice.icon, .{ .size = size * k, .color = ink });
             ui.text(c, choice.label, .{ .size = size, .weight = if (on) .semibold else .regular, .color = ink });
-            choices_mod.alertDot(c, choice, k);
+            choices_mod.alertDot(c, choice, on, k);
             if (choice.count != null or choice.loading) choices_mod.badge(c, choice, false, opts.max_count, k);
         }
         ui.access.describe(c, seg.index, .{ .role = .radio_button, .label = choice.label, .value = choices_mod.valueText(c, choice, opts.loading_text, opts.alert_text), .hint = opts.label, .selected = on, .enabled = !off });
