@@ -2,7 +2,13 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
-## Unreleased
+## 0.18.0
+
+Calls that change, before and after:
+
+| Before | After |
+|---|---|
+| `l.current` on `line`, deprecated in 0.17.0 | `l.current_slot` |
 
 ### Added
 

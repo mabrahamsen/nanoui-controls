@@ -55,7 +55,7 @@ The app must pin the same nanoui release as this library, and hand the library i
 Add the library to the app's `build.zig.zon`:
 
 ```sh
-zig fetch --save "git+https://github.com/mabrahamsen/nanoui-controls?ref=v0.17.0"
+zig fetch --save "git+https://github.com/mabrahamsen/nanoui-controls?ref=v0.18.0"
 ```
 
 Then import its module next to nanoui's in `build.zig`:

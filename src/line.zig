@@ -152,7 +152,7 @@ pub fn line(c: *ui.Context, series: []const Series, opts: Options) Line {
             cv.circle(.{ .x = x, .y = at.y(f, h, pad) }, 2.5 * k, s.color orelse t.primary);
         }
     };
-    return .{ .current_slot = in.current, .current = in.current, .focused = in.focused, .top = peak, .bottom = opts.min, .c = c, .box = box, .frame = frame, .opts = opts, .series = series, .inspect = in, .ticks = ticks };
+    return .{ .current_slot = in.current, .focused = in.focused, .top = peak, .bottom = opts.min, .c = c, .box = box, .frame = frame, .opts = opts, .series = series, .inspect = in, .ticks = ticks };
 }
 
 /// How far the readings sit in from the chart's sides and top, so the
@@ -172,9 +172,6 @@ pub const Line = struct {
     /// counted from the left as `bars`' `current_slot` is; `reading` gives
     /// a series' reading in it.
     current_slot: ?usize,
-    /// Deprecated, and gone in the next minor release: `current_slot`,
-    /// which it is.
-    current: ?usize,
     /// The chart has the keyboard.
     focused: bool,
     /// The values at the chart's top and bottom this frame: `max`, or the
@@ -193,7 +190,7 @@ pub const Line = struct {
     tip: []const u8 = "",
 
     /// Series `s`'s reading in slot `i`, as drawn: null where it has none,
-    /// or one that is not a number. For a tooltip on `current`, without
+    /// or one that is not a number. For a tooltip on `current_slot`, without
     /// the arithmetic of a history shorter than the slots or kept in a
     /// ring.
     pub fn reading(l: *const Line, s: usize, i: usize) ?f32 {
