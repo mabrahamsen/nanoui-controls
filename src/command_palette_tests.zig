@@ -167,7 +167,7 @@ fn spansOf(t: *ui.Tester, s: []const u8) ![]const ui.Span {
     return error.TextNotFound;
 }
 
-test "the letters found are lit, semibold, in a shade of the accent that reads on the panel, letters of more than one byte whole" {
+test "the letters found are lit, semibold, in a shade of the accent that reads on the panel, letters of more than one byte whole, with their marks" {
     const items = [_]Item{ .{ .title = "Sign in" }, .{ .title = "Kjøkken" } };
     var x: App = .{ .items = &items };
     defer x.palette.deinit();
@@ -189,6 +189,15 @@ test "the letters found are lit, semibold, in a shade of the accent that reads o
     spans = try spansOf(&t, "Kjøkken");
     try testing.expectEqual(@as(usize, 1), spans.len);
     try testing.expectEqual(@as(u32, 5), spans[0].end);
+    // A letter lit with the mark written after it.
+    x.items = &.{.{ .title = "E\u{0301}clair" }};
+    x.palette.query.set("ecl");
+    t.frame();
+    spans = try spansOf(&t, "E\u{0301}clair");
+    try testing.expectEqual(@as(usize, 1), spans.len);
+    try testing.expectEqual(@as(u32, 0), spans[0].start);
+    try testing.expectEqual(@as(u32, 5), spans[0].end);
+    x.items = &items;
     // Nothing typed lights nothing.
     x.palette.query.set("");
     t.frame();
