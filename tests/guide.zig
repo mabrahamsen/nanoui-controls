@@ -208,6 +208,18 @@ const CommandPalette1 = struct {
     // end
 };
 
+const CommandPalette2 = struct {
+    const ui = @import("nanoui").ui;
+    const controls = @import("nanoui_controls");
+    const Device = struct { id: u32, name: []const u8, on: bool };
+    fn add(c: *ui.Context, list: *std.ArrayList(controls.CommandPaletteItem), device: Device) !void {
+        // guide: docs/command_palette.md 2
+        const id = (@as(u64, device.id) << 1) | @intFromBool(!device.on);
+        try list.append(c.alloc(), .{ .title = if (device.on) "Turn off" else "Turn on", .detail = device.name, .group = "Devices", .id = id });
+        // end
+    }
+};
+
 const Custom1 = struct {
     const ui = @import("nanoui").ui;
     const controls = @import("nanoui_controls");
@@ -602,15 +614,15 @@ const Readme2 = struct {
 
 /// Every example's function, so each is compiled.
 const examples = .{
-    Buttons1.frame,            Callout1.frame,     Caption1.frame,   Charts.trend,                Charts.line,
-    Charts.bars,               Charts.breakdown,   Charts.donut,     Charts.barList,              Charts.meter,
-    Charts.gauge,              Charts.stat,        Charts.legend,    Chips.input,                 Chips.chip,
-    Choices.segmented,         Choices.cardChoice, Choices.tabStrip, CommandPalette1.State.frame, Custom1.tile,
-    EditableText1.State.frame, Flow1.frame,        Form1.frame,      Grid1.frame,                 Grid2.frame,
-    Header1.frame,             IconTile1.frame,    InputBox1.frame,  Keyboard.setUp,              Keyboard.frame,
-    Notice1.frame,             Pager1.frame,       Panel1.frame,     Pill1.frame,                 Shape1.setUp,
-    Sidebar1.frame,            Sidebar2.frame,     Format1.frame,    Splitter1.frame,             Surface1.frame,
-    Swatches1.frame,           Theme1.frame,       Toasts1.frame,    Readme2.frame,
+    Buttons1.frame,    Callout1.frame,            Caption1.frame,   Charts.trend,                Charts.line,
+    Charts.bars,       Charts.breakdown,          Charts.donut,     Charts.barList,              Charts.meter,
+    Charts.gauge,      Charts.stat,               Charts.legend,    Chips.input,                 Chips.chip,
+    Choices.segmented, Choices.cardChoice,        Choices.tabStrip, CommandPalette1.State.frame, CommandPalette2.add,
+    Custom1.tile,      EditableText1.State.frame, Flow1.frame,      Form1.frame,                 Grid1.frame,
+    Grid2.frame,       Header1.frame,             IconTile1.frame,  InputBox1.frame,             Keyboard.setUp,
+    Keyboard.frame,    Notice1.frame,             Pager1.frame,     Panel1.frame,                Pill1.frame,
+    Shape1.setUp,      Sidebar1.frame,            Sidebar2.frame,   Format1.frame,               Splitter1.frame,
+    Surface1.frame,    Swatches1.frame,           Theme1.frame,     Toasts1.frame,               Readme2.frame,
 };
 
 test "every example compiles" {

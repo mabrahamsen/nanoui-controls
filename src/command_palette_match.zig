@@ -3,7 +3,9 @@
 //! necessarily together ("lgn" finds "login"), or the word whole in its
 //! keywords, group or detail, the likeliest first. Case is set aside, in
 //! Latin, Greek and Cyrillic, and a Latin letter's marks too, so
-//! "kjokken" finds "Kjøkken". Private to the palette.
+//! "kjokken" finds "Kjøkken", whether a mark is written in one character
+//! with its letter (é) or after it (e and U+0301). Private to the
+//! palette.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
@@ -143,6 +145,10 @@ pub fn holds(text: []const u8, word: []const u8) ?i32 {
     while (i < text.len) {
         const n = std.unicode.utf8ByteSequenceLength(text[i]) catch return found;
         const cp = std.unicode.utf8Decode(text[i .. i + n]) catch return found;
+        if (isMark(cp)) {
+            i += n;
+            continue;
+        }
         if (startsWith(text[i..], word)) {
             if (startsWord(prev, cp)) return 10;
             found = 0;
@@ -158,18 +164,48 @@ pub fn holds(text: []const u8, word: []const u8) ?i32 {
 fn startsWith(text: []const u8, prefix: []const u8) bool {
     var ti = std.unicode.Utf8View.initUnchecked(text).iterator();
     var pi = std.unicode.Utf8View.initUnchecked(prefix).iterator();
-    while (pi.nextCodepoint()) |want| {
-        const got = ti.nextCodepoint() orelse return false;
+    while (nextLetter(&pi)) |want| {
+        const got = nextLetter(&ti) orelse return false;
         if (!same(got, want)) return false;
     }
     return true;
 }
 
+/// The next character of `it` that isn't a mark on the one before.
+fn nextLetter(it: *std.unicode.Utf8Iterator) ?u21 {
+    while (it.nextCodepoint()) |cp| if (!isMark(cp)) return cp;
+    return null;
+}
+
+/// Whether `cp` is a mark written after its letter, which it combines
+/// with (U+0301, an acute): set aside, as a letter's marks are.
+fn isMark(cp: u21) bool {
+    return switch (cp) {
+        0x300...0x36F, 0x1AB0...0x1AFF, 0x1DC0...0x1DFF, 0x20D0...0x20FF, 0xFE20...0xFE2F => true,
+        else => false,
+    };
+}
+
+/// The byte after the marks that start at `i` in `s`, which is UTF-8:
+/// `i` itself where none do.
+pub fn pastMarks(s: []const u8, i: usize) usize {
+    var at = i;
+    while (at < s.len) {
+        const n = std.unicode.utf8ByteSequenceLength(s[at]) catch return at;
+        if (at + n > s.len) return at;
+        const cp = std.unicode.utf8Decode(s[at .. at + n]) catch return at;
+        if (!isMark(cp)) return at;
+        at += n;
+    }
+    return at;
+}
+
 /// A letter of a text, and the byte it starts at.
 const Letter = struct { cp: u21, at: u16 };
 
-/// The letters of `s` into `out`, and how many; null where `s` isn't
-/// UTF-8, or holds more than `out` and isn't to be `cut` short there.
+/// The letters of `s` into `out`, its marks set aside, and how many;
+/// null where `s` isn't UTF-8, or holds more than `out` and isn't to be
+/// `cut` short there.
 fn letters(s: []const u8, out: []Letter, cut: bool) ?usize {
     var n: usize = 0;
     var i: usize = 0;
@@ -178,9 +214,10 @@ fn letters(s: []const u8, out: []Letter, cut: bool) ?usize {
         const len = std.unicode.utf8ByteSequenceLength(s[i]) catch return null;
         if (i + len > s.len) return null;
         const cp = std.unicode.utf8Decode(s[i .. i + len]) catch return null;
-        out[n] = .{ .cp = cp, .at = @intCast(i) };
-        n += 1;
         i += len;
+        if (isMark(cp)) continue;
+        out[n] = .{ .cp = cp, .at = @intCast(i - len) };
+        n += 1;
     }
     return n;
 }
@@ -352,4 +389,19 @@ test "a text holds a word whole, more where it starts one of its words" {
     try testing.expectEqual(@as(?i32, 10), holds("Kjøkken", "kjokk"));
     try testing.expectEqual(@as(?i32, null), holds("login", "lgn"));
     try testing.expectEqual(@as(?i32, null), holds("\xff", "a"));
+}
+
+test "a mark written after its letter is set aside, in the word and in the text, either way round" {
+    const decomposed = "E\u{0301}clair";
+    try testing.expect(loose("E\u{0301}cl", "Éclair", null) != null);
+    try testing.expect(loose("écl", decomposed, null) != null);
+    try testing.expect(loose("ecl", decomposed, null) != null);
+    try testing.expect(loose("e\u{0301}cl", decomposed, null) != null);
+    // The letters' offsets pass over the mark.
+    try testing.expectEqualSlices(u16, &.{ 0, 3, 4 }, try placesOf("ecl", decomposed));
+    try testing.expectEqual(@as(?i32, 10), holds("Cre\u{0300}me bru\u{0302}le\u{0301}e", "brulee"));
+    try testing.expectEqual(@as(?i32, 10), holds("Crème brûlée", "bru\u{0302}le\u{0301}e"));
+    try testing.expectEqual(@as(?i32, 10), holds("Cre\u{0300}me bru\u{0302}le\u{0301}e", "brûlée"));
+    try testing.expectEqual(@as(usize, 3), pastMarks(decomposed, 1));
+    try testing.expectEqual(@as(usize, 3), pastMarks(decomposed, 3));
 }
