@@ -372,11 +372,11 @@ test "a cut-off cell shows its whole text on hover, and a whole one doesn't" {
     t.moveTo(360, row.y + row.h / 2);
     t.advance(0.2);
     try std.testing.expectEqual(@as(usize, 0), countText(&t, Sizes.long));
-    t.settle(1);
+    t.advance(1);
     try std.testing.expectEqual(@as(usize, 1), countText(&t, Sizes.long));
     // A whole one shows none, and the cut one's goes.
     t.moveTo(row.x + 2, row.y + row.h / 2);
-    t.settle(1);
+    t.advance(1);
     try std.testing.expectEqual(@as(usize, 0), countText(&t, Sizes.long));
     try std.testing.expectEqual(@as(usize, 1), countText(&t, "file 1"));
 }
@@ -389,11 +389,11 @@ test "a grid whose rows aren't clickable shows its cut-off cells' tooltips too, 
     t.settle(1);
     const row = t.findText("file 1").?;
     t.moveTo(360, row.y + row.h / 2);
-    t.settle(1);
+    t.advance(1);
     try std.testing.expectEqual(@as(usize, 1), countText(&t, Sizes.long));
     try std.testing.expect(!t.ctx.cursor_hand);
     t.moveTo(row.x + 2, row.y + row.h / 2);
-    t.settle(1);
+    t.advance(1);
     try std.testing.expectEqual(@as(usize, 0), countText(&t, Sizes.long));
 }
 

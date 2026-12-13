@@ -1,0 +1,130 @@
+//! What shows while something is awaited: a spinner, a progress bar and a
+//! placeholder that breathes where content will be, in the kit's look.
+//! The spinner and the placeholder move in steps, each asking for the
+//! frame its next step is drawn in (`frameIn`): a spinner 10 frames a
+//! second, a placeholder 24, where the kit's draw a frame at every
+//! refresh of the display. A window waits for such a frame on every
+//! platform, whatever else asks for one later. Under Reduce Motion nothing
+//! moves, and they ask for no frames. Not a control of its own.
+//!
+//!     loading.spinner(c, .{ .size = 14, .color = t.primary });
+//!     loading.progress(c, null, .{ .height = 3 });
+//!     loading.skeleton(c, .{ .height = 12 });
+const std = @import("std");
+const nanoui = @import("nanoui");
+const ui = nanoui.ui;
+const theme = @import("theme.zig");
+
+/// Whether the system asks for less motion.
+fn still(c: *const ui.Context) bool {
+    return c.reduce_motion or c.reduced_motion;
+}
+
+/// How long the spinner's bright dot stays on a dot: round the ring every
+/// 0.8 s.
+pub const dot_seconds: f64 = 1.0 / (1.25 * 8.0);
+
+/// How long a placeholder takes to fade and come back, and how often it
+/// is drawn meanwhile.
+pub const breathe_seconds: f64 = 1.6;
+pub const breathe_step: f64 = 1.0 / 24.0;
+
+pub const SpinnerOptions = struct {
+    /// Its width across, in points.
+    size: f32 = 16,
+    /// Null takes the theme's muted text.
+    color: ?ui.Color = null,
+};
+
+/// Eight dots in a ring, one bright and those behind it fading, the bright
+/// one running round clockwise; at the top under Reduce Motion.
+pub fn spinner(c: *ui.Context, opts: SpinnerOptions) void {
+    const col = opts.color orelse theme.tokens(c).muted;
+    const box = ui.div(c).w(opts.size).h(opts.size);
+    defer box.end();
+    const n = 8;
+    // Which dot is brightest, moving clockwise a dot a step; a frame woken
+    // a little early counts as on the step it was asked for.
+    var head: usize = 0;
+    if (!still(c)) {
+        const steps = @floor(c.time / dot_seconds + 0.01);
+        head = @intFromFloat(@mod(steps, n));
+        c.frameIn(@floatCast(@max(0.001, (steps + 1) * dot_seconds - c.time)));
+    }
+    const dot = @max(1.5, opts.size * 0.2);
+    const r = (opts.size - dot) / 2;
+    for (0..n) |i| {
+        const a = @as(f32, @floatFromInt(i)) / n * 2 * std.math.pi;
+        // Brightest at the head, fading behind it (counterclockwise).
+        const behind: f32 = @floatFromInt((head + n - i) % n);
+        const alpha = 0.2 + 0.8 * (1 - behind / n);
+        _ = c.leaf(.{
+            .absolute = true,
+            .offset = .{ .x = opts.size / 2 + r * @sin(a) - dot / 2, .y = opts.size / 2 - r * @cos(a) - dot / 2 },
+            .width = .{ .px = dot },
+            .height = .{ .px = dot },
+            .radius = dot / 2,
+            .background = col.alpha(alpha),
+        }, .none, null);
+    }
+}
+
+pub const ProgressOptions = struct {
+    /// Its thickness, in points.
+    height: f32 = 6,
+    width: ui.Length = .fill,
+};
+
+/// A bar `value` (0 to 1) full in the theme's accent, easing there; null,
+/// a part of it running back and forth (it isn't known how far along it
+/// is), or under Reduce Motion lit in its middle.
+pub fn progress(c: *ui.Context, value: ?f32, opts: ProgressOptions) void {
+    const t = theme.tokens(c);
+    const track = ui.div(c).row().h(opts.height).roundedFull().bg(t.surface_hover.mix(t.border, 0.5)).clip();
+    // The parts in it have no width of their own: a bar as wide as it
+    // likes is 200 points, whatever its value.
+    const preferred = 200;
+    c.node(track.index).style.width = if (opts.width == .auto) .{ .px = preferred } else opts.width;
+    defer track.end();
+    const fraction: ?f32 = if (value) |v| if (std.math.isNan(v)) null else std.math.clamp(v, 0, 1) else null;
+    if (fraction) |v| {
+        const shown = ui.motion.number(c, "progress", v, .{ .tween = .{ .duration = 0.35 } });
+        _ = c.leaf(.{ .grow = shown, .height = .fill, .radius = opts.height / 2, .background = t.primary }, .none, null);
+        _ = c.leaf(.{ .grow = 1 - shown }, .none, null);
+        return;
+    }
+    if (still(c)) {
+        _ = c.leaf(.{ .grow = 0.3 }, .none, null);
+        _ = c.leaf(.{ .grow = 0.4, .height = .fill, .radius = opts.height / 2, .background = t.primary }, .none, null);
+        _ = c.leaf(.{ .grow = 0.3 }, .none, null);
+        return;
+    }
+    const w = (track.interaction().rect orelse ui.Rect{ .x = 0, .y = 0, .w = preferred, .h = 0 }).w;
+    const u: f32 = @floatCast(@mod(c.time * 0.8, 1));
+    const e = ui.motion.Easing.sample(.ease_in_out, u)[0];
+    _ = c.leaf(.{ .absolute = true, .offset = .{ .x = -0.4 * w + 1.4 * w * e, .y = 0 }, .width = .{ .px = w * 0.4 }, .height = .fill, .radius = opts.height / 2, .background = t.primary }, .none, null);
+    c.animationFrame();
+}
+
+pub const SkeletonOptions = struct {
+    width: ui.Length = .fill,
+    height: f32 = 14,
+    radius: f32 = 6,
+};
+
+/// A placeholder where content will be, fading to 45% and back every
+/// 1.6 s.
+pub fn skeleton(c: *ui.Context, opts: SkeletonOptions) void {
+    const t = theme.tokens(c);
+    var st: ui.Style = .{ .width = opts.width, .height = .{ .px = opts.height }, .radius = opts.radius, .background = t.surface_hover.mix(t.border, 0.4) };
+    if (!still(c)) {
+        const phase = @mod(c.time, breathe_seconds) / breathe_seconds;
+        st.opacity = @floatCast(1 - 0.55 * (0.5 - 0.5 * @cos(2 * std.math.pi * phase)));
+        c.frameIn(@floatCast(breathe_step));
+    }
+    _ = c.leaf(st, .none, null);
+}
+
+test {
+    _ = @import("loading_tests.zig");
+}

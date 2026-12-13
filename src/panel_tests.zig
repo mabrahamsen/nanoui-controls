@@ -3,6 +3,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const theme = @import("theme.zig");
 const kit = nanoui.kit;
 const panel = @import("panel.zig").panel;
 const parts = @import("parts.zig");
@@ -46,7 +47,7 @@ test "a panel is the theme's surface, border and radius, as wide as its parent, 
     var t: ui.Tester = undefined;
     try start(&x, &t);
     defer t.deinit();
-    const tk = kit.tokens(&t.ctx);
+    const tk = theme.tokens(&t.ctx);
     const n = t.ctx.nodes.items[x.box];
     try std.testing.expectEqual(tk.surface, n.style.background.?);
     try std.testing.expectEqual(tk.border, n.style.border.?);
@@ -85,7 +86,7 @@ test "a status tints the border and the caption, and the card goes over the pane
     var t: ui.Tester = undefined;
     try start(&x, &t);
     defer t.deinit();
-    const tk = kit.tokens(&t.ctx);
+    const tk = theme.tokens(&t.ctx);
     const n = t.ctx.nodes.items[x.box];
     try std.testing.expectEqual(tk.danger.alpha(0.5), n.style.border.?);
     try std.testing.expectEqual(@as(f32, 4), n.style.padding.left);

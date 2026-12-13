@@ -14,7 +14,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const focus = @import("focus.zig");
 
 /// The pane a splitter resizes: the one before it, or the one after it.
@@ -57,7 +57,7 @@ pub const Options = struct {
 /// pane's, in points) as the user drags it or uses the keys; true when it
 /// changed.
 pub fn splitter(c: *ui.Context, width: *f32, opts: Options) bool {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const k = opts.scale;
     var d = if (opts.stacked)
         ui.div(c).h(opts.grab_width * k).wFull().column().justifyCenter()

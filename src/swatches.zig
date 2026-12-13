@@ -14,7 +14,8 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
+const tips = @import("tooltip.zig");
 const focus = @import("focus.zig");
 const parts = @import("parts.zig");
 const flow_mod = @import("flow.zig");
@@ -27,7 +28,7 @@ pub const Swatch = struct {
 
 pub const Options = struct {
     /// The swatches' size, in step with the kit's controls at it.
-    size: kit.Size = .md,
+    size: theme.Size = .md,
     /// Between the swatches, in points before `scale`.
     gap: f32 = 6,
     /// As wide as the parent, the swatches wrapping onto as many rows as
@@ -58,7 +59,7 @@ pub const Options = struct {
 /// when a click or a key chose another.
 pub fn swatches(c: *ui.Context, colors: []const Swatch, selected: *?usize, opts: Options) bool {
     const k = opts.scale;
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const d = @round(opts.size.height() * 0.65) * k;
     // Keyed by the caller's `ui.key`, if it sets one, so the keyboard
     // stays as boxes before it come or go; `c.focusNext` just before names
@@ -122,7 +123,7 @@ pub fn swatches(c: *ui.Context, colors: []const Swatch, selected: *?usize, opts:
             if (c.focus != own.id) c.changed = true;
             c.focus = own.id;
         }
-        if (opts.tooltips) kit.tooltip(c, it, sw.label, .{});
+        if (opts.tooltips) tips.show(c, it, sw.label, .{});
         ui.access.describe(c, dot.index, .{ .role = .radio_button, .label = sw.label, .hint = opts.label, .selected = chosen, .enabled = !opts.disabled });
         if (at_keys) focus.atKeys(c, own.id, dot.index);
     }
@@ -246,7 +247,7 @@ test "with the keyboard and a chosen index past the colors, the first swatch sho
     t.settle(1);
     t.key(.tab);
     t.settle(1);
-    const primary = nanoui.kit.tokens(&t.ctx).primary;
+    const primary = theme.tokens(&t.ctx).primary;
     var ringed: usize = 0;
     for (t.ctx.nodes.items) |node| if (node.style.border) |b| if (std.meta.eql(b, primary)) {
         ringed += 1;
@@ -262,7 +263,7 @@ test "each swatch is named in a tooltip and to a screen reader, the chosen one s
     t.settle(1);
     try std.testing.expect(!t.hasText("Blue"));
     t.moveTo(Picker.at(3), 11);
-    t.settle(2);
+    t.advance(2);
     try std.testing.expect(t.hasText("Blue"));
     var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
     defer arena.deinit();

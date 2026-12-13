@@ -11,7 +11,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const focus = @import("focus.zig");
 const parts = @import("parts.zig");
 const surface = @import("surface.zig");
@@ -36,7 +36,7 @@ pub const Options = struct {
     /// As the kit's statuses: other than neutral colors the border and the
     /// caption, as the form's danger heading does its card. The card's
     /// `border` and the caption's `color` go over it.
-    status: kit.Status = .neutral,
+    status: theme.Status = .neutral,
     /// The box: the theme's surface, border and radius, 14 points of
     /// padding and 10 between what is in it, as wide as its parent, unless
     /// it says. A glow takes the status's color, or the accent.
@@ -49,7 +49,7 @@ pub const Options = struct {
 /// A panel, open for its content; the caller ends it. The panel isn't an
 /// element to a screen reader, so what is in it is reached as it is.
 pub fn panel(c: *ui.Context, opts: Options) ui.Div {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const tint: ?ui.Color = if (opts.status == .neutral) null else parts.statusColor(t, opts.status, null, .muted);
     const p = surface.open(c, opts.card, .{
         .fill = t.surface,
@@ -72,7 +72,7 @@ pub fn panel(c: *ui.Context, opts: Options) ui.Div {
 /// A folding panel's head: the caption and a chevron at the line's end,
 /// one button that flips `open`.
 fn foldingHead(c: *ui.Context, title: []const u8, open: *bool, cap: caption_mod.Options, opts: Options) void {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const k = opts.scale;
     ui.key(c, c.print("panel-head-{s}", .{title}));
     var h = ui.div(c).row().wFull().itemsCenter().gap(6 * k).rounded(shape_mod.corner(@max(0, t.radius - 2)) * k);

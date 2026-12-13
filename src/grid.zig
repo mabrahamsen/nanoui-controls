@@ -68,7 +68,7 @@ const builtin = @import("builtin");
 const nanoui = @import("nanoui");
 const shape_mod = @import("shape.zig");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const keys = @import("grid_keys.zig");
 const lay_mod = @import("grid_layout.zig");
 const Layout = lay_mod.Layout;
@@ -125,7 +125,7 @@ pub const Row = struct {
     /// row's leading edge: a failed run, a warning. The card at the keys
     /// keeps its ring over it while the ring shows. Call it before the
     /// row's cells.
-    pub fn status(r: Row, s: kit.Status) void {
+    pub fn status(r: Row, s: theme.Status) void {
         rows.rowStatus(r.grid, s);
     }
 };
@@ -136,7 +136,7 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
     lay_mod.check(columns, given);
     // With `selected_key`, `selected` points at its row for this frame.
     var opts = given;
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const k = opts.scale;
     var card: ?ui.Div = null;
     if (opts.card) |s| {
@@ -372,7 +372,7 @@ pub const Grid = struct {
             g.next_row += 1;
             break :blk g.next_row - 1;
         };
-        const t = kit.tokens(g.c);
+        const t = theme.tokens(g.c);
         const k = g.opts.scale;
         const cards = g.opts.row_style == .cards;
         const item: ?groups_mod.Item = if (g.opts.groups) |gs| gs.at(i) else null;

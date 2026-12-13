@@ -3,7 +3,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const chart = @import("chart.zig");
 const shared = @import("chart_tests.zig");
 const heights = shared.heights;
@@ -181,14 +181,14 @@ test "a stat's figure takes a status in the shade that reads, value_color over i
     defer t.deinit();
     t.ctx.theme = ui.Theme.light;
     t.settle(1);
-    const tk = kit.tokens(&t.ctx);
+    const tk = theme.tokens(&t.ctx);
     const style = textStyle(&t, "Degraded");
     try std.testing.expectEqual(@as(f32, 22), style.size);
     // The light theme's green, darkened to read as text.
     try std.testing.expect(!std.meta.eql(tk.success, style.color.?));
     try std.testing.expect(parts.contrast(style.color.?, tk.background) >= parts.text_contrast);
     // The label keeps its size.
-    try std.testing.expectEqual(kit.Size.xs.text() - 1, textStyle(&t, "Thermal").size);
+    try std.testing.expectEqual(theme.Size.xs.text() - 1, textStyle(&t, "Thermal").size);
     x.color = tk.success;
     t.settle(1);
     try std.testing.expectEqual(tk.success, textStyle(&t, "Degraded").color.?);
@@ -213,7 +213,7 @@ test "a stat's label and detail cut short show whole in a tooltip, and wrap with
     const fig = t.findText("42").?;
     try std.testing.expect(!t.hasText(label) and !t.hasText(detail));
     t.moveTo(fig.x + 4, fig.y + fig.h / 2);
-    t.settle(2);
+    t.advance(2);
     try std.testing.expect(t.hasText(label ++ " — " ++ detail));
     // Wrapped, they are drawn whole, over more than a line, and need no
     // tooltip.
@@ -240,7 +240,7 @@ test "a stat button's cut label shows in a tooltip, and the button still lights 
     t.settle(1);
     const fig = t.findText("3").?;
     t.moveTo(fig.x + 2, fig.y + fig.h / 2);
-    t.settle(2);
+    t.advance(2);
     try std.testing.expect(t.hasText("Alerts raised since midnight"));
     try std.testing.expect(t.ctx.cursor_hand);
 }

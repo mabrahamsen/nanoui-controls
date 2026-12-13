@@ -3,6 +3,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const theme = @import("theme.zig");
 const sidebar_mod = @import("sidebar.zig");
 const sidebarOf = sidebar_mod.sidebarOf;
 const clickRow = @import("sidebar_tests.zig").clickRow;
@@ -91,7 +92,7 @@ test "a branch folded over the selected page shows it holds it, by the key's has
     var tinted = false;
     for (t.ctx.nodes.items) |n| switch (n.content) {
         .text => |tx| if (std.mem.eql(u8, tx.str, "Git")) {
-            tinted = std.meta.eql(tx.color, nanoui.kit.tokens(&t.ctx).primary);
+            tinted = std.meta.eql(tx.color, theme.tokens(&t.ctx).primary);
         },
         else => {},
     };

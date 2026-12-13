@@ -4,7 +4,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const form_mod = @import("form.zig");
 const parts = @import("parts.zig");
 const form = form_mod.form;
@@ -155,7 +155,7 @@ test "a note sits under its section, and the rows after it start a new card" {
     try start(&x, &t);
     defer t.deinit();
     const note = t.findText("Settings apply at once.").?;
-    const surface = kit.tokens(&t.ctx).surface;
+    const surface = theme.tokens(&t.ctx).surface;
     var cards: usize = 0;
     for (t.ctx.nodes.items) |node| {
         const bg = node.style.background orelse continue;
@@ -174,7 +174,7 @@ test "a danger heading's card is in the danger color, and its title in a shade o
     var t: ui.Tester = undefined;
     try start(&x, &t);
     defer t.deinit();
-    const tk = kit.tokens(&t.ctx);
+    const tk = theme.tokens(&t.ctx);
     const danger = tk.danger;
     var title_tinted = false;
     var card_tinted = false;
@@ -250,7 +250,7 @@ test "the rows after a note start without a line over them" {
     try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 420, .height = 200 });
     defer t.deinit();
     t.settle(1);
-    const border = kit.tokens(&t.ctx).border;
+    const border = theme.tokens(&t.ctx).border;
     for (t.ctx.nodes.items) |node| {
         const bg = node.style.background orelse continue;
         try std.testing.expect(!(std.meta.eql(bg, border) and t.ctx.rects.get(node.id).?.h == 1));
@@ -318,6 +318,6 @@ test "a link's value cut short shows whole in a tooltip" {
     try std.testing.expect(!t.hasText(whole));
     const r = t.findText("Repository").?;
     t.moveTo(180, r.y + r.h / 2);
-    t.settle(2);
+    t.advance(2);
     try std.testing.expect(t.hasText(whole));
 }

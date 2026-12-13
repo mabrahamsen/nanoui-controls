@@ -5,6 +5,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const theme = @import("theme.zig");
 const sidebar = @import("sidebar.zig").sidebar;
 const elements = @import("sidebar_tests.zig").elements;
 
@@ -70,7 +71,7 @@ test "a loading row shows a spinner where its count goes, not the count, and say
     try std.testing.expectApproxEqAbs(four.x + four.w, right, 2);
     // The pill's spinner is in its tint, with no pill behind it.
     const unread = t.findText("Unread").?;
-    const tint = nanoui.kit.tokens(&t.ctx).primary;
+    const tint = theme.tokens(&t.ctx).primary;
     for (t.ctx.nodes.items) |node| {
         const bg = node.style.background orelse continue;
         const r = t.ctx.rects.get(node.id) orelse continue;
@@ -159,7 +160,7 @@ test "a row's icon takes its color, chosen or not and narrowed, and a screen rea
     try std.testing.expectEqual(red, Health.iconColor(&t, "exclamationmark.triangle"));
     const icon = Health.iconAt(&t, "exclamationmark.triangle");
     t.moveTo(icon.x + icon.w / 2, icon.y + icon.h / 2);
-    t.settle(2);
+    t.advance(2);
     try std.testing.expect(t.hasText("NAS — failing"));
 }
 
@@ -190,13 +191,13 @@ const Pills = struct {
 
 test "a pill count's figure reads on the caller's color, and takes the theme's on the selection's tint" {
     const parts = @import("parts.zig");
-    for ([_]ui.Theme{ ui.Theme.light, ui.Theme.dark_theme }) |theme| {
+    for ([_]ui.Theme{ ui.Theme.light, ui.Theme.dark_theme }) |th| {
         var x: Pills = .{};
         var t: ui.Tester = undefined;
-        try t.init(std.testing.allocator, .init(&x, Pills.view), .{ .width = 300, .height = 220, .theme = theme });
+        try t.init(std.testing.allocator, .init(&x, Pills.view), .{ .width = 300, .height = 220, .theme = th });
         defer t.deinit();
         t.settle(1);
-        const tk = nanoui.kit.tokens(&t.ctx);
+        const tk = theme.tokens(&t.ctx);
         try std.testing.expectEqual(tk.primary_foreground, Pills.ink(&t, "3"));
         for ([_]struct { []const u8, ui.Color }{ .{ "5", Pills.amber }, .{ "8", Pills.navy } }) |pill| {
             const got = Pills.ink(&t, pill[0]);
@@ -207,6 +208,6 @@ test "a pill count's figure reads on the caller's color, and takes the theme's o
             if (best >= parts.text_contrast) try std.testing.expect(has >= parts.text_contrast) else try std.testing.expectEqual(best, has);
         }
         // White on amber is about 2:1: the theme's dark text instead.
-        if (!theme.dark) try std.testing.expectEqual(tk.foreground, Pills.ink(&t, "5"));
+        if (!th.dark) try std.testing.expectEqual(tk.foreground, Pills.ink(&t, "5"));
     }
 }

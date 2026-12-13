@@ -4,7 +4,8 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
+const loading = @import("loading.zig");
 const parts = @import("parts.zig");
 const sidebar = @import("sidebar.zig");
 const Item = sidebar.Item;
@@ -13,7 +14,7 @@ const Item = sidebar.Item;
 /// for a pill, or the theme's muted text, in a shade that reads at 4.5:1
 /// on the selected row (`on`), tinted at 12% over the background or a
 /// surface.
-pub fn countColor(t: kit.Tokens, opts: Item, on: bool, tint: ui.Color) ui.Color {
+pub fn countColor(t: theme.Tokens, opts: Item, on: bool, tint: ui.Color) ui.Color {
     if (opts.count_color) |col| return col;
     if (opts.count_style == .pill) return tint;
     if (!on) return t.muted;
@@ -25,14 +26,14 @@ pub fn countColor(t: kit.Tokens, opts: Item, on: bool, tint: ui.Color) ui.Color 
 /// becoming a count doesn't move the label.
 pub fn count(c: *ui.Context, opts: Item, text: f32, k: f32, color: ui.Color) void {
     if (opts.loading) {
-        kit.spinner(c, .{ .size = @round(text - 2) * k, .color = color });
+        loading.spinner(c, .{ .size = @round(text - 2) * k, .color = color });
         return;
     }
     const n = opts.count orelse return;
     if (opts.count_style == .pill) {
         const p = ui.div(c).h(@round(text * 1.25) * k).px(@round(text * 0.45) * k).roundedFull().bg(color).center();
         defer p.end();
-        ui.textf(c, .{ .size = text - 2, .weight = .semibold, .color = pillInk(kit.tokens(c), opts, color) }, "{d}", .{n});
+        ui.textf(c, .{ .size = text - 2, .weight = .semibold, .color = pillInk(theme.tokens(c), opts, color) }, "{d}", .{n});
     } else ui.textf(c, .{ .size = text - 2, .mono = true, .color = color }, "{d}", .{n});
 }
 
@@ -40,7 +41,7 @@ pub fn count(c: *ui.Context, opts: Item, text: f32, k: f32, color: ui.Color) voi
 /// `primary_foreground`, as on the selection's tint, or on the caller's
 /// `count_color` whichever of it and the theme's text reads better, at
 /// 4.5:1 where either does.
-fn pillInk(t: kit.Tokens, opts: Item, fill: ui.Color) ui.Color {
+fn pillInk(t: theme.Tokens, opts: Item, fill: ui.Color) ui.Color {
     if (opts.count_color == null) return t.primary_foreground;
     const unders = [_]ui.Color{ parts.over(t.background, fill), parts.over(t.surface, fill) };
     var best = t.primary_foreground;
@@ -66,7 +67,7 @@ pub fn badge(c: *ui.Context, opts: Item, text: f32, k: f32, color: ui.Color) voi
         const size = @round(text * 0.6) * k;
         const at = ui.div(c).absolute().offset(slot - size * 0.7, -size * 0.4).w(size).h(size);
         defer at.end();
-        kit.spinner(c, .{ .size = size, .color = color });
+        loading.spinner(c, .{ .size = size, .color = color });
         return;
     }
     const n = opts.count orelse return;

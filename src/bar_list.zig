@@ -13,7 +13,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const focus = @import("focus.zig");
 const breakdown_mod = @import("breakdown.zig");
 const meter_mod = @import("meter.zig");
@@ -83,7 +83,7 @@ pub const Options = struct {
     /// Between the rows, in points before `scale`.
     gap: f32 = 2,
     /// The text's size, as the kit's.
-    size: kit.Size = .sm,
+    size: theme.Size = .sm,
     /// The labels' size in points, over `size`'s, as `pill` takes it: the
     /// figures, details, badges and icons follow it.
     text_size: ?f32 = null,
@@ -130,7 +130,7 @@ fn barHalf(h: ui.Length) f32 {
 /// Draws a row for each of `items`, and returns the one clicked this
 /// frame, with `clickable`.
 pub fn barList(c: *ui.Context, items: []const Item, opts: Options) ?usize {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const k = opts.scale;
     var largest: f32 = -std.math.inf(f32);
     for (items) |it| if (std.math.isFinite(it.value)) {

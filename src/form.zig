@@ -19,7 +19,8 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
+const tips = @import("tooltip.zig");
 const focus = @import("focus.zig");
 const parts = @import("parts.zig");
 const measure = @import("measure.zig");
@@ -38,7 +39,7 @@ pub const LabelStyle = enum { plain, caption };
 pub const Options = struct {
     /// The labels' size, and every row at least the height of the kit's
     /// controls at it, so selects, inputs and toggles keep one rhythm.
-    size: kit.Size = .md,
+    size: theme.Size = .md,
     /// The least height of a row beside its label, in points before
     /// `scale`; null takes the kit's controls' height at `size`. 0 lets a
     /// row be as tall as what it holds, for a pane of facts with no
@@ -119,7 +120,7 @@ pub const HeadingOptions = struct {
     description: []const u8 = "",
     /// The title's color, and its card's border, as the kit's statuses:
     /// danger for a section of what can't be undone.
-    status: kit.Status = .neutral,
+    status: theme.Status = .neutral,
 };
 
 pub const LinkOptions = struct {
@@ -213,7 +214,7 @@ pub const Form = struct {
         const r = f.openRow(false);
         defer r.end();
         ui.access.describe(c, r.index, .{ .role = .static_text, .label = label, .value = parts.both(c, value, opts.after_text) });
-        const style: ui.TextStyle = .{ .size = f.opts.size.text(), .mono = opts.mono, .color = kit.tokens(c).foreground };
+        const style: ui.TextStyle = .{ .size = f.opts.size.text(), .mono = opts.mono, .color = theme.tokens(c).foreground };
         _ = f.drawLabel(label, .{ .top = f.firstLine(f.labelStyle(), style) });
         var v = ui.div(c).wFull().pt(f.firstLine(style, style));
         if (f.atEnd()) v = v.row().justifyEnd();
@@ -243,7 +244,7 @@ pub const Form = struct {
         // Heard as the label and the value, then the words of what the
         // caller adds.
         ui.access.describe(c, r.index, .{ .role = .static_text, .label = label, .value = parts.both(c, value, opts.after_text) });
-        const style: ui.TextStyle = .{ .size = f.opts.size.text(), .mono = opts.mono, .color = kit.tokens(c).foreground };
+        const style: ui.TextStyle = .{ .size = f.opts.size.text(), .mono = opts.mono, .color = theme.tokens(c).foreground };
         const label_box = f.drawLabel(label, .{ .top = f.firstLine(f.labelStyle(), style) });
         // The value and what follows it, centered on each other, in the
         // room after the label.
@@ -289,7 +290,7 @@ pub const Form = struct {
     pub fn link(f: *Form, label: []const u8, value: []const u8, opts: LinkOptions) bool {
         const c = f.c;
         const k = f.opts.scale;
-        const t = kit.tokens(c);
+        const t = theme.tokens(c);
         f.before(label, false, false);
         // Keyed, so a row appearing above it doesn't take its keyboard.
         ui.key(c, c.print("form-link-{s}", .{opts.key orelse label}));
@@ -311,7 +312,7 @@ pub const Form = struct {
             // Whole in a tooltip, when the last frame cut it short.
             var tip = it;
             tip.hovered = it.hovered and measure.cutOff(c, value, style);
-            kit.tooltip(c, tip, value, .{});
+            tips.show(c, tip, value, .{});
             ui.icon(c, "chevron.right", .{ .size = (f.opts.size.text() - 3) * k, .color = col });
         }
         return live and it.clicked;
@@ -419,7 +420,7 @@ pub const Form = struct {
     fn labelStyle(f: *const Form) ui.TextStyle {
         return switch (f.opts.label_style) {
             .plain => .{ .size = f.opts.size.text(), .mono = f.opts.label_mono },
-            .caption => .{ .size = kit.Size.xs.text() - 1, .weight = .semibold, .mono = f.opts.label_mono },
+            .caption => .{ .size = theme.Size.xs.text() - 1, .weight = .semibold, .mono = f.opts.label_mono },
         };
     }
 
@@ -428,7 +429,7 @@ pub const Form = struct {
     fn drawLabel(f: *const Form, text: []const u8, l: Label) u32 {
         const c = f.c;
         const k = f.opts.scale;
-        const t = kit.tokens(c);
+        const t = theme.tokens(c);
         var style = f.labelStyle();
         const size = style.size;
         var col = ui.div(c).row().itemsCenter().gap(2 * k).clip().pt(l.top);
@@ -454,7 +455,7 @@ pub const Form = struct {
             const i = ui.div(c).pl(2 * k).w(infoWidth(size, k)).center();
             defer i.end();
             ui.icon(c, "info.circle", .{ .size = (size - 1) * k, .color = t.muted });
-            kit.tooltip(c, parts.still(c, i), l.info, .{});
+            tips.show(c, parts.still(c, i), l.info, .{});
         }
         return col.index;
     }
@@ -474,7 +475,7 @@ pub const Form = struct {
             f.widest = @max(f.widest, w);
         }
         sections.openCard(f);
-        if (f.opts.row_lines and f.any) ui.div(c).wFull().h(1 * k).bg(kit.tokens(c).border).end();
+        if (f.opts.row_lines and f.any) ui.div(c).wFull().h(1 * k).bg(theme.tokens(c).border).end();
         f.any = true;
         f.started = true;
     }
@@ -501,7 +502,7 @@ fn cutValue(c: *ui.Context, v: ui.Div, value: []const u8, style: ui.TextStyle) v
     ui.text(c, value, s);
     var it = parts.still(c, v);
     it.hovered = it.hovered and if (c.rects.get(c.node(v.index).id)) |rect| c.text.width(value, style) > rect.w + 0.5 else false;
-    kit.tooltip(c, it, value, .{});
+    tips.show(c, it, value, .{});
 }
 
 /// A property left open after its value, for the caller's pills: draw
@@ -529,7 +530,7 @@ pub const Row = struct {
     c: *ui.Context,
     row: ui.Div,
     opts: RowOptions,
-    size: kit.Size,
+    size: theme.Size,
     /// Where the control starts, for the hint under it.
     indent: f32,
     /// The control is at the row's end, and its hint under it there.
@@ -544,7 +545,7 @@ pub const Row = struct {
         r.row.end();
         const msg = if (r.opts.err.len > 0) r.opts.err else r.opts.hint;
         if (msg.len == 0) return;
-        const t = kit.tokens(r.c);
+        const t = theme.tokens(r.c);
         var under = ui.div(r.c).row().wFull().pl(r.indent);
         if (r.at_end) under = under.justifyEnd();
         if (r.opts.disabled) under = under.opacity(focus.dimmed);

@@ -3,7 +3,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const chart = @import("chart.zig");
 const shared = @import("chart_tests.zig");
 const heights = shared.heights;
@@ -59,7 +59,7 @@ test "a bar list's detail is drawn in the theme's muted text, unfaded" {
     try t.init(std.testing.allocator, .init(&x, Levels.view), .{ .width = 500, .height = 200 });
     defer t.deinit();
     t.settle(1);
-    const muted = kit.tokens(&t.ctx).muted;
+    const muted = theme.tokens(&t.ctx).muted;
     try std.testing.expectEqual(@as(f32, 1), muted.a);
     try std.testing.expectEqual(muted, colorOf(&t, "max 94").?);
 }

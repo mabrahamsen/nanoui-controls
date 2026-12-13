@@ -6,7 +6,7 @@ const std = @import("std");
 const builtin = @import("builtin");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const g_mod = @import("grid.zig");
 const grid = g_mod.grid;
 const Column = g_mod.Column;
@@ -157,12 +157,12 @@ test "cards have room between them, the selected one in the accent, and a status
     var t: ui.Tester = undefined;
     try start(&x, &t, Runs.view);
     defer t.deinit();
-    const tk = kit.tokens(&t.ctx);
+    const tk = theme.tokens(&t.ctx);
     try std.testing.expectApproxEqAbs(@as(f32, 28 + 6), t.findText("build 1").?.y - t.findText("build 0").?.y, 0.5);
     var danger = false;
     var accent = false;
     for (t.ctx.nodes.items) |n| if (n.style.border) |b| {
-        if (std.meta.eql(b, kit.statusColor(tk, .danger))) danger = true;
+        if (std.meta.eql(b, theme.statusColor(tk, .danger))) danger = true;
         if (std.meta.eql(b, tk.primary)) accent = true;
     };
     try std.testing.expect(danger and accent);
@@ -175,8 +175,8 @@ test "a card at the keys keeps its ring over its status, and is edged in the sta
     defer t.deinit();
     t.key(.tab);
     t.settle(1);
-    const tk = kit.tokens(&t.ctx);
-    const danger = kit.statusColor(tk, .danger);
+    const tk = theme.tokens(&t.ctx);
+    const danger = theme.statusColor(tk, .danger);
     const ring = @import("focus.zig").ringIn(&t.ctx, tk.primary);
     // The borders of the cards, in order.
     const Borders = struct {
@@ -203,7 +203,7 @@ test "a status on a plain row is a bar at its leading edge" {
     var t: ui.Tester = undefined;
     try start(&x, &t, Runs.view);
     defer t.deinit();
-    const danger = kit.statusColor(kit.tokens(&t.ctx), .danger);
+    const danger = theme.statusColor(theme.tokens(&t.ctx), .danger);
     var bars: usize = 0;
     for (t.ctx.nodes.items) |n| if (n.style.background) |b| if (std.meta.eql(b, danger) and n.style.width == .px and n.style.width.px == 3) {
         bars += 1;
@@ -221,7 +221,7 @@ test "two-line cells take taller rows, and show whole in a tooltip when cut off"
     // Cut off where it is drawn, its whole text shows only in the tooltip.
     try std.testing.expectEqual(@as(usize, 0), containing(&t, "runs on"));
     try t.hoverText("build 0");
-    t.settle(2);
+    t.advance(2);
     try std.testing.expectEqual(@as(usize, 1), containing(&t, "runs on"));
 }
 
@@ -254,7 +254,7 @@ test "two lines take the caller's weight and font for the title, the detail's si
 
 /// The box round the grid: the theme's surface with its border.
 fn cardRect(t: *ui.Tester) ?ui.Rect {
-    const tk = kit.tokens(&t.ctx);
+    const tk = theme.tokens(&t.ctx);
     for (t.ctx.nodes.items) |n| if (n.style.background) |bg| if (n.style.border) |b| if (std.meta.eql(bg, tk.surface) and std.meta.eql(b, tk.border)) {
         return t.ctx.rects.get(n.id);
     };

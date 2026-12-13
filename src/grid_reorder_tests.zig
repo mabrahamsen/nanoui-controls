@@ -3,7 +3,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const g_mod = @import("grid.zig");
 const grid = g_mod.grid;
 const Column = g_mod.Column;
@@ -38,7 +38,7 @@ fn lineWhileDragging(t: *ui.Tester, from: []const u8, x: f32) ?f32 {
     t.down(r.x + 4, y);
     t.move(x, y);
     t.move(x + 1, y);
-    const primary = kit.tokens(&t.ctx).primary;
+    const primary = theme.tokens(&t.ctx).primary;
     var mid: ?f32 = null;
     for (t.ctx.nodes.items) |n| if (n.style.background) |bg| if (std.meta.eql(bg, primary) and n.rect.w <= 2.5) {
         mid = n.rect.x + n.rect.w / 2;

@@ -37,7 +37,8 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
+const tips = @import("tooltip.zig");
 const motion = ui.motion;
 const focus = @import("focus.zig");
 const parts = @import("parts.zig");
@@ -59,7 +60,7 @@ const keyRow = state_mod.keyRow;
 
 pub const Options = struct {
     /// The rows' height and text, as the kit's controls at this size.
-    size: kit.Size = .sm,
+    size: theme.Size = .sm,
     /// The selection's tint; null takes the theme's accent.
     color: ?ui.Color = null,
     /// Behind each row not selected; none by default.
@@ -144,7 +145,7 @@ pub const Group = GroupOf([]const u8);
 /// stay strings, as nothing selects them.
 pub fn sidebarOf(comptime Key: type, c: *ui.Context, id: []const u8, selected: ?Key, opts: Options) SidebarOf(Key) {
     const k = opts.scale;
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     // Keyed by `id`, so the keyboard, where its keys are and what was
     // typed stay as boxes before it come or go; `c.focusNext` just before
     // names its place, which gives it the keyboard.
@@ -198,7 +199,7 @@ pub fn sidebarOf(comptime Key: type, c: *ui.Context, id: []const u8, selected: ?
 }
 
 fn radius(c: *ui.Context, k: f32) f32 {
-    return shape_mod.corner(@max(0, kit.tokens(c).radius - 2)) * k;
+    return shape_mod.corner(@max(0, theme.tokens(c).radius - 2)) * k;
 }
 
 /// A sidebar whose rows are keyed by `Key` (`sidebarOf`).
@@ -297,7 +298,7 @@ pub fn SidebarOf(comptime Key: type) type {
         fn row(sb: *Sb, key: Key, label: []const u8, opts: Item, open: ?*bool, holds: bool) ?usize {
             const c = sb.c;
             const k = sb.opts.scale;
-            const t = kit.tokens(c);
+            const t = theme.tokens(c);
             const size = sb.opts.size;
             const text = size.text();
             const narrow = sb.opts.icons_only;
@@ -345,7 +346,7 @@ pub fn SidebarOf(comptime Key: type) type {
                 if (narrow) count_mod.badge(c, opts, text, k, count_col);
             }
             if (narrow) {
-                kit.tooltip(c, it, if (opts.value_text.len > 0) c.print("{s} — {s}", .{ label, opts.value_text }) else label, .{ .placement = .right });
+                tips.show(c, it, if (opts.value_text.len > 0) c.print("{s} — {s}", .{ label, opts.value_text }) else label, .{ .placement = .right });
             } else {
                 const style: ui.TextStyle = .{
                     .size = text,
@@ -357,7 +358,7 @@ pub fn SidebarOf(comptime Key: type) type {
                 // Whole in a tooltip, when the last frame cut it short.
                 var tip = it;
                 tip.hovered = it.hovered and measure.cutOff(c, label, style);
-                kit.tooltip(c, tip, label, .{ .placement = .right });
+                tips.show(c, tip, label, .{ .placement = .right });
                 ui.spacer(c);
                 count_mod.count(c, opts, text, k, count_col);
                 // A branch's chevron, which folds and opens it: a box of its
@@ -419,7 +420,7 @@ pub fn SidebarOf(comptime Key: type) type {
         pub fn heading(sb: *Sb, title: []const u8) void {
             const c = sb.c;
             const k = sb.opts.scale;
-            const t = kit.tokens(c);
+            const t = theme.tokens(c);
             const text = sb.opts.size.text();
             const h = ui.div(c).row().wFull().px(@round(text * 0.8) * k).pl(sb.inset()).pt(@round(text * 0.7) * k).pb(@round(text * 0.2) * k);
             defer h.end();
@@ -439,7 +440,7 @@ pub fn SidebarOf(comptime Key: type) type {
         pub fn group(sb: *Sb, key: []const u8, title: []const u8, open: *bool) ?GroupOf(Key) {
             const c = sb.c;
             const k = sb.opts.scale;
-            const t = kit.tokens(c);
+            const t = theme.tokens(c);
             const text = sb.opts.size.text();
             const hash = entryHash(true, key);
             const at_cursor = sb.focused and (sb.cursorIs(hash, false) or sb.isStart());
@@ -469,7 +470,7 @@ pub fn SidebarOf(comptime Key: type) type {
                 // Narrowed, the chevron alone, centered, its title in a tooltip.
                 if (sb.opts.icons_only) {
                     _ = head.justifyCenter();
-                    kit.tooltip(c, it, title, .{ .placement = .right });
+                    tips.show(c, it, title, .{ .placement = .right });
                 } else {
                     ui.text(c, title, .{ .size = text - 1.5, .weight = .semibold, .color = col });
                     ui.spacer(c);

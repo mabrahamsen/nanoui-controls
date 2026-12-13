@@ -5,6 +5,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const theme = @import("theme.zig");
 const toast_mod = @import("toasts.zig");
 const max = toast_mod.max;
 const Toasts = toast_mod.Toasts;
@@ -373,7 +374,7 @@ test "the wheel over a toast leaves the page beneath it where it was" {
 /// The time bar's rect and the toast's, as drawn: the bar is the one box
 /// in the primary color, the toast the one in the popover's.
 fn timeBar(t: *ui.Tester) struct { bar: ?ui.Rect, box: ui.Rect } {
-    const tk = nanoui.kit.tokens(&t.ctx);
+    const tk = theme.tokens(&t.ctx);
     var bar: ?ui.Rect = null;
     var box: ui.Rect = undefined;
     for (t.ctx.nodes.items) |node| if (node.style.background) |b| {

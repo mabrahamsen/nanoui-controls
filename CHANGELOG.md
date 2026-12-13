@@ -2,6 +2,24 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## Unreleased
+
+### Added
+
+- `controls.Size` and `controls.Status`: nanoui's kit's own types, exported here, so an app can name them without the kit. A value of either sizes or colors the kit's controls and these alike, as before.
+
+### Changed
+
+- The gallery of the controls runs with `zig build gallery`, which was `zig build example`.
+- The controls draw their own buttons, tooltips, spinners, progress bars, sketched rows, tags and key caps, in the kit's look, and take the theme's colors themselves, as the kit's do; they call none of the kit's controls. They look as before, box for box, in light and dark, and their buttons take the keyboard and are named as before. What changes:
+  - A spinner and the rows a grid sketches while it loads move in steps, on frames they ask for: a spinner 10 a second, the rows 24, where the kit's drew a frame at every refresh of the display. Under Reduce Motion both hold still and ask for none.
+  - A tooltip waits for the pointer to rest without drawing a frame each refresh meanwhile, and is drawn over everything once the view is built, so showing one doesn't change the boxes after it. It goes at once when the pointer leaves, where the kit's faded out. A screen reader doesn't hear it as an element of its own.
+
+### Fixed
+
+- A tooltip longer than its window has room for wraps to fit, at most 280 points wide, where it ran past the window's edge on one line. One that has too little room above what it explains goes below it.
+- Segmented and tab strip: an option's `tooltip` (why it is disabled, say) is heard by a screen reader in the option's hint, after a segmented group's `label`; it was only shown. A tooltip that says the option's label again isn't.
+
 ## 0.14.3
 
 ### Changed

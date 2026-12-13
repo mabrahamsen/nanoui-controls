@@ -20,7 +20,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const chart = @import("chart.zig");
 const ticks_mod = @import("ticks.zig");
 
@@ -98,7 +98,7 @@ pub const Options = struct {
     value_text: []const u8 = "",
     /// Multiplies the chart's lengths, for an app that zooms its layout
     /// along with `c.setZoom`, which zooms text. The kit sizes its
-    /// controls with a `kit.Size`, but has no sizes for a chart.
+    /// controls with a `theme.Size`, but has no sizes for a chart.
     scale: f32 = 1,
 };
 

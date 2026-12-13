@@ -16,7 +16,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const focus = @import("focus.zig");
 const parts = @import("parts.zig");
 const buttons = @import("buttons.zig");
@@ -40,7 +40,7 @@ pub const Options = struct {
     paste: bool = false,
     mono: bool = false,
     /// The text's size, as the kit's; `text_size` in points, over it.
-    size: kit.Size = .md,
+    size: theme.Size = .md,
     text_size: ?f32 = null,
     /// The frame's, the icon's and the caret's color while the field has
     /// the keyboard; null takes the theme's accent.
@@ -78,7 +78,7 @@ pub const Result = struct {
 
 /// `buffer` in a framed field.
 pub fn inputBox(c: *ui.Context, buffer: *ui.TextBuffer, opts: Options) Result {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const k = opts.scale;
     const col = opts.color orelse t.primary;
     // Whether the field had the keyboard, as the last frame left it: the

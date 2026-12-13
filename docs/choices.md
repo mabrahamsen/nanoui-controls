@@ -15,7 +15,7 @@ if (controls.segmented(c, &ranges, &range, .{ .label = "Range" })) refilter();
 
 - It returns true when a click or a key changed the choice, which shows in the frame it is made in.
 - It is one stop for Tab. The arrows, Home and End choose, passing disabled options; the keys it moves by are used up even at an end, and are its own when nanoui offers them first as shortcuts. Enter is the app's. A click chooses and gives it the keyboard; its ring shows as `setFocusRingShows` says.
-- A screen reader hears each option as a radio button, with its count or `loading_text` as its value, then `alert_text` ("alert") if it alerts ("3, alert", or "alert" on its own), and the group's `label` after it. As Tab gives it the keyboard and as the arrows move, the chosen option is where a screen reader finds the keyboard, so it hears it.
+- A screen reader hears each option as a radio button, with its count or `loading_text` as its value, then `alert_text` ("alert") if it alerts ("3, alert", or "alert" on its own), and the group's `label` after it, then the option's `tooltip` if it says more than its label ("Source, Needs a cloud account"). As Tab gives it the keyboard and as the arrows move, the chosen option is where a screen reader finds the keyboard, so it hears it.
 - Where boxes before it come and go, give it a key with `ui.key` just before it, so it keeps the keyboard (see [the keyboard](keyboard.md)). This goes for `tabStrip` and `cardChoice` too.
 - A `Choice`'s `loading` means its count is on its way: set it only while a request is out, not when nothing was asked or when the request failed. While it is on, nanoui draws the window at every refresh of the display, so one left on keeps an idle window busy; this holds for `tabStrip`'s too.
 - `segmentedOf` keeps the choice as a value of an enum, an option for each of its values in their order.
@@ -49,7 +49,7 @@ const tabs = [_]controls.Choice{ .{ .label = "Reviews", .count = 3 }, .{ .label 
 if (controls.tabStrip(c, &tabs, &tab, .{})) scrollToTop();
 ```
 
-- A screen reader hears the tabs as a list, named by `label` ("Views"), and each as a tab in it, with its count or `loading_text` as its value, then `alert_text` if it alerts; the chosen tab as Tab arrives and as the arrows move.
+- A screen reader hears the tabs as a list, named by `label` ("Views"), and each as a tab in it, with its count or `loading_text` as its value, then `alert_text` if it alerts, and its `tooltip` as its hint if it says more than its label; the chosen tab as Tab arrives and as the arrows move.
 - `tabStripOf` keeps the tab as an enum's value. `tabStripOpen` leaves the tabs' line open for a button at its end; its `end()` draws the rule and says whether the tab changed.
 - Tabs too many for the strip scroll sideways, by the wheel (either way) and the trackpad, between chevrons at its ends that page through them; the chosen tab, by a click, the keys or the caller, is scrolled into view; one wider than the strip, to its start. Tabs that fit have no chevrons. With a box of the caller's after the tabs that grows too (a spacer before a button), the chevrons go only once the strip has grown, or the tabs narrowed, since they last overflowed without them, so they don't come and go each frame.
 - `size` or `text_size`, `max_count`, `disabled` and `scale`.

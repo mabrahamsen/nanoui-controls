@@ -4,7 +4,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const grid_mod = @import("grid.zig");
 const Column = grid_mod.Column;
 const Options = grid_mod.Options;
@@ -295,7 +295,7 @@ const BarDrag = struct { on: bool = false, x: f32 = 0, sx: f32 = 0 };
 /// view, dragged to scroll them sideways: changes `l.sx`.
 pub fn sideBar(c: *ui.Context, opts: Options, l: *Layout) void {
     const k = opts.scale;
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const track = ui.div(c).wFull().h(10 * k).pr(gutter(opts));
     defer track.end();
     const thumb_w = @max(24 * k, l.view * l.view / l.content);

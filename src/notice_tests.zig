@@ -4,6 +4,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const theme = @import("theme.zig");
 const kit = nanoui.kit;
 const notice_mod = @import("notice.zig");
 const Options = notice_mod.Options;
@@ -42,7 +43,7 @@ test "a notice is the accent with its icon over its title and description, cente
     var t: ui.Tester = undefined;
     try start(&x, &t);
     defer t.deinit();
-    const tk = kit.tokens(&t.ctx);
+    const tk = theme.tokens(&t.ctx);
     const ic = iconNode(&t).?;
     try std.testing.expectEqualStrings("tray", ic.name);
     try std.testing.expectEqual(tk.primary, ic.color);
@@ -65,7 +66,7 @@ test "a status colors the title and icon, and its icon is the status's" {
     defer t.deinit();
     const ic = iconNode(&t).?;
     try std.testing.expectEqualStrings("exclamationmark.triangle.fill", ic.name);
-    try std.testing.expectEqual(kit.tokens(&t.ctx).warning, ic.color);
+    try std.testing.expectEqual(theme.tokens(&t.ctx).warning, ic.color);
 }
 
 test "loading, a spinner stands where the icon was, and the title doesn't move" {

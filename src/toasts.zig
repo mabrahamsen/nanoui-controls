@@ -20,7 +20,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const parts = @import("parts.zig");
 const buttons = @import("buttons.zig");
 const focus = @import("focus.zig");
@@ -39,7 +39,7 @@ pub const max_action = 32;
 pub const Show = struct {
     /// Its icon's and its edge's color, as the kit's statuses; neutral has
     /// no icon, and the border's edge.
-    status: kit.Status = .neutral,
+    status: theme.Status = .neutral,
     /// A line above the text, in its weight ("Backup failed").
     title: []const u8 = "",
     /// A button's words in it ("Undo", "Show in Finder"); `toasts` says
@@ -63,7 +63,7 @@ pub const Toast = struct {
     id: u32,
     tag: u32,
     payload: u64,
-    status: kit.Status,
+    status: theme.Status,
     seconds: f32,
     time_bar: bool,
 
@@ -177,7 +177,7 @@ pub const Options = struct {
     /// The text's size: the kit's text at `size` and half a point;
     /// `text_size` in points, over it. The title is the text's size, in
     /// its weight.
-    size: kit.Size = .sm,
+    size: theme.Size = .sm,
     text_size: ?f32 = null,
     /// The close button's tooltip, and its name to a screen reader.
     close_text: []const u8 = "Close",
@@ -198,7 +198,7 @@ pub const Hit = struct {
 /// one was.
 pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
     if (list.n == 0) return null;
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const k = opts.scale;
     const m = opts.margin * k;
     const w = @max(0, @min(opts.width * k, c.size.w - 2 * m));
@@ -390,7 +390,7 @@ fn timeBar(c: *ui.Context, toast: *const Toast, w: f32, k: f32) void {
     }
     const h = 2 * k;
     // From the box's padding to its foot; the box's corners clip its ends.
-    ui.div(c).absolute().offset(-12 * k, toast.height - 10 * k - h).w(w * share).h(h).bg(parts.statusColor(kit.tokens(c), toast.status, null, .accent)).end();
+    ui.div(c).absolute().offset(-12 * k, toast.height - 10 * k - h).w(w * share).h(h).bg(parts.statusColor(theme.tokens(c), toast.status, null, .accent)).end();
 }
 
 test {

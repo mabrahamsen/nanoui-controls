@@ -12,7 +12,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const chart = @import("chart.zig");
 
 pub const Options = struct {
@@ -42,7 +42,7 @@ pub const Options = struct {
 /// counts as nothing; parts that add up to more than the ring are
 /// squeezed to fit.
 pub fn donut(c: *ui.Context, parts: []const chart.Part, opts: Options) void {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const k = opts.scale;
     const size = opts.diameter * k;
     const box = ui.div(c).w(size).h(size).column().center();

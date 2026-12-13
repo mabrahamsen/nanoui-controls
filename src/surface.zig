@@ -8,7 +8,7 @@
 const nanoui = @import("nanoui");
 const shape_mod = @import("shape.zig");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 
 /// A box's look, as its caller sets it. A field left null takes the
 /// control's own: most often the theme's surface, border and radius, and
@@ -72,7 +72,7 @@ pub const Own = struct {
 /// The box `s` describes over the control's `own`, a column open for
 /// what goes in it; the caller ends it.
 pub fn open(c: *ui.Context, s: Surface, own: Own) ui.Div {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const k = own.scale;
     var d = ui.div(c).column().px((s.px orelse own.px) * k).py((s.py orelse own.py) * k).gap((s.gap orelse own.gap) * k)
         .rounded((s.radius orelse shape_mod.corner(own.radius orelse t.radius)) * k);
@@ -115,7 +115,7 @@ test "a box takes the control's own look where the caller's leaves it, and its l
         fn view(x: *@This(), c: *ui.Context) void {
             const root = ui.div(c).column().w(300);
             defer root.end();
-            const d = open(c, x.card, .{ .fill = kit.tokens(c).surface, .border = kit.tokens(c).border, .px = 10, .py = 6, .width = .{ .px = 100 }, .scale = 2 });
+            const d = open(c, x.card, .{ .fill = theme.tokens(c).surface, .border = theme.tokens(c).border, .px = 10, .py = 6, .width = .{ .px = 100 }, .scale = 2 });
             x.index = d.index;
             ui.text(c, "in", .{});
             d.end();

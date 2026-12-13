@@ -12,7 +12,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const focus = @import("focus.zig");
 const parts = @import("parts.zig");
 const pill_mod = @import("pill.zig");
@@ -46,7 +46,7 @@ pub const InputOptions = struct {
     /// `scale`.
     width: ui.Length = .fill,
     /// The text's size, as the kit's; `text_size` in points, over it.
-    size: kit.Size = .sm,
+    size: theme.Size = .sm,
     text_size: ?f32 = null,
     mono: bool = false,
     /// Dimmed, its chips without their × and no field: values that can't
@@ -72,7 +72,7 @@ pub const InputResult = struct {
 /// pasting text with separators makes several; Backspace in the empty
 /// field removes the last. The chips wrap where the width ends.
 pub fn chipInput(c: *ui.Context, chips: []const []const u8, buffer: *ui.TextBuffer, opts: InputOptions) InputResult {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const k = opts.scale;
     const style: ui.TextStyle = .{ .size = opts.text_size orelse opts.size.text(), .mono = opts.mono };
     var result: InputResult = .{};
@@ -193,7 +193,7 @@ const ChipLook = struct {
 /// A value as a pill, with a × after it that Tab reaches and Space or
 /// Enter presses; true when it was.
 fn chip_(c: *ui.Context, v: []const u8, s: ChipLook) bool {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const k = s.k;
     const py: f32 = 2;
     // A chip that closes is as tall as one that doesn't, without its
@@ -243,7 +243,7 @@ pub const Options = struct {
     /// preset.
     swatch: ?ui.Color = null,
     /// The label's size, as the kit's; `text_size` in points, over it.
-    size: kit.Size = .sm,
+    size: theme.Size = .sm,
     text_size: ?f32 = null,
     /// What a screen reader says it is, on and off.
     on_text: []const u8 = "on",
@@ -260,7 +260,7 @@ pub const Options = struct {
 /// a screen reader.
 pub fn chip(c: *ui.Context, label: []const u8, on: *bool, opts: Options) bool {
     const k = opts.scale;
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const size = opts.text_size orelse opts.size.text();
     var box = ui.div(c).row().itemsCenter().gap(6 * k).px(10 * k).py(5 * k).roundedFull().border(if (on.*) t.primary else t.border).control();
     if (on.*) box = box.bg(t.primary.alpha(0.1)) else if (!opts.disabled) box = box.hover(t.surface_hover);

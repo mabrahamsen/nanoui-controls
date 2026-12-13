@@ -13,7 +13,8 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
+const tips = @import("tooltip.zig");
 const focus = @import("focus.zig");
 const parts = @import("parts.zig");
 const surface = @import("surface.zig");
@@ -23,7 +24,7 @@ pub const Options = struct {
     /// What a screen reader calls it; empty, the text names it.
     label: []const u8 = "",
     /// The text's size, as the kit's; `text_size` in points, over it.
-    size: kit.Size = .md,
+    size: theme.Size = .md,
     text_size: ?f32 = null,
     /// The text's weight, at rest and while edited.
     weight: ui.Weight = .regular,
@@ -86,7 +87,7 @@ const State = struct {
 /// with or without spaces around it, an edit put back, or an empty text
 /// without `allow_empty`.
 pub fn editableText(c: *ui.Context, text: []const u8, buffer: *ui.TextBuffer, opts: Options) ?[]const u8 {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const k = opts.scale;
     const style: ui.TextStyle = .{ .size = opts.text_size orelse opts.size.text(), .weight = opts.weight, .mono = opts.mono };
     // Kept under the control's own box's id, so each keeps its own.
@@ -156,7 +157,7 @@ pub fn editableText(c: *ui.Context, text: []const u8, buffer: *ui.TextBuffer, op
     c.hand_cursor = hand;
     if (editable and it.hovered) frame = frame.bg(t.surface_hover).border(t.border);
     if (!opts.disabled and focus.showRing(c, it.focused)) frame = frame.border(focus.ring(c)).borderW(focus.ringWidth(c));
-    if (editable) kit.tooltip(c, it, opts.edit_text, .{});
+    if (editable) tips.show(c, it, opts.edit_text, .{});
     const empty = shown.len == 0;
     {
         defer frame.end();
@@ -185,7 +186,7 @@ pub fn editableText(c: *ui.Context, text: []const u8, buffer: *ui.TextBuffer, op
         parts.announceOnce(c, under);
         const box = ui.div(c).row().wFull().pl(pad_x * k);
         defer box.end();
-        ui.text(c, under, .{ .size = @min(style.size, kit.Size.sm.text()), .color = parts.readable(t, t.danger, 0), .wrap = true });
+        ui.text(c, under, .{ .size = @min(style.size, theme.Size.sm.text()), .color = parts.readable(t, t.danger, 0), .wrap = true });
     }
 
     if (editable and it.clicked) {

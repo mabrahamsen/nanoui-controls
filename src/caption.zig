@@ -13,12 +13,12 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const parts = @import("parts.zig");
 
 pub const Options = struct {
     /// As the kit's tag: a point under the kit's text at that size.
-    size: kit.Size = .xs,
+    size: theme.Size = .xs,
     /// The size in points, over `size`'s.
     text_size: ?f32 = null,
     /// Null takes the theme's muted text.
@@ -48,7 +48,7 @@ pub const Options = struct {
 
 /// `text` as a small heading: semibold and muted. Write it in capitals.
 pub fn caption(c: *ui.Context, text: []const u8, opts: Options) void {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const k = opts.scale;
     const size = opts.text_size orelse opts.size.text() - 1;
     const col = opts.color orelse t.muted;

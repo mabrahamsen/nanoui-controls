@@ -3,6 +3,7 @@
 //! re-exports them, not a control of its own.
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const theme = @import("theme.zig");
 const groups_mod = @import("grid_groups.zig");
 const Surface = @import("surface.zig").Surface;
 
@@ -185,7 +186,7 @@ pub const Options = struct {
     card: ?Surface = null,
     /// Multiplies the grid's lengths (widths, heights, gaps), for an app
     /// that zooms its layout along with `c.setZoom`, which zooms text. The
-    /// kit sizes its controls with a `kit.Size`, as the pager does, but
+    /// kit sizes its controls with a `theme.Size`, as the pager does, but
     /// has no sizes for a grid.
     scale: f32 = 1,
     /// How far the header and the rows start their cells in, in points

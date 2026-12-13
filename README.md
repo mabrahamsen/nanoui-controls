@@ -102,22 +102,22 @@ Each control has a page in [docs](docs/README.md): how it is used, its options, 
 - **[format](docs/format.md):** figures as people read them: "145.7 MB", "12 min ago", "Mon 9 Nov 14:02".
 - **[Controls of your own](docs/custom.md):** `controls.custom` has the parts the controls are built with, so a control of the app's own acts and looks as they do.
 
-## Example
+## Gallery
 
-[`examples/gallery`](examples/gallery/main.zig) is a window whose `sidebar` picks a view for each kind of control: a grid of ten thousand files, pull requests in groups that fold, a settings form, the sidebar's own options, a live system monitor and every chart, a backup service's status, and a backup's history to filter. [docs/example.md](docs/example.md) says what each view shows.
+[`examples/gallery`](examples/gallery/main.zig) is a window whose `sidebar` picks a view for each kind of control: a grid of ten thousand files, pull requests in groups that fold, a settings form, the sidebar's own options, a live system monitor and every chart, a backup service's status, and a backup's history to filter. [docs/gallery.md](docs/gallery.md) says what each view shows.
 
 ```sh
-zig build example
+zig build gallery
 ```
 
 ## Building
 
 ```sh
-zig build                  # build the example into zig-out/bin
+zig build                  # build the gallery into zig-out/bin
 zig build test             # run the tests
 zig build test-snapshots   # compare the controls' drawings with tests/snapshots
 zig build docs             # build the API reference into zig-out/docs
-zig build example          # run the example
+zig build gallery          # run the gallery
 ```
 
 The API reference is built from the doc comments; [docs](docs/README.md) is the guide to each control.

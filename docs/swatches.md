@@ -12,4 +12,4 @@ if (controls.swatches(c, &colors, &chosen, .{})) apply(colors[chosen.?].color);
 - Each is named in a tooltip and to a screen reader, as a radio button, the chosen one selected, with the row's `label` ("Accent color") said after it. The swatch at the keys, the chosen one or with none the first, is heard as Tab arrives and as the keys move. Where boxes before the row come and go, give it a key with `ui.key` just before it, so it keeps the keyboard (see [the keyboard](keyboard.md)).
 - `disabled` dims them: no clicks or keys, and said as disabled. Swatches with no colors don't take Tab.
 - The row is as wide as its colors and runs past a narrower parent. `wrap` makes it as wide as its parent instead, the swatches wrapping onto as many rows as they need, `gap` apart across and down. Left and Right still go through them in order, and Up and Down move a row, staying where no swatch is above or below, as `cardChoice`'s do.
-- `size` is a `kit.Size`, in step with the kit's controls; `border` and `selected_border` color the edges.
+- `size` is a `Size`, the kit's, in step with the kit's controls; `border` and `selected_border` color the edges.

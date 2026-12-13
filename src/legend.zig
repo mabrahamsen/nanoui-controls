@@ -15,7 +15,8 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
+const tips = @import("tooltip.zig");
 const shape_mod = @import("shape.zig");
 const parts = @import("parts.zig");
 const measure = @import("measure.zig");
@@ -26,7 +27,7 @@ pub const Options = struct {
     /// Between the lines, in points before `scale`.
     row_gap: f32 = 4,
     /// The labels' size, as the kit's; the swatches go with it.
-    size: kit.Size = .xs,
+    size: theme.Size = .xs,
     /// The labels' size in points, over `size`, for one between the kit's
     /// steps; the swatches go with it.
     text_size: ?f32 = null,
@@ -67,7 +68,7 @@ pub const SwatchShape = enum { square, dot, line };
 pub const SwatchOptions = struct {
     /// Sized as a legend's labels at this size, or at `text_size` in
     /// points over it.
-    size: kit.Size = .xs,
+    size: theme.Size = .xs,
     text_size: ?f32 = null,
     shape: SwatchShape = .square,
     scale: f32 = 1,
@@ -136,7 +137,7 @@ pub const Legend = struct {
         if (cut) {
             // Said whole too, not as it is cut.
             ui.access.describe(c, it.index, .{ .role = .static_text, .label = label, .value = detail });
-            kit.tooltip(c, parts.still(c, it), if (detail.len > 0) c.print("{s} {s}", .{ label, detail }) else label, .{});
+            tips.show(c, parts.still(c, it), if (detail.len > 0) c.print("{s} {s}", .{ label, detail }) else label, .{});
         }
     }
 
@@ -173,7 +174,7 @@ pub const Legend = struct {
     }
 
     fn labelStyle(l: *const Legend) ui.TextStyle {
-        return .{ .size = l.opts.text_size orelse l.opts.size.text(), .mono = l.opts.mono, .color = l.opts.color orelse kit.tokens(l.c).muted };
+        return .{ .size = l.opts.text_size orelse l.opts.size.text(), .mono = l.opts.mono, .color = l.opts.color orelse theme.tokens(l.c).muted };
     }
 
     fn detailStyle(l: *const Legend) ui.TextStyle {

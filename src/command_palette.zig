@@ -14,6 +14,8 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const theme = @import("theme.zig");
+const labels = @import("labels.zig");
 const kit = nanoui.kit;
 const picker = kit.picker;
 const parts = @import("parts.zig");
@@ -129,7 +131,7 @@ pub const Options = struct {
     card: Surface = .{},
     /// The text's size, as the kit's: the title's; the query's a point
     /// larger, and the detail's and the groups' smaller.
-    size: kit.Size = .md,
+    size: theme.Size = .md,
     /// The footer's words after its keys; all three empty leave the
     /// footer out.
     move_text: []const u8 = "to move",
@@ -154,7 +156,7 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
     const opening = palette.open and !palette.was_open;
     if (opening) palette.before = c.focus;
     defer settle(c, palette);
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const k = opts.scale;
     const live = palette.open;
 
@@ -336,7 +338,7 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
             const words_w = w - 2 * pad - 20 * k - if (item.icon.len > 0) (text + 14) * k else 0;
             words(c, item, listed.words, words_w, text, k, ink);
             if (listed.typed and item.group.len > 0) ui.text(c, item.group, .{ .size = (text - 1.5) * k, .color = t.muted });
-            if (item.key) |s| kit.kbdWith(c, keyText(c, s), .{ .size = .sm });
+            if (item.key) |s| labels.keys(c, keyText(c, s));
             if (!live or item.disabled) continue;
             if (it.hovered and pointer_moved and !on) {
                 palette.active = id;
@@ -425,7 +427,7 @@ fn idOf(item: Item) picker.Id {
 fn heading(c: *ui.Context, title: []const u8, h: f32, text: f32, k: f32) void {
     const box = ui.div(c).row().wFull().h(h).itemsEnd().px(10 * k).pb(5 * k);
     defer box.end();
-    ui.text(c, title, .{ .size = (text - 2.5) * k, .weight = .semibold, .color = kit.tokens(c).muted });
+    ui.text(c, title, .{ .size = (text - 2.5) * k, .weight = .semibold, .color = theme.tokens(c).muted });
     ui.access.describe(c, box.index, .{ .role = .static_text, .label = title, .header = true });
 }
 
@@ -434,7 +436,7 @@ fn heading(c: *ui.Context, title: []const u8, h: f32, text: f32, k: f32) void {
 /// what is left, each cut short where its room ends, `room_w` before the
 /// row is laid out.
 fn words(c: *ui.Context, item: Item, typed: []const []const u8, room_w: f32, text: f32, k: f32, ink: ui.Color) void {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const title_style: ui.TextStyle = .{ .size = text * k, .color = t.foreground, .truncate = .ellipsis };
     const detail_style: ui.TextStyle = .{ .size = (text - 1.5) * k, .color = t.muted, .truncate = .ellipsis };
     const gap = 8 * k;
@@ -482,7 +484,7 @@ fn lit(c: *ui.Context, title: []const u8, typed: []const []const u8, ink: ui.Col
 
 /// A rule across the panel.
 fn rule(c: *ui.Context) void {
-    ui.div(c).wFull().h(1).bg(kit.tokens(c).border).end();
+    ui.div(c).wFull().h(1).bg(theme.tokens(c).border).end();
 }
 
 /// Keys as caps, and what they do; nothing when `what` is empty.
@@ -490,8 +492,8 @@ fn hint(c: *ui.Context, keys: []const []const u8, what: []const u8, text: f32, k
     if (what.len == 0) return;
     const box = ui.div(c).row().itemsCenter().gap(6 * k);
     defer box.end();
-    for (keys) |key| kit.kbdWith(c, key, .{ .size = .sm });
-    ui.text(c, what, .{ .size = (text - 2.5) * k, .color = kit.tokens(c).muted });
+    for (keys) |key| labels.keys(c, key);
+    ui.text(c, what, .{ .size = (text - 2.5) * k, .color = theme.tokens(c).muted });
 }
 
 /// `format` with `{}` as `n`.

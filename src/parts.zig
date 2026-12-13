@@ -5,7 +5,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const measure = @import("measure.zig");
 
 /// What a neutral status is drawn in, which each control names: the
@@ -16,9 +16,9 @@ pub const Neutral = enum { accent, muted, text, border };
 
 /// The color a control in `status` is drawn in: `color` if set, else the
 /// status's, and for neutral the one the control names.
-pub fn statusColor(t: kit.Tokens, status: kit.Status, color: ?ui.Color, neutral: Neutral) ui.Color {
+pub fn statusColor(t: theme.Tokens, status: theme.Status, color: ?ui.Color, neutral: Neutral) ui.Color {
     if (color) |col| return col;
-    if (status != .neutral) return kit.statusColor(t, status);
+    if (status != .neutral) return theme.statusColor(t, status);
     return switch (neutral) {
         .accent => t.primary,
         .muted => t.muted,
@@ -37,14 +37,14 @@ pub const text_contrast: f32 = 4.5;
 /// `tint`'s opacity: a status's color reads faint as text in the light
 /// theme, a success's green above all. The dot, icon, tint and border
 /// beside it keep `col`.
-pub fn readable(t: kit.Tokens, col: ui.Color, tint: f32) ui.Color {
+pub fn readable(t: theme.Tokens, col: ui.Color, tint: f32) ui.Color {
     return readableOn(t, col, &.{ t.background.mix(col, tint), t.surface.mix(col, tint), t.surface_hover.mix(col, tint) });
 }
 
 /// `col` for text, or a shade of it toward the theme's text, enough to
 /// read at `text_contrast` over each of `unders`, opaque colors: muted
 /// text on a selection's tint.
-pub fn readableOn(t: kit.Tokens, col: ui.Color, unders: []const ui.Color) ui.Color {
+pub fn readableOn(t: theme.Tokens, col: ui.Color, unders: []const ui.Color) ui.Color {
     var step: f32 = 0;
     while (step < 1) : (step += 0.05) {
         const ink = col.mix(t.foreground, step);
@@ -80,7 +80,7 @@ fn luminance(col: ui.Color) f32 {
 /// A status's icon, named as nanoui draws it everywhere: its own icons,
 /// where there are no SF Symbols, have no filled info or danger symbol,
 /// which `kit.statusIcon` names.
-pub fn statusIcon(status: kit.Status) []const u8 {
+pub fn statusIcon(status: theme.Status) []const u8 {
     return switch (status) {
         .neutral, .info => "info.circle",
         .success => "checkmark.circle.fill",
@@ -100,8 +100,8 @@ pub fn dot(c: *ui.Context, color: ui.Color, diameter: f32, glow: f32) void {
 /// Gives box `index`, which nanoui described already, `label` as its
 /// name to a screen reader instead: nanoui keeps a box's first
 /// description, and names its text field by its placeholder. It reads
-/// nanoui's list of described boxes, as the pager reads its boxes, and
-/// goes once the text field takes a name.
+/// nanoui's list of described boxes, and goes once the text field takes
+/// a name.
 pub fn rename(c: *ui.Context, index: u32, label: []const u8) void {
     var i = c.a11y_items.items.len;
     while (i > 0) {
@@ -246,10 +246,10 @@ test "status text reads at 4.5:1 on its tint, on a surface hovered too, in the l
     var t: ui.Tester = undefined;
     try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 100, .height = 100 });
     defer t.deinit();
-    for ([_]ui.Theme{ ui.Theme.light, ui.Theme.dark_theme }) |theme| {
-        t.ctx.theme = theme;
-        const tk = kit.tokens(&t.ctx);
-        for ([_]kit.Status{ .neutral, .info, .success, .warning, .danger }) |s| {
+    for ([_]ui.Theme{ ui.Theme.light, ui.Theme.dark_theme }) |th| {
+        t.ctx.theme = th;
+        const tk = theme.tokens(&t.ctx);
+        for ([_]theme.Status{ .neutral, .info, .success, .warning, .danger }) |s| {
             const col = statusColor(tk, s, null, .accent);
             const ink = readable(tk, col, 0.08);
             try std.testing.expect(contrast(ink, tk.background.mix(col, 0.08)) >= text_contrast);
@@ -263,7 +263,7 @@ test "status text reads at 4.5:1 on its tint, on a surface hovered too, in the l
         try std.testing.expectEqual(tk.foreground, readable(tk, tk.foreground, 0));
     }
     t.ctx.theme = ui.Theme.light;
-    const tk = kit.tokens(&t.ctx);
+    const tk = theme.tokens(&t.ctx);
     // About 2:1 on white, as nanoui's light theme has it.
     try std.testing.expect(contrast(tk.success, tk.surface) < 3);
     try std.testing.expect(!std.meta.eql(tk.success, readable(tk, tk.success, 0.08)));

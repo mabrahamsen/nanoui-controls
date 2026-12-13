@@ -15,7 +15,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const chart = @import("chart.zig");
 const ticks_mod = @import("ticks.zig");
 
@@ -73,7 +73,7 @@ pub const Options = struct {
 
 /// Draws `series` and returns the chart, open for a tooltip: `end` it.
 pub fn line(c: *ui.Context, series: []const Series, opts: Options) Line {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const k = opts.scale;
     var most: f32 = -std.math.inf(f32);
     for (series) |s| {

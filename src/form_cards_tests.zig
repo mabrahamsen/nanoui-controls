@@ -4,7 +4,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const form_mod = @import("form.zig");
 const form = form_mod.form;
 
@@ -29,7 +29,7 @@ fn start(x: anytype, t: *ui.Tester) !void {
 
 /// The lines a form drew between its rows.
 fn lines(t: *ui.Tester) usize {
-    const border = kit.tokens(&t.ctx).border;
+    const border = theme.tokens(&t.ctx).border;
     var n: usize = 0;
     for (t.ctx.nodes.items) |node| {
         const bg = node.style.background orelse continue;
@@ -56,7 +56,7 @@ fn grouped(f: *form_mod.Form, _: *ui.Context) void {
 
 /// The cards a grouped form drew: boxes in the theme's surface.
 fn cards(t: *ui.Tester) [8]ui.Rect {
-    const surface = kit.tokens(&t.ctx).surface;
+    const surface = theme.tokens(&t.ctx).surface;
     var out: [8]ui.Rect = @splat(.{});
     var n: usize = 0;
     for (t.ctx.nodes.items) |node| {
@@ -124,7 +124,7 @@ test "grouped, the cards take the caller's look, and the headings keep in line w
     try std.testing.expectEqual(label.x, t.findText("One").?.x);
     // The card's corners, where it leaves them, are the theme's.
     for (t.ctx.nodes.items) |node| if (node.style.background) |bg| if (std.meta.eql(bg, fill)) {
-        try std.testing.expectEqual(kit.tokens(&t.ctx).radius, node.style.radius);
+        try std.testing.expectEqual(theme.tokens(&t.ctx).radius, node.style.radius);
     };
 }
 
@@ -138,8 +138,8 @@ test "a danger heading tints its card's border, and the caller's border goes ove
     var t: ui.Tester = undefined;
     try start(&x, &t);
     defer t.deinit();
-    const tk = kit.tokens(&t.ctx);
-    const tint = kit.statusColor(tk, .danger).alpha(0.5);
+    const tk = theme.tokens(&t.ctx);
+    const tint = theme.statusColor(tk, .danger).alpha(0.5);
     var found = false;
     for (t.ctx.nodes.items) |node| if (node.style.border) |b| if (std.meta.eql(b, tint)) {
         found = true;

@@ -14,7 +14,10 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
+const labels = @import("labels.zig");
+const loading = @import("loading.zig");
+const tips = @import("tooltip.zig");
 const focus = @import("focus.zig");
 const surface = @import("surface.zig");
 const Surface = surface.Surface;
@@ -29,7 +32,7 @@ pub const Options = struct {
     change: []const u8 = "",
     /// The change's color: success for good news, danger for bad, as the
     /// kit's statuses.
-    change_status: kit.Status = .neutral,
+    change_status: theme.Status = .neutral,
     /// Readings to draw as a trend under the figure, oldest first from
     /// `history_head`; empty draws none.
     history: []const f32 = &.{},
@@ -48,7 +51,7 @@ pub const Options = struct {
     /// The figure in a status's color, for one that says how something
     /// stands ("Degraded" in the warning color), in the shade of it that
     /// reads as text, as a pill's label is.
-    value_status: kit.Status = .neutral,
+    value_status: theme.Status = .neutral,
     /// The figure's color, over `value_status`'s, used as given; null
     /// takes the status's, or the theme's text.
     value_color: ?ui.Color = null,
@@ -56,7 +59,7 @@ pub const Options = struct {
     /// text at that size. At `.xs` without a `card`, it is a compact
     /// reading: the label a caption, and the figure a point over the kit's
     /// text, for readings packed in rows ("FILES 312 · SIZE 4.2 GB").
-    size: kit.Size = .md,
+    size: theme.Size = .md,
     /// The figure's size in points, over `size`'s; the label and the
     /// detail keep theirs.
     text_size: ?f32 = null,
@@ -95,7 +98,7 @@ pub fn stat(c: *ui.Context, label: []const u8, value: []const u8, opts: Options)
     const box = open(c, opts, false);
     defer box.end();
     const cut = draw(c, box, label, value, opts, false);
-    if (cut.len > 0) kit.tooltip(c, parts.still(c, box), cut, .{});
+    if (cut.len > 0) tips.show(c, parts.still(c, box), cut, .{});
 }
 
 /// Draws the stat `label` reading `value` as something to click, which
@@ -103,7 +106,7 @@ pub fn stat(c: *ui.Context, label: []const u8, value: []const u8, opts: Options)
 /// hand, and takes the keyboard as a button does (Tab, then Enter or
 /// Space). A screen reader hears it as a button.
 pub fn statButton(c: *ui.Context, label: []const u8, value: []const u8, opts: Options) ui.Interaction {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     var box = open(c, opts, true);
     defer box.end();
     const it = focus.button(c, box.index, true);
@@ -117,14 +120,14 @@ pub fn statButton(c: *ui.Context, label: []const u8, value: []const u8, opts: Op
     const cut = draw(c, box, label, value, opts, true);
     var tip = it;
     tip.hovered = it.hovered and cut.len > 0;
-    kit.tooltip(c, tip, cut, .{});
+    tips.show(c, tip, cut, .{});
     return it;
 }
 
 /// The stat's box: a tile, or padding enough to light up when it can be
 /// clicked.
 fn open(c: *ui.Context, opts: Options, clickable: bool) ui.Div {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const k = opts.scale;
     if (opts.card) |card| {
         const box = surface.open(c, card, .{ .fill = t.surface, .border = t.border, .px = 12, .py = 12, .gap = 4, .scale = k });
@@ -145,7 +148,7 @@ fn compact(opts: Options) bool {
 /// Draws the stat in `box`, and returns its label and detail where they
 /// were cut short, to show whole in a tooltip; empty when neither was.
 fn draw(c: *ui.Context, box: ui.Div, label: []const u8, value: []const u8, opts: Options, clickable: bool) []const u8 {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const figure = if (opts.loading) opts.loading_text else if (opts.unit.len > 0) c.print("{s} {s}", .{ value, opts.unit }) else value;
     ui.access.describe(c, box.index, .{
         .role = if (clickable) .button else .static_text,
@@ -181,7 +184,7 @@ fn draw(c: *ui.Context, box: ui.Div, label: []const u8, value: []const u8, opts:
             // taller, at `scale`.
             const slot = ui.div(c).h(@max(@round(size * 1.2), @round(size * 0.7)) * opts.scale).row().itemsCenter();
             defer slot.end();
-            kit.spinner(c, .{ .size = @round(size * 0.7) * opts.scale });
+            loading.spinner(c, .{ .size = @round(size * 0.7) * opts.scale });
         } else if (opts.unit.len > 0) {
             // The unit on the figure's line, at its foot.
             const fig = ui.div(c).row().itemsEnd().gap(3 * opts.scale);
@@ -191,7 +194,7 @@ fn draw(c: *ui.Context, box: ui.Div, label: []const u8, value: []const u8, opts:
             defer u.end();
             ui.text(c, opts.unit, .{ .size = @round(size * 0.55), .weight = .medium, .color = t.muted });
         } else ui.text(c, value, .{ .size = size, .weight = .semibold, .mono = opts.mono, .color = value_color });
-        if (opts.change.len > 0 and !opts.loading) kit.tag(c, opts.change, .{ .status = opts.change_status, .size = .xs, .pill = true });
+        if (opts.change.len > 0 and !opts.loading) labels.tag(c, opts.change, .{ .status = opts.change_status, .size = .xs, .pill = true });
     }
     const detail_cut = opts.detail.len > 0 and line(c, opts.detail, .{ .size = opts.size.text() - 1.5, .color = t.muted }, opts.wrap);
     if (opts.history.len > 0) {
@@ -314,10 +317,10 @@ test "a stat's figure takes value_color, and the theme's text without it" {
     try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 300, .height = 120 });
     defer t.deinit();
     t.settle(1);
-    try std.testing.expectEqual(kit.tokens(&t.ctx).foreground, T.figure(&t));
-    x.color = kit.tokens(&t.ctx).success;
+    try std.testing.expectEqual(theme.tokens(&t.ctx).foreground, T.figure(&t));
+    x.color = theme.tokens(&t.ctx).success;
     t.settle(1);
-    try std.testing.expectEqual(kit.tokens(&t.ctx).success, T.figure(&t));
+    try std.testing.expectEqual(theme.tokens(&t.ctx).success, T.figure(&t));
 }
 
 test {

@@ -1,13 +1,21 @@
 //! Controls for nanoui that its kit doesn't have, written to the kit's
-//! conventions: a call in a frame, styled from `kit.tokens`, with what
-//! the user changes (a sort, a selection) and the data drawn kept by the
-//! caller. Each uses only nanoui's public API, so it could move into
+//! conventions: a call in a frame, colored from the window's theme, with
+//! what the user changes (a sort, a selection) and the data drawn kept by
+//! the caller. Each uses only nanoui's public API, so it could move into
 //! nanoui's kit as is.
 //!
 //!     const controls = @import("nanoui_controls");
 //!
 //!     var g = controls.grid(c, &columns, .{ .count = files.len, .sort = &sort });
 //!     _ = controls.trend(c, load, .{ .capacity = 60, .label = "CPU load" });
+
+const theme_mod = @import("theme.zig");
+/// A control's size, `xs` to `lg`: nanoui's kit's own type, so one value
+/// sizes the kit's controls and these.
+pub const Size = theme_mod.Size;
+/// How something stands, neutral, info, success, warning or danger:
+/// nanoui's kit's own type, as `Size` is.
+pub const Status = theme_mod.Status;
 
 const grid_mod = @import("grid.zig");
 pub const grid = grid_mod.grid;
@@ -257,6 +265,7 @@ pub const shape = shape_mod.shape;
 pub const custom = @import("custom.zig");
 
 test {
+    _ = theme_mod;
     _ = grid_mod;
     _ = pager_mod;
     _ = chart_mod;
@@ -299,4 +308,8 @@ test {
     _ = command_palette_mod;
     _ = @import("parts.zig");
     _ = @import("buttons.zig");
+    _ = @import("tooltip.zig");
+    _ = @import("loading.zig");
+    _ = @import("labels.zig");
+    _ = @import("drawn_tests.zig");
 }

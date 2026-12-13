@@ -5,7 +5,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const sidebar = @import("sidebar.zig").sidebar;
 const mail = @import("sidebar_tests.zig");
 const parts = @import("parts.zig");
@@ -168,15 +168,15 @@ test "a row in a branch says its level" {
     try std.testing.expectEqual(@as(u8, 2), list[2].level);
 }
 
-test "the selected row's count reads at 4.5:1 on its tint, in the light theme and the dark" {
+test "the selected row's count reads at 4.5:1 on its tint, in the light th and the dark" {
     var m: mail.Mail = .{};
     var t: ui.Tester = undefined;
     try mail.start(&m, &t);
     defer t.deinit();
-    for ([_]ui.Theme{ ui.Theme.light, ui.Theme.dark_theme }) |theme| {
-        t.theme = theme;
+    for ([_]ui.Theme{ ui.Theme.light, ui.Theme.dark_theme }) |th| {
+        t.theme = th;
         t.settle(1);
-        const tk = kit.tokens(&t.ctx);
+        const tk = theme.tokens(&t.ctx);
         const ink = for (t.ctx.nodes.items) |node| switch (node.content) {
             .text => |tx| if (std.mem.eql(u8, tx.str, "12")) break tx.style.color.?,
             else => {},

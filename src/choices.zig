@@ -5,7 +5,9 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
+const loading = @import("loading.zig");
+const tips = @import("tooltip.zig");
 const focus = @import("focus.zig");
 const parts = @import("parts.zig");
 
@@ -27,7 +29,8 @@ pub const Choice = struct {
     alert: bool = false,
     /// Dimmed, not chosen by a click, and passed by the keys.
     disabled: bool = false,
-    /// Shown when the pointer rests on it.
+    /// Shown when the pointer rests on it, and heard by a screen reader in
+    /// the option's hint (after a segmented group's `label`).
     tooltip: []const u8 = "",
 };
 
@@ -131,7 +134,7 @@ pub const Group = struct {
     pub fn interact(g: *const Group, c: *ui.Context, box: ui.Div, i: usize) ui.Interaction {
         const off = g.disabled or g.choices[i].disabled;
         const it = if (g.index.* == i or off) parts.still(c, box) else box.interaction();
-        if (g.choices[i].tooltip.len > 0) kit.tooltip(c, it, g.choices[i].tooltip, .{});
+        if (g.choices[i].tooltip.len > 0) tips.show(c, it, g.choices[i].tooltip, .{});
         return it;
     }
 
@@ -178,13 +181,19 @@ pub fn valueText(c: *ui.Context, choice: Choice, loading_text: []const u8, alert
     return if (choice.alert) parts.both(c, count, alert_text) else count;
 }
 
+/// What a screen reader hears of an option's tooltip, in its hint: the
+/// tooltip, unless it only says the option's label again.
+pub fn tooltipHint(choice: Choice) []const u8 {
+    return if (std.mem.eql(u8, choice.tooltip, choice.label)) "" else choice.tooltip;
+}
+
 /// A dot in the danger color, 6 points across before `scale`, for an
 /// option that alerts with no count to tint: none, 0, or not loading. On
 /// the accent's fill (`on_accent`, a chosen segment), where the danger
 /// color shows by its hue alone, it is the accent's text color.
 pub fn alertDot(c: *ui.Context, choice: Choice, on_accent: bool, k: f32) void {
     if (!choice.alert or choice.loading or (choice.count orelse 0) > 0) return;
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     parts.dot(c, if (on_accent) t.primary_foreground else t.danger, 6 * k, 0);
 }
 
@@ -193,7 +202,7 @@ pub fn alertDot(c: *ui.Context, choice: Choice, on_accent: bool, k: f32) void {
 /// danger color that reads on it, plain and outlined otherwise; a spinner
 /// while it loads. Past `max_count`, "999+".
 pub fn badge(c: *ui.Context, choice: Choice, on: bool, max_count: usize, k: f32) void {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const n = choice.count orelse 0;
     const alert = choice.alert and n > 0 and !choice.loading;
     const fill = if (alert) t.surface.mix(t.danger, alert_tint) else if (on) t.primary else t.surface_hover;
@@ -202,8 +211,8 @@ pub fn badge(c: *ui.Context, choice: Choice, on: bool, max_count: usize, k: f32)
     var b = ui.div(c).row().itemsCenter().justifyCenter().minW(20 * k).px(7 * k).py(1 * k).roundedFull().bg(fill);
     if (alert) b = b.border(t.danger.alpha(0.4)) else if (!on) b = b.border(t.border);
     defer b.end();
-    if (choice.loading) return kit.spinner(c, .{ .size = 11 * k, .color = if (on) t.primary_foreground else t.primary });
-    ui.text(c, if (n > max_count) c.print("{d}+", .{max_count}) else c.print("{d}", .{n}), .{ .size = kit.Size.xs.text(), .weight = .semibold, .color = ink });
+    if (choice.loading) return loading.spinner(c, .{ .size = 11 * k, .color = if (on) t.primary_foreground else t.primary });
+    ui.text(c, if (n > max_count) c.print("{d}+", .{max_count}) else c.print("{d}", .{n}), .{ .size = theme.Size.xs.text(), .weight = .semibold, .color = ink });
 }
 
 test "the keys move to the next option that isn't disabled, and stay at an end" {

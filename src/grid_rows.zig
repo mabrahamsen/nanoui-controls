@@ -5,7 +5,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const focus = @import("focus.zig");
 const parts = @import("parts.zig");
 const grid_mod = @import("grid.zig");
@@ -206,7 +206,7 @@ fn cellsStart(g: *Grid, n: usize) ?f32 {
 fn draw(g: *Grid, opts: Heading, open_for_caller: bool) ?ui.Div {
     const at = place(g, opts);
     const c = g.c;
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const k = g.opts.scale;
     const gap = g.opts.column_gap * k / 2;
     const in_cell = at.in_cell;
@@ -250,7 +250,7 @@ pub fn twoLines(g: *Grid, title: []const u8, detail: []const u8, opts: TwoLines)
 /// The theme's muted text, in a shade that reads at 4.5:1 on the row's
 /// color, which a selection or the pointer tints.
 fn mutedInk(g: *const Grid) ui.Color {
-    const t = kit.tokens(g.c);
+    const t = theme.tokens(g.c);
     return parts.readableOn(t, t.muted, &.{g.row_tint});
 }
 
@@ -276,12 +276,12 @@ pub fn fadeFrom(g: *Grid, o: Opening) void {
 
 /// The row's edge in `s`'s color (`Row.status`): a card's border, but
 /// for the card at the keys while it shows its ring.
-pub fn rowStatus(g: *Grid, s: kit.Status) void {
+pub fn rowStatus(g: *Grid, s: theme.Status) void {
     const r = g.row orelse return;
     const c = g.c;
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const k = g.opts.scale;
-    const color = if (s == .neutral) t.primary else kit.statusColor(t, s);
+    const color = if (s == .neutral) t.primary else theme.statusColor(t, s);
     if (g.opts.row_style == .cards) {
         // The card at the keys keeps its ring, which the status's border
         // would take the place of.

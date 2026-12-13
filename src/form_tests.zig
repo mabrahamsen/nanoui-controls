@@ -3,7 +3,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const form_mod = @import("form.zig");
 const form = form_mod.form;
 
@@ -85,13 +85,13 @@ test "rows are at least the kit's height for the form's size" {
     try start(&x, &t);
     defer t.deinit();
     const step = t.findText("2.3.093").?.y - t.findText("studio.local").?.y;
-    try std.testing.expectApproxEqAbs(kit.Size.md.height() + 4, step, 0.5);
+    try std.testing.expectApproxEqAbs(theme.Size.md.height() + 4, step, 0.5);
     x.opts = .{ .size = .xs, .row_lines = true };
     t.settle(1);
     // A line between them, a point high, with the rows' gap above and
     // below it.
     const lined = t.findText("2.3.093").?.y - t.findText("studio.local").?.y;
-    try std.testing.expectApproxEqAbs(kit.Size.xs.height() + 4 + 1 + 4, lined, 0.5);
+    try std.testing.expectApproxEqAbs(theme.Size.xs.height() + 4 + 1 + 4, lined, 0.5);
 }
 
 fn hinted(f: *form_mod.Form, _: *ui.Context) void {
@@ -224,7 +224,7 @@ fn twoSections(f: *form_mod.Form, _: *ui.Context) void {
 
 /// The lines a form drew between its rows.
 fn lines(t: *ui.Tester) usize {
-    const border = kit.tokens(&t.ctx).border;
+    const border = theme.tokens(&t.ctx).border;
     var n: usize = 0;
     for (t.ctx.nodes.items) |node| {
         const bg = node.style.background orelse continue;
@@ -342,7 +342,7 @@ test "an ⓘ after a label says more in a tooltip, and the column makes room for
     // With room for the label whole.
     try std.testing.expect(t.hasText("Notify"));
     t.moveTo(icon.?.x + icon.?.w / 2, icon.?.y + icon.?.h / 2);
-    t.settle(2);
+    t.advance(2);
     try std.testing.expect(t.hasText("When a backup ends."));
 }
 
@@ -386,12 +386,12 @@ test "a property's value can be selected, or kept to a line with the whole in a 
     const path = startingWith(&t, "/Volumes").?;
     try std.testing.expectEqual(t.findText("studio.local").?.h, path.h);
     t.moveTo(path.x + 20, path.y + path.h / 2);
-    t.settle(2);
+    t.advance(2);
     try std.testing.expect(t.hasText(long_path));
     // A value that fits says nothing more.
     const host = t.findText("studio.local").?;
     t.moveTo(host.x + 5, host.y + host.h / 2);
-    t.settle(2);
+    t.advance(2);
     try std.testing.expect(!t.hasText(long_path));
     var tips: usize = 0;
     for (t.ctx.nodes.items) |node| switch (node.content) {

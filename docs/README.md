@@ -6,6 +6,7 @@ A page for each control, or family of controls, and for what they all share: how
 
 ## What the controls share
 
+- [The theme](theme.md): the colors the controls take from the window's theme, and the names for a size and a status.
 - [The keyboard's ring](keyboard.md): when a control's ring shows, and where a click leaves the keyboard.
 - [The app's shape](shape.md): how round the corners the controls choose themselves are, and how strongly they glow.
 - [Surface](surface.md): the look of a box a control draws itself in, kept as a preset.
@@ -36,6 +37,6 @@ A page for each control, or family of controls, and for what they all share: how
 - [commandPalette](command_palette.md)
 - [Charts](charts.md), and what they share: [trend](charts.md#trend), [line](charts.md#line), [bars](charts.md#bars), [breakdown](charts.md#breakdown), [donut](charts.md#donut), [barList](charts.md#barlist), [meter](charts.md#meter), [gauge](charts.md#gauge), [stat](charts.md#stat) and [legend](charts.md#legend)
 
-## The example
+## The gallery
 
-- [The gallery](example.md): what each of its views shows.
+- [The gallery](gallery.md): what each of its views shows.

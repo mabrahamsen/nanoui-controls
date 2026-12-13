@@ -4,7 +4,8 @@
 //! titles. Not a control of its own.
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
+const loading = @import("loading.zig");
 const grid_mod = @import("grid.zig");
 const lay_mod = @import("grid_layout.zig");
 const Column = grid_mod.Column;
@@ -26,21 +27,21 @@ pub fn line(c: *ui.Context, opts: Options, l: grid_mod.Loading) void {
     defer holder.end();
     const bar = ui.div(c).absolute().offset(0, -1 * k).wFull().h(2 * k);
     defer bar.end();
-    kit.progress(c, share(l), .{ .height = 2 * k });
+    loading.progress(c, share(l), .{ .height = 2 * k });
 }
 
 /// The spinner, the label and the progress, then `rows` sketched rows in
 /// the columns as laid out.
 pub fn sketch(c: *ui.Context, columns: []const Column, opts: Options, lay: Layout, l: grid_mod.Loading, rows: usize) void {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const k = opts.scale;
     {
         const head = ui.div(c).row().wFull().itemsCenter().gap(8 * k).px(opts.padding * k).py(8 * k);
         defer head.end();
-        kit.spinner(c, .{ .size = 14 * k });
+        loading.spinner(c, .{ .size = 14 * k });
         ui.text(c, l.label, .{ .size = 13, .color = t.muted, .truncate = .ellipsis });
         ui.spacer(c);
-        kit.progress(c, share(l), .{ .height = 4 * k, .width = .{ .px = 120 * k } });
+        loading.progress(c, share(l), .{ .height = 4 * k, .width = .{ .px = 120 * k } });
         ui.access.describe(c, head.index, .{ .role = .static_text, .label = l.label });
     }
     const h = lay_mod.rowHeight(opts) * k;
@@ -65,7 +66,7 @@ pub fn sketch(c: *ui.Context, columns: []const Column, opts: Options, lay: Layou
             };
             const d = ui.div(c).absolute().offset(x, (h - bar_h) / 2).w(w).h(bar_h);
             defer d.end();
-            kit.skeleton(c, .{ .height = bar_h, .radius = 4 * k });
+            loading.skeleton(c, .{ .height = bar_h, .radius = 4 * k });
         }
     }
 }

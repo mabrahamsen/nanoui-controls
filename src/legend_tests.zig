@@ -2,7 +2,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const chart = @import("chart.zig");
 const shared = @import("chart_tests.zig");
 const heights = shared.heights;
@@ -120,7 +120,7 @@ test "a label longer than the legend is cut short on a line of its own, keeps it
     for (list.items) |e| said = said or (std.mem.eql(u8, e.label, long) and std.mem.eql(u8, e.value, "▲4.2"));
     try std.testing.expect(said);
     t.moveTo(detail.x - 20, detail.y + detail.h / 2);
-    t.settle(2);
+    t.advance(2);
     try std.testing.expect(t.hasText(long ++ " ▲4.2"));
 }
 
@@ -154,7 +154,7 @@ test "a legend's labels and swatches take text_size in points over size" {
     }
     // `.xs` by default, then 15 points, the swatches going with it, the
     // one on its own as the legend's.
-    try std.testing.expectEqual(kit.Size.xs.text(), labels[0]);
+    try std.testing.expectEqual(theme.Size.xs.text(), labels[0]);
     try std.testing.expectEqual(@as(f32, 15), labels[1]);
     try std.testing.expectEqual(@round(15 * 0.72), squares[1][0]);
     try std.testing.expect(squares[1][0] > squares[0][0]);
@@ -190,7 +190,7 @@ test "a legend's detail is drawn in its labels' color, unfaded, a point smaller"
             else => {},
         };
         // The theme's muted text, or the caller's color, for both.
-        const want = color orelse kit.tokens(&t.ctx).muted;
+        const want = color orelse theme.tokens(&t.ctx).muted;
         try std.testing.expectEqual(want, label.?);
         try std.testing.expectEqual(want, detail.?);
         try std.testing.expectEqual(sizes[0] - 1, sizes[1]);

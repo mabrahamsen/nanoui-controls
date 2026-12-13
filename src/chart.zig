@@ -6,7 +6,8 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
+const tips = @import("tooltip.zig");
 const focus = @import("focus.zig");
 const ticks_mod = @import("ticks.zig");
 
@@ -52,7 +53,7 @@ pub const scaled = @import("surface.zig").scaled;
 
 /// The track of the kit's progress bar, for where no part is.
 pub fn track(c: *ui.Context) ui.Color {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     return t.surface_hover.mix(t.border, 0.5);
 }
 
@@ -173,7 +174,7 @@ fn piece(c: *ui.Context, cv: *ui.Canvas, center: ui.Point, r_out: f32, r_in: f32
 /// keeps its place among the box's children as lines come and go.
 pub fn valueLines(c: *ui.Context, lines: []const ValueLine, h: f32, top: f32, lo: f32, hi: f32, labels: bool, k: f32) void {
     if (lines.len == 0) return;
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const box = ui.div(c).absolute().wFull().h(h);
     defer box.end();
     for (lines) |l| {
@@ -272,7 +273,7 @@ pub const Frame = struct {
             var foot = ui.div(c).row().wFull();
             if (f.spec.axis == .start) foot = foot.pl(f.gutter) else if (f.spec.axis == .end) foot = foot.pr(f.gutter);
             defer foot.end();
-            const t = kit.tokens(c);
+            const t = theme.tokens(c);
             var style = axis_style;
             style.color = t.muted;
             ui.text(c, f.spec.start_text, style);
@@ -293,7 +294,7 @@ pub const Frame = struct {
         ui.access.hide(c, g.index);
         const h = if (lastSize(c, g.index)) |sz| sz.h else return;
         if (!(s.hi > s.lo)) return;
-        const t = kit.tokens(c);
+        const t = theme.tokens(c);
         var style = axis_style;
         style.color = t.muted;
         // The highest first, so the ones nearer the top win.
@@ -433,7 +434,7 @@ pub const Inspect = struct {
     /// A tooltip saying `text` over `rect` (as last laid out), at once.
     pub fn tooltip(in: Inspect, c: *ui.Context, rect: ?ui.Rect, text: []const u8) void {
         if (in.current == null) return;
-        kit.tooltip(c, .{ .id = in.id, .rect = rect, .hovered = true, .pressed = false, .clicked = false, .focused = in.focused }, text, .{ .delay = 0 });
+        tips.show(c, .{ .id = in.id, .rect = rect, .hovered = true, .pressed = false, .clicked = false, .focused = in.focused }, text, .{ .delay = 0 });
     }
 };
 
