@@ -135,11 +135,12 @@ pub fn iconButton(c: *ui.Context, icon: []const u8, opts: Options) ui.Interactio
     return button(c, "", o);
 }
 
-/// `fill` under the pointer (`hover`) and pressed (`press`), 0 to 1 each,
-/// moved away from `words` on it.
+/// `fill`, made to read under `words` (`parts.readableFill`), under the
+/// pointer (`hover`) and pressed (`press`), 0 to 1 each, moved further
+/// away from them.
 fn away(fill: ui.Color, words: ui.Color, hover: f32, press: f32) ui.Color {
     const to: ui.Color = if (parts.contrast(words, .black) > parts.contrast(words, .white)) .black else .white;
-    return fill.mix(to, hover * 0.06 + press * 0.12);
+    return parts.readableFill(fill, words).mix(to, hover * 0.06 + press * 0.12);
 }
 
 /// A ✕, `text` in its tooltip and its name to a screen reader: what

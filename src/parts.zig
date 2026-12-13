@@ -32,6 +32,22 @@ pub fn statusColor(t: theme.Tokens, status: theme.Status, color: ?ui.Color, neut
 /// at the kit's sizes.
 pub const text_contrast: f32 = 4.5;
 
+/// `fill` for a box filled with a color with `words` on it: as given
+/// where the words read on it at `text_contrast`, else shaded away from
+/// them, darker under light words and lighter under dark ones, until they
+/// do. A theme's accent and its text, say, at 3.65 to 1 in nanoui's own
+/// themes: the fill a primary button, a chosen segment or a count shows.
+pub fn readableFill(fill: ui.Color, words: ui.Color) ui.Color {
+    if (contrast(words, fill) >= text_contrast) return fill;
+    const to: ui.Color = if (contrast(words, .black) > contrast(words, .white)) .black else .white;
+    var step: f32 = 0.02;
+    while (step <= 1) : (step += 0.02) {
+        const shaded = fill.mix(to, step);
+        if (contrast(words, shaded) >= text_contrast) return shaded;
+    }
+    return to;
+}
+
 /// `col` for text, or a shade of it toward the theme's text, enough to
 /// read at `text_contrast` over the background, a surface and a hovered
 /// one (a hovered card, `stat` or row), each tinted with `col` at

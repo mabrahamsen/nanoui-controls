@@ -1,11 +1,10 @@
 //! Tests that the controls' words read on what they are drawn on: a
 //! button's label on its fill at rest, under the pointer and pressed, and
 //! a pill's and a tag's words on their tint, at 4.5 to 1 or more, in nanoui's light and
-//! dark themes and in one with an accent of its own. A primary button's
-//! words are the theme's accent text on its accent, so where that pair
-//! reads less (nanoui's own blue and white, 3.65 to 1), they read no worse
-//! than it. Measured on what is drawn, each fill laid over the window's
-//! background.
+//! dark themes and in one with an accent of its own, nanoui's own blue
+//! and white (3.65 to 1 as given) among them: a filled color is shaded
+//! until its words read (`parts.readableFill`). Measured on what is drawn,
+//! each fill laid over the window's background.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
@@ -55,10 +54,16 @@ fn fillOf(t: *ui.Tester, index: u32, background: ui.Color) ui.Color {
 
 /// The lowest contrast of a text drawn on its fill in the frame.
 fn lowest(t: *ui.Tester, background: ui.Color) f32 {
+    return lowestOf(t, background, null);
+}
+
+/// As `lowest`, of the texts in color `only` where it is given.
+fn lowestOf(t: *ui.Tester, background: ui.Color, only: ?ui.Color) f32 {
     var low: f32 = std.math.inf(f32);
     for (t.ctx.nodes.items, 0..) |node, i| switch (node.content) {
         .text => |tx| {
             const fg = tx.style.color orelse continue;
+            if (only) |o| if (!std.meta.eql(o, fg)) continue;
             low = @min(low, parts.contrast(over(fg, fillOf(t, @intCast(i), background)), fillOf(t, @intCast(i), background)));
         },
         else => {},
@@ -78,7 +83,7 @@ const OneButton = struct {
 };
 
 test "every button's label reads on its fill at 4.5 to 1, at rest, under the pointer and pressed, in light, dark and an accent of the app's" {
-    for (themes) |th| for ([_]buttons.Variant{ .default, .primary, .ghost }) |variant| for ([_]Pointer{ .away, .over, .pressed }) |pointer| {
+    for (themes) |th| for ([_]buttons.Variant{ .default, .primary, .ghost, .danger }) |variant| for ([_]Pointer{ .away, .over, .pressed }) |pointer| {
         var x: OneButton = .{ .variant = variant };
         var t: ui.Tester = undefined;
         try t.init(std.testing.allocator, .init(&x, OneButton.view), .{ .width = 200, .height = 80, .theme = th });
@@ -90,12 +95,8 @@ test "every button's label reads on its fill at 4.5 to 1, at rest, under the poi
             t.settle(30);
         }
         const ratio = lowest(&t, th.background);
-        // The theme's own pair, where it reads less: a primary button's
-        // words no worse than the accent's own text on it at rest.
-        const own = parts.contrast(th.accent_text, th.accent);
-        const want: f32 = if (variant == .primary) @min(4.5, own - 0.01) else 4.5;
-        errdefer std.debug.print("{s} {t} {t}: {d:.2} to 1, the theme's pair {d:.2}\n", .{ if (th.dark) "dark" else "light", variant, pointer, ratio, own });
-        try std.testing.expect(ratio >= want);
+        errdefer std.debug.print("{s} {t} {t}: {d:.2} to 1\n", .{ if (th.dark) "dark" else "light", variant, pointer, ratio });
+        try std.testing.expect(ratio >= 4.5);
     };
 }
 
@@ -120,5 +121,33 @@ test "a pill's and a tag's words read on their tint at 4.5 to 1, for every statu
         const ratio = lowest(&t, th.background);
         errdefer std.debug.print("{s}: {d:.2} to 1\n", .{ if (th.dark) "dark" else "light", ratio });
         try std.testing.expect(ratio >= 4.5);
+    }
+}
+
+const Chosen = struct {
+    range: usize = 1,
+    tab: usize = 0,
+    fn view(x: *Chosen, c: *ui.Context) void {
+        const root = ui.div(c).column().p(12).gap(8).itemsStart();
+        defer root.end();
+        const seg = @import("segmented.zig");
+        const strip = @import("tab_strip.zig");
+        const Choice = @import("choices.zig").Choice;
+        _ = seg.segmented(c, &[_]Choice{ .{ .label = "Day" }, .{ .label = "Week", .count = 12 } }, &x.range, .{});
+        _ = strip.tabStrip(c, &[_]Choice{ .{ .label = "Reviews", .count = 3 }, .{ .label = "Work", .count = 9 } }, &x.tab, .{});
+    }
+};
+
+test "a chosen segment's words and a chosen tab's count read on the accent at 4.5 to 1, in light, dark and an accent of the app's" {
+    for (themes) |th| {
+        var x: Chosen = .{};
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, Chosen.view), .{ .width = 400, .height = 200, .theme = th });
+        defer t.deinit();
+        t.settle(1);
+        // The words on the accent: the chosen segment's and count's.
+        const ratio = lowestOf(&t, th.background, th.accent_text);
+        errdefer std.debug.print("{s}: {d:.2} to 1\n", .{ if (th.dark) "dark" else "light", ratio });
+        try std.testing.expect(ratio >= 4.5 and ratio < std.math.inf(f32));
     }
 }

@@ -33,6 +33,7 @@ Calls that change, before and after:
 
 ### Changed
 
+- A color filled with words on it reads at 4.5 to 1 in any theme: a primary or danger button, a chosen segment, a chosen tab's count and the current page shade the theme's accent (or danger) away from its words until they do, and keep it where they already read. In nanoui's own themes, whose blue and white read at 3.65 to 1, these fills are a little deeper.
 - The controls' look is their own: their buttons, tooltips, spinners, progress bars, tags and key caps, and the type scale and colors they take, are no longer tested against nanoui's kit. Nothing looks different; a later change to the kit's look no longer follows here, nor ours there.
 
 ## 0.16.0
