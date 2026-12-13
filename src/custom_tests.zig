@@ -232,3 +232,51 @@ test "the theme's colors and the type scale are the controls' own" {
     try std.testing.expectEqual(@import("design.zig").text(.sm), custom.textSize(.sm));
     try std.testing.expect(custom.textSize(.lg) > custom.textSize(.sm));
 }
+
+test "a disabled button takes no activation of any kind, and is still hovered" {
+    const T = struct {
+        disabled: bool = true,
+        acted: usize = 0,
+        hovered: bool = false,
+        id: u64 = 0,
+        fn view(x: *@This(), c: *ui.Context) void {
+            const box = ui.div(c).w(80).h(30);
+            const it = custom.button(c, box.index, .{ .disabled = x.disabled });
+            box.end();
+            x.id = it.id;
+            x.hovered = it.hovered;
+            if (it.pressed or it.clicked or it.double_clicked or it.right_pressed or it.right_clicked or
+                it.middle_clicked or it.secondary_clicked or it.focused) x.acted += 1;
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 200, .height = 100 });
+    defer t.deinit();
+    t.settle(1);
+    t.click(40, 15);
+    t.settle(1);
+    t.doubleClick(40, 15);
+    t.settle(1);
+    t.rightClick(40, 15);
+    t.settle(1);
+    t.secondaryClick(40, 15);
+    t.settle(1);
+    t.middleClick(40, 15);
+    t.settle(1);
+    t.ctx.a11yPress(x.id);
+    t.settle(1);
+    t.key(.tab);
+    t.key(.enter);
+    t.settle(1);
+    try std.testing.expectEqual(@as(usize, 0), x.acted);
+    t.moveTo(40, 15);
+    t.settle(1);
+    try std.testing.expect(x.hovered);
+    // Enabled, the same click acts.
+    x.disabled = false;
+    t.settle(1);
+    t.click(40, 15);
+    t.settle(1);
+    try std.testing.expect(x.acted > 0);
+}
