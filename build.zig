@@ -19,7 +19,25 @@ pub fn build(b: *std.Build) void {
     });
 
     const tests = b.addTest(.{ .root_module = controls });
-    b.step("test", "Run the controls' tests").dependOn(&b.addRunArtifact(tests).step);
+    const test_step = b.step("test", "Run the controls' tests");
+    test_step.dependOn(&b.addRunArtifact(tests).step);
+
+    // The guide's examples, compiled, and checked against the pages they
+    // are on (tests/guide.zig), which it reads from the build's root.
+    const guide = b.addTest(.{ .root_module = b.createModule(.{
+        .root_source_file = b.path("tests/guide.zig"),
+        .target = target,
+        .optimize = optimize,
+        .imports = &.{
+            .{ .name = "nanoui", .module = nanoui },
+            .{ .name = "nanoui_controls", .module = controls },
+        },
+    }) });
+    const run_guide = b.addRunArtifact(guide);
+    run_guide.setCwd(b.path("."));
+    // The pages are read as it runs, so the build can't see them change.
+    run_guide.has_side_effects = true;
+    test_step.dependOn(&run_guide.step);
 
     // The snapshot tests draw with nanoui's own text and CPU renderer, so
     // a drawing is the same on any machine (tests/snapshots.zig).

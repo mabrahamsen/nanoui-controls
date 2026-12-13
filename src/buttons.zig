@@ -14,6 +14,7 @@ const design = @import("design.zig");
 const shape_mod = @import("shape.zig");
 const tips = @import("tooltip.zig");
 const focus = @import("focus.zig");
+const parts = @import("parts.zig");
 
 pub const Variant = enum {
     /// The surface, edged and lifted a little.
@@ -76,10 +77,13 @@ pub fn button(c: *ui.Context, title: []const u8, opts: Options) ui.Interaction {
         const live = !opts.disabled;
         const hover = c.animate(it.id, 0, if (live and it.hovered) 1 else 0, 20);
         const press = c.animate(it.id, 1, if (live and it.pressed) 1 else 0, 30);
-        // Hover lightens the accent and fills the others; a press darkens
-        // the accent and the surface.
+        // Hover and a press move the accent away from its words, darker
+        // under light words and lighter under dark ones, so they read at
+        // least as well as at rest; hover fills the others, and a press
+        // darkens the surface.
+        const away: ui.Color = if (parts.contrast(t.primary_foreground, .black) > parts.contrast(t.primary_foreground, .white)) .black else .white;
         n.style.background = switch (opts.variant) {
-            .primary => t.primary.mix(.white, hover * 0.1).mix(.black, press * 0.12),
+            .primary => t.primary.mix(away, hover * 0.06 + press * 0.12),
             .default => t.surface.mix(t.surface_hover, hover).mix(t.border, press * 0.5),
             .ghost => t.surface_hover.alpha(hover * t.surface_hover.a),
         };
