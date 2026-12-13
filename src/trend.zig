@@ -129,7 +129,7 @@ pub fn trend(c: *ui.Context, values: []const f32, opts: Options) Trend {
         .scale = opts.scale,
     }, if (opts.ticks > 0) ticks else null);
     defer b.end();
-    if (b.current) |r| if (r < opts.tips.len) b.tooltip(opts.tips[r]);
+    if (b.current_reading) |r| if (r < opts.tips.len) b.tooltip(opts.tips[r]);
     while (b.next()) |slot| {
         const r = chart.slotReading(values, opts.head, opts.capacity, slot.index) orelse continue;
         const v = chart.level(r, opts.min, peak) orelse continue;

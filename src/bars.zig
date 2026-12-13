@@ -15,7 +15,7 @@
 //!         const i = slot.reading.?;
 //!         slot.bar(&.{ .{ .value = read[i], .color = t.primary }, .{ .value = write[i], .color = t.success } });
 //!     }
-//!     if (b.current) |i| b.tooltip(c.print("{d:.1} MB/s", .{read[i] + write[i]}));
+//!     if (b.current_reading) |i| b.tooltip(c.print("{d:.1} MB/s", .{read[i] + write[i]}));
 //!     b.end();
 const std = @import("std");
 const nanoui = @import("nanoui");
@@ -85,8 +85,9 @@ pub const Options = struct {
     start_text: []const u8 = "",
     end_text: []const u8 = "",
     /// The user can point at a slot, or take the keyboard (a click or Tab)
-    /// and move from slot to slot with Left and Right: `Bars.current` is
-    /// that slot, and `tooltip` says what it shows.
+    /// and move from slot to slot with Left and Right: `Bars.current_slot`
+    /// is that slot (`current_reading` the reading in it, with
+    /// `readings`), and `tooltip` says what it shows.
     interactive: bool = false,
     /// What a screen reader calls an interactive chart without a `label`.
     chart_text: []const u8 = "Chart",
@@ -262,13 +263,19 @@ fn open(c: *ui.Context, opts: Options, given: ?ticks_mod.Ticks) Bars {
     if (opts.value_lines.len > 0) {
         chart.valueLines(c, opts.value_lines, chart.linesHeight(c, opts.height, k, row.index), 0, sc.lo, sc.hi, opts.axis == .none, k);
     }
-    const current = if (in.current) |s| (if (opts.readings != null) s - empty + skip else s) else null;
-    return .{ .current = current, .focused = in.focused, .c = c, .holder = holder, .frame = frame, .row = row, .opts = opts, .inspect = in, .scale = sc, .empty = empty, .skip = skip, .current_slot = in.current, .last_peak = peak };
+    const reading = if (opts.readings != null) if (in.current) |s| s - empty + skip else null else null;
+    return .{ .current = if (opts.readings != null) reading else in.current, .current_reading = reading, .focused = in.focused, .c = c, .holder = holder, .frame = frame, .row = row, .opts = opts, .inspect = in, .scale = sc, .empty = empty, .skip = skip, .current_slot = in.current, .last_peak = peak };
 }
 
 pub const Bars = struct {
-    /// The slot pointed at, or moved to with the keys, with `interactive`;
-    /// with `readings`, the reading in it.
+    /// The slot pointed at, or moved to with the keys, with `interactive`,
+    /// counted from the left as `line`'s `current` is.
+    current_slot: ?usize,
+    /// With `readings`, the reading in `current_slot`, numbered from the
+    /// oldest as `slot.reading` is; null without `readings`.
+    current_reading: ?usize,
+    /// Deprecated, and gone in the next minor release: `current_slot`, or
+    /// with `readings`, `current_reading`, which it is.
     current: ?usize,
     /// The chart has the keyboard.
     focused: bool,
@@ -290,7 +297,6 @@ pub const Bars = struct {
     /// to show.
     empty: usize,
     skip: usize = 0,
-    current_slot: ?usize,
     /// The tallest bar the last frame, and so far this one.
     last_peak: f32,
     peak: f32 = 0,
@@ -334,7 +340,7 @@ pub const Bars = struct {
         if (b.open) |s| s.end();
         b.open = null;
         const c = b.c;
-        const tip = b.current != null and b.tip.len > 0;
+        const tip = b.current_slot != null and b.tip.len > 0;
         if (tip) if (b.current_box) |i| b.inspect.tooltip(c, c.rects.get(c.node(i).id), b.tip);
         chart.describeScale(c, b.row.index, b.opts.label, if (tip) b.tip else b.opts.value_text, b.scale.ticks.hint(c), b.opts.interactive, b.opts.chart_text);
         b.row.end();

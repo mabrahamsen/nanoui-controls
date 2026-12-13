@@ -30,7 +30,7 @@
 //!     if (sb.end()) |key| selected = key;
 //!
 //!     const Screen = union(enum) { overview, tool: Tool };
-//!     var sb = controls.sidebarOf(Screen, c, "nav", screen, .{});
+//!     var sb = controls.sidebarOf(c, Screen, "nav", screen, .{});
 //!     sb.item(.overview, "Overview", .{ .icon = "house" });
 //!     sb.item(.{ .tool = .git }, "Git", .{});
 //!     if (sb.end()) |s| screen = s;
@@ -133,7 +133,7 @@ pub const Item = struct {
 /// parent, and scrolls when its rows need more. Its rows are keyed by
 /// strings; `sidebarOf` keys them by another type.
 pub fn sidebar(c: *ui.Context, id: []const u8, selected: ?[]const u8, opts: Options) Sidebar {
-    return sidebarOf([]const u8, c, id, selected, opts);
+    return sidebarOf(c, []const u8, id, selected, opts);
 }
 
 /// A sidebar's rows keyed by strings.
@@ -145,7 +145,7 @@ pub const Group = GroupOf([]const u8);
 /// a page under a screen (`union(enum) { home, tool: Tool }`). A key is
 /// compared and hashed as it is, so it holds no pointers. Groups' keys
 /// stay strings, as nothing selects them.
-pub fn sidebarOf(comptime Key: type, c: *ui.Context, id: []const u8, selected: ?Key, opts: Options) SidebarOf(Key) {
+pub fn sidebarOf(c: *ui.Context, comptime Key: type, id: []const u8, selected: ?Key, opts: Options) SidebarOf(Key) {
     const k = opts.scale;
     const t = theme.tokens(c);
     // Keyed by `id`, so the keyboard, where its keys are and what was

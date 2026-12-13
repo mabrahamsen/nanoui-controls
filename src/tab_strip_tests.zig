@@ -206,7 +206,7 @@ test "tabStripOf keeps an enum's value" {
     const T = struct {
         pane: Pane = .general,
         fn view(x: *@This(), c: *ui.Context) void {
-            _ = strip_mod.tabStripOf(c, Pane, &x.pane, &.{ .{ .label = "General" }, .{ .label = "Advanced" } }, .{});
+            _ = strip_mod.tabStripOf(c, Pane, &.{ .{ .label = "General" }, .{ .label = "Advanced" } }, &x.pane, .{});
         }
     };
     var x: T = .{};

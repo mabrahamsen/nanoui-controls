@@ -35,6 +35,11 @@ pub const InputOptions = struct {
     /// In the empty field while there are no chips, and once there are.
     placeholder: []const u8 = "",
     add_placeholder: []const u8 = "",
+    /// What a screen reader calls the field ("Times"), the same with
+    /// chips or without; empty takes the placeholder shown, which changes
+    /// with the first chip. In a form's row with no chips, the row's label
+    /// names it and this goes in its hint, as an `inputBox`'s does.
+    label: []const u8 = "",
     /// A chip's × to a screen reader, `{}` standing for the chip:
     /// "Remove 9:00".
     remove_text: []const u8 = "Remove {}",
@@ -111,7 +116,11 @@ pub fn chipInput(c: *ui.Context, chips: []const []const u8, buffer: *ui.TextBuff
     {
         const f = ui.div(c).row().w(opts.field_width * k).grow();
         defer f.end();
+        // The field is the next box: its index, to name it.
+        const at = core.nextIndex(c);
         const r = ui.textField(c, buffer, .{ .bare = true, .width = .fill, .size = style.size, .mono = opts.mono, .placeholder = if (chips.len == 0 and opts.inherited.len == 0) opts.placeholder else opts.add_placeholder });
+        // nanoui names a field by its placeholder.
+        if (core.made(c, at) and opts.label.len > 0) core.rename(c, at, opts.label);
         result.focused = r.focused;
         result.added = take(c, buffer, opts.separators, r.submitted);
     }

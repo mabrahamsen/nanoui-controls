@@ -112,7 +112,9 @@ pub const Group = struct {
     pub fn take(c: *ui.Context, box: ui.Div, index: *usize, choices: []const Choice, disabled: bool) Group {
         const usable = seek(choices, null, 1) != null;
         var changed = false;
-        if (choices.len > 0 and index.* >= choices.len) {
+        // An index past the end moves to the last that can be chosen, as
+        // a change; disabled, or with none that can be chosen, it stays.
+        if (!disabled and usable and index.* >= choices.len) {
             const to = seek(choices, choices.len, -1) orelse choices.len - 1;
             changed = to != index.*;
             index.* = to;

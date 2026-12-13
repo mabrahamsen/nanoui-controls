@@ -134,9 +134,9 @@ pub const Backups = struct {
                 h.trailing();
                 controls.pill(c, "FAST", .{ .status = .info });
                 h.end();
-                const r = controls.calloutOpen(c, "Changing it starts a new repository.", .{ .status = .info, .plain = true });
+                var r = controls.calloutOpen(c, "Changing it starts a new repository.", .{ .status = .info, .plain = true });
                 _ = kit.button(c, "Learn more", .{ .size = .xs, .variant = .ghost });
-                r.end();
+                _ = r.end();
             }
         }
     }

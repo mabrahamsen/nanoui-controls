@@ -24,9 +24,9 @@ const Page = struct {
         defer root.end();
         x.box = @intCast(c.nodes.items.len);
         if (x.open) {
-            const r = calloutOpen(c, x.text, x.opts);
+            var r = calloutOpen(c, x.text, x.opts);
             if (kit.button(c, "Retry", .{ .size = .sm }).clicked) x.retried += 1;
-            r.end();
+            if (r.end()) x.closed += 1;
         } else if (callout(c, x.text, x.opts)) x.closed += 1;
     }
 };
@@ -91,6 +91,24 @@ test "an open callout holds the caller's button at its end" {
     try t.clickText("Retry");
     t.settle(1);
     try std.testing.expectEqual(@as(usize, 1), x.retried);
+}
+
+test "an open callout that can close draws its ✕ after the caller's button, which says it was clicked" {
+    var x: Page = .{ .open = true, .opts = .{ .closable = true, .close_text = "Dismiss" } };
+    var t: ui.Tester = undefined;
+    try start(&x, &t);
+    defer t.deinit();
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    var list: std.ArrayList(ui.access.Element) = .empty;
+    try ui.access.tree(&t.ctx, arena.allocator(), &list);
+    const last = list.items[list.items.len - 1];
+    try std.testing.expectEqualStrings("Dismiss", last.label);
+    try std.testing.expect(last.rect.x > t.findText("Retry").?.x);
+    t.click(last.rect.x + last.rect.w / 2, last.rect.y + last.rect.h / 2);
+    t.settle(1);
+    try std.testing.expectEqual(@as(usize, 1), x.closed);
+    try std.testing.expectEqual(@as(usize, 0), x.retried);
 }
 
 test "a closable callout's ✕ is named, reached by Tab, and says it was clicked" {

@@ -3,26 +3,54 @@
 //! stop for Tab whose clicks go to what is in it, keys taken before the
 //! app's shortcuts, the keyboard's ring when theirs shows, something
 //! disabled dimmed as they dim it, a box's size from the last frame, text
-//! cut short, and a box in a `Surface`'s look. They keep their names as
+//! cut short, a box in a `Surface`'s look, and the theme's colors and the
+//! type scale as the controls use them. They keep their names as
 //! the rest of the API does.
 //!
 //!     var box = controls.custom.surface(c, opts.card, .{ .fill = t.surface, .px = 10, .py = 8 });
 //!     defer box.end();
-//!     const it = controls.custom.button(c, box.index, true);
+//!     const it = controls.custom.button(c, box.index, .{ .disabled = opts.disabled });
 //!     if (controls.custom.showRing(c, it.focused)) box = box.border(controls.custom.ring(c)).borderW(controls.custom.ringWidth(c));
+const nanoui = @import("nanoui");
+const ui = nanoui.ui;
 const focus = @import("focus.zig");
 const core = @import("core.zig");
+const theme = @import("theme.zig");
+const design = @import("design.zig");
 const measure = @import("measure.zig");
 const surface_mod = @import("surface.zig");
 
 // The keyboard and its ring.
 
-/// Interacts with a box that is a button: Tab reaches it when
-/// `focusable`, and Enter or Space clicks it. While the app shows rings
-/// only for the keyboard (`setFocusRingShows(.keyboard)`), a click leaves
-/// the keyboard where it was, as the controls' buttons do; draw the ring
-/// when `showRing` says.
-pub const button = focus.button;
+/// How `button` takes the pointer and the keyboard.
+pub const ButtonOptions = struct {
+    /// Takes no click and no key, and Tab passes it by; it is still
+    /// hovered, for a tooltip, without the hand. Describe it to a screen
+    /// reader with `.enabled = false`.
+    disabled: bool = false,
+    /// Whether Tab reaches it. Off, a click still clicks it, as the
+    /// pager's pages are clicked but reached by the keys another way.
+    tab_stop: bool = true,
+};
+
+/// Interacts with a box that is a button: Tab reaches it with `tab_stop`,
+/// and Enter or Space clicks it; disabled, nothing does. While the app
+/// shows rings only for the keyboard (`setFocusRingShows(.keyboard)`), a
+/// click leaves the keyboard where it was, as the controls' buttons do;
+/// draw the ring when `showRing` says.
+pub fn button(c: *ui.Context, index: u32, opts: ButtonOptions) ui.Interaction {
+    if (!opts.disabled) return focus.button(c, index, opts.tab_stop);
+    const hand = core.handOnClick(c, false);
+    defer _ = core.handOnClick(c, hand);
+    const was = core.focused(c);
+    var it = c.interact(index, .{});
+    core.focusOn(c, was);
+    it.clicked = false;
+    it.double_clicked = false;
+    it.pressed = false;
+    it.focused = false;
+    return it;
+}
 /// A box of no size in the open `box` that takes the keyboard for it, for
 /// a control whose own box mustn't take clicks from what is in it (rows,
 /// a scrollbar): Tab, `c.focusNext` just before `box`, or a click the
@@ -53,6 +81,17 @@ pub const ringIn = focus.ringIn;
 pub const ringWidth = focus.ringWidth;
 /// The opacity of something disabled, as the controls dim it.
 pub const dimmed = focus.dimmed;
+
+// The look.
+
+/// The window theme's colors as the controls name and use them: the
+/// kit's names (`surface`, `primary`, `muted_foreground`, `radius`).
+pub const tokens = theme.tokens;
+/// What `tokens` gives.
+pub const Tokens = theme.Tokens;
+/// The text size of a `Size` on the controls' type scale, in points, as
+/// their text is sized.
+pub const textSize = design.text;
 
 // Measuring.
 

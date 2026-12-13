@@ -46,12 +46,12 @@ pub const History = struct {
             .year => 1460,
         };
         _ = controls.inputBox(c, &h.search, .{ .icon = "magnifyingglass", .placeholder = "Filter runs", .size = .sm });
-        _ = controls.segmentedOf(c, Range, &h.range, &.{
+        _ = controls.segmentedOf(c, Range, &.{
             .{ .label = "Today" },
             .{ .label = "Week" },
             .{ .label = "Month" },
             .{ .label = "Year", .tooltip = "Kept only on the server" },
-        }, .{ .label = "Range" });
+        }, &h.range, .{ .label = "Range" });
         var strip = controls.tabStripOpen(c, &.{
             .{ .label = "All runs", .count = runs },
             .{ .label = "Failed", .count = runs / 14, .alert = true },

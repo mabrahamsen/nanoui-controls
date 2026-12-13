@@ -145,6 +145,32 @@ test "an index past the last card moves to the last, and says it changed" {
     try std.testing.expectEqual(@as(usize, 1), x.changes);
 }
 
+test "an optional index past the last card is none chosen and stays, until a key chooses" {
+    var x: Themes = .{ .may_be_none = true, .maybe = 9 };
+    var t: ui.Tester = undefined;
+    try start(&x, &t);
+    defer t.deinit();
+    try std.testing.expectEqual(@as(?usize, 9), x.maybe);
+    try std.testing.expectEqual(@as(usize, 0), x.changes);
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    for (try elements(&t, arena.allocator())) |e| try std.testing.expect(!e.selected);
+    t.key(.tab);
+    t.settle(1);
+    t.key(.right);
+    t.settle(1);
+    try std.testing.expectEqual(@as(?usize, 0), x.maybe);
+}
+
+test "disabled, a required index past the last card stays, and nothing changed" {
+    var x: Themes = .{ .index = 9, .disabled = true };
+    var t: ui.Tester = undefined;
+    try start(&x, &t);
+    defer t.deinit();
+    try std.testing.expectEqual(@as(usize, 9), x.index);
+    try std.testing.expectEqual(@as(usize, 0), x.changes);
+}
+
 test "the chosen card is tinted and outlined in the accent" {
     var x: Themes = .{ .index = 3 };
     var t: ui.Tester = undefined;

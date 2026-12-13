@@ -152,7 +152,7 @@ const Inspected = struct {
         const root = ui.div(c).column().sizeFull();
         defer root.end();
         var b = bars(c, .{ .count = 10, .height = .{ .px = 40 }, .gap = 0, .interactive = true, .label = "Traffic", .value_text = "2.4 MB/s" });
-        h.current = b.current;
+        h.current = b.current_slot;
         h.focused = b.focused;
         h.slot_current = null;
         h.built = 0;
@@ -161,7 +161,7 @@ const Inspected = struct {
             if (slot.current) h.slot_current = slot.index;
             slot.bar(&.{.{ .value = 0.5, .color = cyan }});
         }
-        if (b.current) |i| b.tooltip(c.print("Slot {d}", .{i + 1}));
+        if (b.current_slot) |i| b.tooltip(c.print("Slot {d}", .{i + 1}));
         b.end();
     }
 };
@@ -311,7 +311,7 @@ test "bars with nothing to show draw nothing, and don't fail" {
         fn view(_: *@This(), c: *ui.Context) void {
             var b = bars(c, .{ .count = 0, .interactive = true });
             while (b.next()) |_| unreachable;
-            if (b.current != null) unreachable;
+            if (b.current_slot != null) unreachable;
             b.end();
         }
     };
@@ -368,7 +368,7 @@ const Units = struct {
         const root = ui.div(c).column().w(200).p(10);
         defer root.end();
         var b = bars(c, .{ .count = x.count, .height = .{ .px = 100 }, .units = true, .min = x.min, .max = x.max, .fixed_max = x.fixed, .readings = x.readings, .interactive = x.interactive });
-        x.current = b.current;
+        x.current = if (x.readings != null) b.current_reading else b.current_slot;
         x.built = 0;
         while (b.next()) |slot| {
             x.slots[x.built] = slot.reading;
@@ -559,7 +559,7 @@ test "a screen reader's swipes step through an interactive chart's slots, saying
             const values = [_]f32{ 0.2, 0.5, 0.8 };
             var b = bars(c, .{ .count = 3, .interactive = true, .label = "Load" });
             while (b.next()) |slot| slot.bar(&.{.{ .value = values[slot.index], .color = blue }});
-            if (b.current) |i| b.tooltip(c.print("{d:.0}%", .{values[i] * 100}));
+            if (b.current_slot) |i| b.tooltip(c.print("{d:.0}%", .{values[i] * 100}));
             b.end();
         }
     };
