@@ -78,6 +78,8 @@ pub const ProgressOptions = struct {
     /// What a screen reader hears it as, a progress indicator with how far
     /// along it is ("Downloading, 40%"); empty leaves it out.
     label: []const u8 = "",
+    /// The bar's fill, known or not; null takes the theme's accent.
+    color: ?ui.Color = null,
 };
 
 /// How often a progress bar not yet known moves a step, in seconds.
@@ -95,16 +97,17 @@ pub fn progress(c: *ui.Context, value: ?f32, opts: ProgressOptions) void {
     c.node(track.index).style.width = if (opts.width == .auto) .{ .px = preferred } else opts.width;
     defer track.end();
     const fraction: ?f32 = if (value) |v| if (std.math.isNan(v)) null else std.math.clamp(v, 0, 1) else null;
+    const fill = opts.color orelse t.primary;
     if (opts.label.len > 0) ui.access.describe(c, track.index, .{ .role = .progress_indicator, .label = opts.label, .value = if (fraction) |v| c.print("{d:.0}%", .{v * 100}) else "" });
     if (fraction) |v| {
         const shown = ui.motion.number(c, "progress", v, .{ .tween = .{ .duration = design.motion.settle } });
-        _ = c.leaf(.{ .grow = shown, .height = .fill, .radius = opts.height / 2, .background = t.primary }, .none, null);
+        _ = c.leaf(.{ .grow = shown, .height = .fill, .radius = opts.height / 2, .background = fill }, .none, null);
         _ = c.leaf(.{ .grow = 1 - shown }, .none, null);
         return;
     }
     if (core.reducedMotion(c)) {
         _ = c.leaf(.{ .grow = 0.3 }, .none, null);
-        _ = c.leaf(.{ .grow = 0.4, .height = .fill, .radius = opts.height / 2, .background = t.primary }, .none, null);
+        _ = c.leaf(.{ .grow = 0.4, .height = .fill, .radius = opts.height / 2, .background = fill }, .none, null);
         _ = c.leaf(.{ .grow = 0.3 }, .none, null);
         return;
     }
@@ -114,7 +117,7 @@ pub fn progress(c: *ui.Context, value: ?f32, opts: ProgressOptions) void {
     const steps = @floor(c.time / sweep_step + 0.01);
     const u: f32 = @floatCast(@mod(steps * sweep_step * 0.8, 1));
     const e = ui.motion.Easing.sample(.ease_in_out, u)[0];
-    _ = c.leaf(.{ .absolute = true, .offset = .{ .x = -0.4 * w + 1.4 * w * e, .y = 0 }, .width = .{ .px = w * 0.4 }, .height = .fill, .radius = opts.height / 2, .background = t.primary }, .none, null);
+    _ = c.leaf(.{ .absolute = true, .offset = .{ .x = -0.4 * w + 1.4 * w * e, .y = 0 }, .width = .{ .px = w * 0.4 }, .height = .fill, .radius = opts.height / 2, .background = fill }, .none, null);
     c.frameIn(@floatCast(@max(0.001, (steps + 1) * sweep_step - c.time)));
 }
 

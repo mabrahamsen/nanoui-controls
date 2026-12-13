@@ -58,6 +58,30 @@ pub fn showRing(c: *const ui.Context, focused: bool) bool {
     };
 }
 
+/// Puts the keyboard back on `was` after a press on the box of `it`
+/// moved it, to the box (a Tab stop) or to none (a box that isn't one),
+/// as a press on a button beside an editor leaves the editor typing.
+pub fn keepKeyboard(c: *ui.Context, it: *ui.Interaction, was: u64) void {
+    const now = core.focused(c);
+    if (!c.input.pressed or now == was or !it.hovered) return;
+    if (now != it.id and now != 0) return;
+    core.focusOn(c, was);
+    it.focused = false;
+}
+
+/// The interaction of a disabled box: hovered, for a hint, with no hand
+/// and no activation of any kind (a click, a double, right, middle or
+/// secondary one, a press, a key, a screen reader's press), and the
+/// keyboard left where it was.
+pub fn disabled(c: *ui.Context, index: u32) ui.Interaction {
+    const hand = core.handOnClick(c, false);
+    defer _ = core.handOnClick(c, hand);
+    const was = core.focused(c);
+    const it = c.interact(index, .{});
+    core.focusOn(c, was);
+    return .{ .id = it.id, .rect = it.rect, .hovered = it.hovered, .pressed = false, .clicked = false, .focused = false };
+}
+
 /// Interacts with a box that is a button, `focusable` or not, as
 /// `c.interact` does: Tab reaches it, and Enter or Space clicks it. With
 /// `.keyboard`, a click on it leaves the keyboard where it was, and the
@@ -69,10 +93,7 @@ pub fn button(c: *ui.Context, index: u32, focusable: bool) ui.Interaction {
     const was = core.focused(c);
     var it = c.interact(index, .{ .focusable = focusable });
     if (ring_shows == .focused) return it;
-    if (c.input.pressed and was != it.id and core.focused(c) == it.id) {
-        core.focusOn(c, was);
-        it.focused = false;
-    }
+    keepKeyboard(c, &it, was);
     if (!showRing(c, it.focused)) {
         const n = c.node(index);
         n.style.border = style.border;

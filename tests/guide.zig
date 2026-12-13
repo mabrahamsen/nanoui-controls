@@ -72,7 +72,7 @@ const Charts = struct {
             .{ .values = read, .head = read_head, .area = 0.15 },
             .{ .values = write, .head = write_head, .color = t.success },
         }, .{ .capacity = 60, .max = 40, .interactive = true, .label = "Network traffic" });
-        if (l.current) |i| if (l.reading(0, i)) |r| l.tooltip(c.print("read {d:.1} MB/s", .{r}));
+        if (l.current_slot) |i| if (l.reading(0, i)) |r| l.tooltip(c.print("read {d:.1} MB/s", .{r}));
         l.end();
         // end
     }

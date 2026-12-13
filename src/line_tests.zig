@@ -63,9 +63,9 @@ const Disk = struct {
         const root = ui.div(c).column().sizeFull();
         defer root.end();
         var l = line(c, &.{.{ .values = &read }}, .{ .capacity = 5, .height = .{ .px = 60 }, .interactive = true, .label = "Disk", .value_text = "5 MB/s" });
-        d.current = l.current;
+        d.current = l.current_slot;
         d.focused = l.focused;
-        if (l.current) |i| l.tooltip(c.print("{d} MB/s", .{read[i]}));
+        if (l.current_slot) |i| l.tooltip(c.print("{d} MB/s", .{read[i]}));
         l.end();
     }
 };
@@ -103,7 +103,7 @@ const Dense = struct {
         const root = ui.div(c).column().sizeFull();
         defer root.end();
         var l = line(c, &.{.{ .values = &read }}, .{ .capacity = read.len, .height = .{ .px = 60 }, .interactive = true, .label = "Dense" });
-        d.current = l.current;
+        d.current = l.current_slot;
         l.end();
     }
 };
@@ -215,8 +215,8 @@ const Short = struct {
         const root = ui.div(c).column().w(200).p(10);
         defer root.end();
         var l = line(c, &.{.{ .values = &.{ 0.2, 0.5, 0.8 } }}, .{ .capacity = 8, .interactive = true });
-        x.current = l.current;
-        x.read = if (l.current) |i| l.reading(0, i) else null;
+        x.current = l.current_slot;
+        x.read = if (l.current_slot) |i| l.reading(0, i) else null;
         l.end();
     }
 };

@@ -9,8 +9,8 @@
 //!         .interactive = true,
 //!         .label = "Disk",
 //!     });
-//!     // `current` is a slot; `reading` is a series' reading in it.
-//!     if (l.current) |i| if (l.reading(0, i)) |r| l.tooltip(c.print("{d:.1} MB/s", .{r}));
+//!     // `current_slot` is a slot; `reading` is a series' reading in it.
+//!     if (l.current_slot) |i| if (l.reading(0, i)) |r| l.tooltip(c.print("{d:.1} MB/s", .{r}));
 //!     l.end();
 const std = @import("std");
 const nanoui = @import("nanoui");
@@ -59,8 +59,9 @@ pub const Options = struct {
     start_text: []const u8 = "",
     end_text: []const u8 = "",
     /// The user can point at a reading, or take the keyboard and move
-    /// from one to the next with Left and Right, as `bars`: `Line.current`
-    /// is its index in the slots, and the chart marks it.
+    /// from one to the next with Left and Right, as `bars`:
+    /// `Line.current_slot` is its index in the slots, and the chart marks
+    /// it.
     interactive: bool = false,
     /// What a screen reader calls an interactive chart without a `label`.
     chart_text: []const u8 = "Chart",
@@ -151,7 +152,7 @@ pub fn line(c: *ui.Context, series: []const Series, opts: Options) Line {
             cv.circle(.{ .x = x, .y = at.y(f, h, pad) }, 2.5 * k, s.color orelse t.primary);
         }
     };
-    return .{ .current = in.current, .focused = in.focused, .top = peak, .bottom = opts.min, .c = c, .box = box, .frame = frame, .opts = opts, .series = series, .inspect = in, .ticks = ticks };
+    return .{ .current_slot = in.current, .current = in.current, .focused = in.focused, .top = peak, .bottom = opts.min, .c = c, .box = box, .frame = frame, .opts = opts, .series = series, .inspect = in, .ticks = ticks };
 }
 
 /// How far the readings sit in from the chart's sides and top, so the
@@ -167,7 +168,12 @@ fn readingOf(s: Series, n: usize, i: usize) ?f32 {
 }
 
 pub const Line = struct {
-    /// The slot pointed at, or moved to with the keys, with `interactive`.
+    /// The slot pointed at, or moved to with the keys, with `interactive`,
+    /// counted from the left as `bars`' `current_slot` is; `reading` gives
+    /// a series' reading in it.
+    current_slot: ?usize,
+    /// Deprecated, and gone in the next minor release: `current_slot`,
+    /// which it is.
     current: ?usize,
     /// The chart has the keyboard.
     focused: bool,
@@ -204,11 +210,11 @@ pub const Line = struct {
     /// Ends the chart.
     pub fn end(l: *Line) void {
         const c = l.c;
-        const tip = l.current != null and l.tip.len > 0;
+        const tip = l.current_slot != null and l.tip.len > 0;
         if (tip) if (c.rects.get(c.node(l.box.index).id)) |r| {
             const n = l.opts.capacity;
             const pad = inset(l.opts);
-            const x = pad + (if (n <= 1) 1 else @as(f32, @floatFromInt(l.current.?)) / @as(f32, @floatFromInt(n - 1))) * (r.w - 2 * pad);
+            const x = pad + (if (n <= 1) 1 else @as(f32, @floatFromInt(l.current_slot.?)) / @as(f32, @floatFromInt(n - 1))) * (r.w - 2 * pad);
             l.inspect.tooltip(c, .{ .x = r.x + x - 1, .y = r.y, .w = 2, .h = r.h }, l.tip);
         };
         chart.describeScale(c, l.box.index, l.opts.label, if (tip) l.tip else l.opts.value_text, l.ticks.hint(c), l.opts.interactive, l.opts.chart_text);

@@ -207,7 +207,7 @@ pub const Monitor = struct {
                 .value_text = c.print("{d:.1} MB/s", .{traffic}),
             });
             const empty = capacity - m.read.len;
-            if (l.current) |i| l.tooltip(if (i >= empty) c.print("read {d:.1} MB/s, write {d:.1} MB/s", .{ m.read.at(i - empty), m.write.at(i - empty) }) else "no reading");
+            if (l.current_slot) |i| l.tooltip(if (i >= empty) c.print("read {d:.1} MB/s, write {d:.1} MB/s", .{ m.read.at(i - empty), m.write.at(i - empty) }) else "no reading");
             l.end();
             var g = controls.legend(c, .{ .mono = true });
             g.item(t.primary, "Read");
@@ -342,7 +342,7 @@ pub fn catalog(c: *ui.Context, shelf: Shelf) void {
         section(c, "line", "histories as lines, filled under");
         {
             var l = controls.line(c, &.{ .{ .values = &history, .area = 0.15 }, .{ .values = &other, .color = t.success } }, .{ .capacity = 16, .height = .{ .px = 64 }, .interactive = true, .label = "Two histories" });
-            if (l.current) |i| l.tooltip(c.print("{d:.0}% and {d:.0}%", .{ history[i] * 100, other[i] * 100 }));
+            if (l.current_slot) |i| l.tooltip(c.print("{d:.0}% and {d:.0}%", .{ history[i] * 100, other[i] * 100 }));
             l.end();
         }
         section(c, "bars, in units", "a short history, an axis, and times under it");

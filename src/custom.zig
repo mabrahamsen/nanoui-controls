@@ -40,14 +40,7 @@ pub const ButtonOptions = struct {
 /// click leaves the keyboard where it was, as the controls' buttons do;
 /// draw the ring when `showRing` says.
 pub fn button(c: *ui.Context, index: u32, opts: ButtonOptions) ui.Interaction {
-    if (!opts.disabled) return focus.button(c, index, opts.tab_stop);
-    const hand = core.handOnClick(c, false);
-    defer _ = core.handOnClick(c, hand);
-    const was = core.focused(c);
-    const it = c.interact(index, .{});
-    core.focusOn(c, was);
-    // Hovered, for a hint; no press or click of any kind.
-    return .{ .id = it.id, .rect = it.rect, .hovered = it.hovered, .pressed = false, .clicked = false, .focused = false };
+    return if (opts.disabled) focus.disabled(c, index) else focus.button(c, index, opts.tab_stop);
 }
 /// A box of no size in the open `box` that takes the keyboard for it, for
 /// a control whose own box mustn't take clicks from what is in it (rows,
