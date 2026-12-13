@@ -69,7 +69,7 @@ pub fn segmented(c: *ui.Context, choices: []const Choice, index: *usize, opts: O
         // Keyed by place: labels may repeat, or be empty.
         ui.keyInt(c, i);
         var seg = ui.div(c).row().itemsCenter().gap(6 * k).px(opts.px * k).py(opts.py * k).rounded(shape_mod.corner(@max(0, t.radius - 1)) * k).control();
-        seg = if (on) seg.bg(t.primary) else if (off) seg else seg.hover(t.surface_hover);
+        seg = if (on) seg.bg(parts.readableFill(t.primary, t.primary_foreground)) else if (off) seg else seg.hover(t.surface_hover);
         if (choice.disabled and !opts.disabled) seg = seg.opacity(focus.dimmed);
         const hit = g.interact(c, seg, i);
         {

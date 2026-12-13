@@ -189,7 +189,9 @@ test "segmentedOf keeps an enum's value, and draws as the index it replaces" {
     try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 300, .height = 60 });
     defer t.deinit();
     t.settle(1);
-    const primary = theme.tokens(&t.ctx).primary;
+    const tk = theme.tokens(&t.ctx);
+    // The accent, shaded until its words read on it.
+    const primary = @import("parts.zig").readableFill(tk.primary, tk.primary_foreground);
     var chosen: ?ui.Rect = null;
     for (t.ctx.nodes.items) |n| if (n.style.background) |bg| if (std.meta.eql(bg, primary)) {
         chosen = t.ctx.rects.get(n.id);

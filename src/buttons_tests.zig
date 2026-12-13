@@ -167,7 +167,7 @@ test "a variant given is drawn as given, an icon button's too, and one left out 
     try std.testing.expect(boxes[0].border != null);
     try std.testing.expect(boxes[1].border == null);
     try std.testing.expect(boxes[2].border != null);
-    try std.testing.expectEqual(tk.danger, boxes[3].background.?);
+    try std.testing.expectEqual(@import("parts.zig").readableFill(tk.danger, tk.danger_foreground), boxes[3].background.?);
 }
 
 test "a progress bar takes a color of its own, known or not" {

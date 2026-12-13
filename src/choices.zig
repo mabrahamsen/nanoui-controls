@@ -209,7 +209,7 @@ pub fn badge(c: *ui.Context, choice: Choice, on: bool, max_count: usize, k: f32)
     const t = theme.tokens(c);
     const n = choice.count orelse 0;
     const alert = choice.alert and n > 0 and !choice.loading;
-    const fill = if (alert) t.surface.mix(t.danger, alert_tint) else if (on) t.primary else t.surface_hover;
+    const fill = if (alert) t.surface.mix(t.danger, alert_tint) else if (on) parts.readableFill(t.primary, t.primary_foreground) else t.surface_hover;
     // The alerting figure on the badge's own fill, which is opaque.
     const ink = if (alert) parts.readableOn(t, t.danger, &.{fill}) else if (on) t.primary_foreground else t.muted;
     var b = ui.div(c).row().itemsCenter().justifyCenter().minW(20 * k).px(7 * k).py(1 * k).roundedFull().bg(fill);
