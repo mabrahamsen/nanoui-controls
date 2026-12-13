@@ -11,6 +11,7 @@
 //!     const it = controls.custom.button(c, box.index, true);
 //!     if (controls.custom.showRing(c, it.focused)) box = box.border(controls.custom.ring(c)).borderW(controls.custom.ringWidth(c));
 const focus = @import("focus.zig");
+const core = @import("core.zig");
 const measure = @import("measure.zig");
 const surface_mod = @import("surface.zig");
 
@@ -25,8 +26,11 @@ pub const button = focus.button;
 /// A box of no size in the open `box` that takes the keyboard for it, for
 /// a control whose own box mustn't take clicks from what is in it (rows,
 /// a scrollbar): Tab, `c.focusNext` just before `box`, or a click the
-/// control passes on with `c.focus = own.id`.
+/// control passes on with `focusOn(c, own.id)`.
 pub const take = focus.take;
+/// Gives box `id` the keyboard, or none with 0: a click a control passes
+/// on to the box `take` made.
+pub const focusOn = core.focusOn;
 /// As `take`, only while the control wants the keyboard: not while it is
 /// disabled or has nothing in it.
 pub const takeIf = focus.takeIf;

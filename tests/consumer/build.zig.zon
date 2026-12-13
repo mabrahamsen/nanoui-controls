@@ -1,0 +1,15 @@
+.{
+    .name = .nanoui_controls_consumer,
+    .version = "0.0.0",
+    .fingerprint = 0xa43890ecb97e05a0,
+    .minimum_zig_version = "0.17.1",
+    .dependencies = .{
+        .nanoui_controls = .{ .path = "../.." },
+        // The same nanoui release as the library's.
+        .nanoui = .{
+            .url = "git+https://github.com/justrach/nanoui?ref=v0.15.0#0528aaa5a9fe2b2041b3ac8f6df0291acd1f5edc",
+            .hash = "nanoui-0.15.0-we0KMa4VeQC9jXmvwfN20_BAii-vOuMgwQj2u5ZLhXRb",
+        },
+    },
+    .paths = .{ "build.zig", "build.zig.zon", "src" },
+}

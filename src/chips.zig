@@ -12,6 +12,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const focus = @import("focus.zig");
@@ -199,7 +200,7 @@ fn chip_(c: *ui.Context, v: []const u8, s: ChipLook) bool {
     const py: f32 = 2;
     // A chip that closes is as tall as one that doesn't, without its
     // padding down, so the × takes clicks from its top to its bottom.
-    const line = c.text.lineHeight(.{ .size = s.style.size, .mono = s.style.mono, .weight = .regular });
+    const line = core.lineHeight(c, .{ .size = s.style.size, .mono = s.style.mono, .weight = .regular });
     // The label in a shade of its color that reads on the tint: an
     // invalid chip's danger, an inherited one's muted text.
     const box = pill_mod.inked(c, v, .{

@@ -241,10 +241,10 @@ pub const Frame = struct {
         var f: Frame = .{ .spec = spec, .outer = outer, .across = across };
         if (spec.axis != .none) {
             for (spec.lines) |l| if (l.label.len > 0) {
-                f.gutter = @max(f.gutter, @ceil(c.text.width(l.label, axis_style)) + 6 * k);
+                f.gutter = @max(f.gutter, @ceil(core.textWidth(c, l.label, axis_style)) + 6 * k);
             };
             for (0..spec.ticks.count) |i| {
-                f.gutter = @max(f.gutter, @ceil(c.text.width(spec.ticks.label(c, i), axis_style)) + 6 * k);
+                f.gutter = @max(f.gutter, @ceil(core.textWidth(c, spec.ticks.label(c, i), axis_style)) + 6 * k);
             }
         }
         if (spec.axis == .start) f.drawGutter(c);
@@ -335,7 +335,7 @@ pub const Frame = struct {
     /// the chart.
     fn gutterLabel(f: Frame, c: *ui.Context, text: []const u8, y: f32, h: f32, style: ui.TextStyle) void {
         const k = f.spec.scale;
-        const tw = @ceil(c.text.width(text, style));
+        const tw = @ceil(core.textWidth(c, text, style));
         const x = if (f.spec.axis == .start) f.gutter - tw - 4 * k else 4 * k;
         const d = ui.div(c).absolute().offset(x, std.math.clamp(y - 6 * k, 0, @max(0, h - 12 * k))).h(12 * k);
         defer d.end();

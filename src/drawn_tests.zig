@@ -42,7 +42,9 @@ fn expectAlike(kit_draw: Draw, own_draw: Draw, pointer: Pointer, still: bool) !v
         try tb.init(std.testing.allocator, .init(&b, Page.view), .{ .width = 480, .height = 120, .theme = th });
         defer tb.deinit();
         for ([_]*ui.Tester{ &ta, &tb }) |t| {
+            // Both, as nanoui sets them from the system.
             t.ctx.reduce_motion = still;
+            t.ctx.reduced_motion = still;
             t.settle(1);
             if (pointer != .away) {
                 const r = first(t) orelse return error.NothingToPoint;

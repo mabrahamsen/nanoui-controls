@@ -248,9 +248,9 @@ fn chevron(c: *ui.Context, icon: []const u8, more: bool, size: f32, k: f32) bool
     const t = theme.tokens(c);
     var b = ui.div(c).w(chevron_w * k).h(chevron_w * k).center().rounded(shape_mod.corner(@max(0, t.radius - 3)) * k);
     defer b.end();
-    const was = c.focus;
+    const was = core.focused(c);
     const it = c.interact(b.index, .{});
-    c.focus = was;
+    core.focusOn(c, was);
     if (more and it.hovered) {
         core.hand(c, true);
         b = b.bg(t.surface_hover);

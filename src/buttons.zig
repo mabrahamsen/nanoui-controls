@@ -8,6 +8,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const shape_mod = @import("shape.zig");
@@ -61,10 +62,10 @@ pub fn button(c: *ui.Context, title: []const u8, opts: Options) ui.Interaction {
     var d = ui.div(c).row().itemsCenter().justifyCenter().gap(size * 0.45 * k).control().h(h).rounded(shape_mod.corner(t.radius) * k);
     d = if (opts.fill) d.wFull() else if (title.len == 0) d.w(h) else d.px(size * 0.95 * k);
     const n = c.node(d.index);
-    const was = c.focus;
+    const was = core.focused(c);
     var it = if (opts.disabled) d.interaction() else focus.button(c, d.index, opts.focusable);
-    if (opts.keep_keyboard and c.input.pressed and was != it.id and c.focus == it.id) {
-        c.focus = was;
+    if (opts.keep_keyboard and c.input.pressed and was != it.id and core.focused(c) == it.id) {
+        core.focusOn(c, was);
         it.focused = false;
     }
     {
@@ -91,8 +92,8 @@ pub fn button(c: *ui.Context, title: []const u8, opts: Options) ui.Interaction {
         }
         // Disabled and enabled fade into each other.
         n.style.opacity = ui.motion.number(c, "opacity", if (opts.disabled) focus.dimmed else 1, .{ .tween = .{ .duration = design.motion.fade, .ease = .ease_out } });
-        const scale_to: f32 = if (c.reduced_motion or !live) 1 else if (it.pressed) 0.965 else 1;
-        n.style.scale = if (c.reduced_motion) 1 else ui.motion.number(c, "scale", scale_to, .{ .spring = design.motion.press });
+        const scale_to: f32 = if (core.reducedMotion(c) or !live) 1 else if (it.pressed) 0.965 else 1;
+        n.style.scale = if (core.reducedMotion(c)) 1 else ui.motion.number(c, "scale", scale_to, .{ .spring = design.motion.press });
         const fg = if (opts.variant == .primary) t.primary_foreground else t.foreground;
         // Alone, the symbol is centered in the whole square, by its drawn
         // bounds rather than its advance and baseline.

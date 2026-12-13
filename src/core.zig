@@ -2,13 +2,34 @@
 //! a function of its own: the only file that reads or writes nanoui's
 //! `Context` past what its calls offer. A nanoui release that changes one
 //! of these shows here, and the list is what to ask nanoui for: a text
-//! field's name, a description given again, where the keyboard was, an
-//! icon's width, a field's typing taken. Not a control of its own.
+//! field's name, a description given again, giving a box the keyboard and
+//! where it was, whether the keyboard is in use, an icon's width, measuring
+//! text, a box's children, a field's typing taken, the hand for one box,
+//! reduced motion read once. Not a control of its own.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 
 // The boxes being built (`c.nodes`).
+
+/// The boxes in box `index`, in order: `next` gives each one's index.
+pub const Children = struct {
+    c: *ui.Context,
+    at: u32,
+
+    pub fn next(it: *Children) ?u32 {
+        // nanoui's "no box" in its tree, which it doesn't export.
+        if (it.at == std.math.maxInt(u32)) return null;
+        const i = it.at;
+        it.at = it.c.node(i).next;
+        return i;
+    }
+};
+
+/// The boxes made in box `index` so far.
+pub fn children(c: *ui.Context, index: u32) Children {
+    return .{ .c = c, .at = c.node(index).first_child };
+}
 
 /// The index the next box made will have: before a call that makes one
 /// (`ui.textField`, `ui.text`), to find it after.
@@ -30,7 +51,8 @@ pub fn lastIndex(c: *const ui.Context) u32 {
 
 /// What has been described for a screen reader so far this frame, in
 /// order: for a form's row to find the control after its label.
-pub fn described(c: *ui.Context) @TypeOf(c.a11y_items.items) {
+/// The items are nanoui's own (`ui.A11yItem`).
+pub fn described(c: *ui.Context) []ui.A11yItem {
     return c.a11y_items.items;
 }
 
@@ -57,7 +79,30 @@ pub fn describeAs(c: *ui.Context, index: u32, id: u64) void {
     };
 }
 
-// Where the keyboard was (`c.last_focusable_ids`).
+// The keyboard (`c.focus`, `c.last_focusable_ids`).
+
+/// The id of the box with the keyboard, or 0.
+pub fn focused(c: *const ui.Context) u64 {
+    return c.focus;
+}
+
+/// Gives box `id` the keyboard, or none with 0: as a click a control
+/// takes for itself, or the keyboard given back where it was.
+pub fn focusOn(c: *ui.Context, id: u64) void {
+    c.focus = id;
+}
+
+/// Whether nanoui shows where the keyboard is: it came by a key or from a
+/// screen reader, and no click since (`c.focus_indicated`).
+pub fn focusShown(c: *const ui.Context) bool {
+    return c.focus_indicated;
+}
+
+/// Whether the keyboard is in use: a key since the last click or move of
+/// the pointer (`c.keyboard_modality`).
+pub fn keyboardInUse(c: *const ui.Context) bool {
+    return c.keyboard_modality;
+}
 
 /// The ids of the boxes Tab could stop at in the last frame, in order.
 pub fn stops(c: *const ui.Context) []const u64 {
@@ -84,6 +129,21 @@ pub fn hand(c: *ui.Context, on: bool) void {
     c.cursor_hand = on;
 }
 
+/// Sets whether what `interact` makes clickable shows the hand, and
+/// returns what it was, to put back after one box: nanoui's setting is the
+/// app's (`c.hand_cursor`).
+pub fn handOnClick(c: *ui.Context, on: bool) bool {
+    const was = c.hand_cursor;
+    c.hand_cursor = on;
+    return was;
+}
+
+/// Whether the system asks for less motion: nanoui keeps it twice
+/// (`c.reduced_motion`, `c.reduce_motion`), read here as one.
+pub fn reducedMotion(c: *const ui.Context) bool {
+    return c.reduced_motion or c.reduce_motion;
+}
+
 // Keys and ids.
 
 /// Ends a key set for the next box (`ui.key`) that no box took: after
@@ -105,6 +165,21 @@ pub fn stateIn(c: *ui.Context, comptime T: type, key: []const u8) *T {
 }
 
 // Text and symbols.
+
+/// How wide nanoui lays out `text` in `style`.
+pub fn textWidth(c: *ui.Context, text: []const u8, style: ui.TextStyle) f32 {
+    return c.text.width(text, style);
+}
+
+/// The height of a line of text in `style`.
+pub fn lineHeight(c: *ui.Context, style: ui.TextStyle) f32 {
+    return c.text.lineHeight(style);
+}
+
+/// How many lines `text` in `style` wraps to in `room` points.
+pub fn lineCount(c: *ui.Context, text: []const u8, style: ui.TextStyle, room: f32) usize {
+    return c.text.wrapAttributed(text, style, &.{}, room).len;
+}
 
 /// How wide nanoui lays out the symbol `name` at `size` and `weight`, or
 /// null where it has none.

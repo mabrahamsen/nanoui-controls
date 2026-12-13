@@ -263,14 +263,13 @@ pub fn natural(c: *ui.Context, index: u32) f32 {
     const across = n.style.direction == .row;
     var w: f32 = 0;
     var count: f32 = 0;
-    var child = n.first_child;
-    // nanoui's "no box" in its tree, which it doesn't export.
-    while (child != std.math.maxInt(u32)) : (child = c.node(child).next) {
+    var kids = core.children(c, index);
+    while (kids.next()) |child| {
         const ch = c.node(child);
         if (ch.style.absolute) continue;
         count += 1;
         const cw = switch (ch.content) {
-            .text => |t| c.text.width(t.str, t.style),
+            .text => |t| core.textWidth(c, t.str, t.style),
             // Without a frame, an icon is as wide as nanoui lays out its
             // symbol, or its size where it has none.
             .icon => |ic| switch (ch.style.width) {

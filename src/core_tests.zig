@@ -200,3 +200,99 @@ test "state kept in a box is found again after boxes are made in it, and after n
     try std.testing.expect(x.before >= 2);
     try std.testing.expectEqual(x.before, x.after);
 }
+
+test "the keyboard given to a box is nanoui's, and none with 0" {
+    const T = struct {
+        id: u64 = 0,
+        fn view(x: *@This(), c: *ui.Context) void {
+            const d = ui.div(c).w(40).h(40);
+            x.id = c.interact(d.index, .{ .focusable = true }).id;
+            d.end();
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 100, .height = 100 });
+    defer t.deinit();
+    t.settle(1);
+    core.focusOn(&t.ctx, x.id);
+    t.settle(1);
+    try std.testing.expectEqual(x.id, core.focused(&t.ctx));
+    core.focusOn(&t.ctx, 0);
+    try std.testing.expectEqual(@as(u64, 0), core.focused(&t.ctx));
+}
+
+test "a box's children are the boxes made in it, in order" {
+    const T = struct {
+        got: [4]u32 = undefined,
+        n: usize = 0,
+        fn view(x: *@This(), c: *ui.Context) void {
+            const box = ui.div(c).row();
+            const first = core.nextIndex(c);
+            ui.text(c, "A", .{});
+            const inner = ui.div(c);
+            ui.text(c, "B", .{});
+            inner.end();
+            ui.text(c, "C", .{});
+            box.end();
+            x.n = 0;
+            var kids = core.children(c, box.index);
+            while (kids.next()) |i| : (x.n += 1) x.got[x.n] = i;
+            std.debug.assert(x.got[0] == first);
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 100, .height = 100 });
+    defer t.deinit();
+    t.frame();
+    try std.testing.expectEqual(@as(usize, 3), x.n);
+    try std.testing.expect(t.ctx.nodes.items[x.got[2]].content == .text);
+}
+
+test "reduced motion is either of nanoui's flags" {
+    var x: struct {
+        fn view(_: *@This(), _: *ui.Context) void {}
+    } = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, @TypeOf(x).view), .{ .width = 10, .height = 10 });
+    defer t.deinit();
+    try std.testing.expect(!core.reducedMotion(&t.ctx));
+    t.ctx.reduce_motion = true;
+    try std.testing.expect(core.reducedMotion(&t.ctx));
+    t.ctx.reduce_motion = false;
+    t.ctx.reduced_motion = true;
+    try std.testing.expect(core.reducedMotion(&t.ctx));
+}
+
+test "text is measured as nanoui lays it out, and wraps to its lines" {
+    var x: struct {
+        fn view(_: *@This(), _: *ui.Context) void {}
+    } = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, @TypeOf(x).view), .{ .width = 10, .height = 10 });
+    defer t.deinit();
+    const style: ui.TextStyle = .{ .size = 13 };
+    const w = core.textWidth(&t.ctx, "Backup finished", style);
+    try std.testing.expect(w > core.textWidth(&t.ctx, "Backup", style));
+    try std.testing.expect(core.lineHeight(&t.ctx, style) > 0);
+    try std.testing.expectEqual(@as(usize, 1), core.lineCount(&t.ctx, "Backup finished", style, w + 1));
+    try std.testing.expect(core.lineCount(&t.ctx, "Backup finished", style, w / 2) >= 2);
+}
+
+test "the hand for one box is set and put back, and the keyboard's use is nanoui's" {
+    var x: struct {
+        fn view(_: *@This(), _: *ui.Context) void {}
+    } = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, @TypeOf(x).view), .{ .width = 10, .height = 10 });
+    defer t.deinit();
+    t.ctx.hand_cursor = true;
+    const was = core.handOnClick(&t.ctx, false);
+    try std.testing.expect(was and !t.ctx.hand_cursor);
+    _ = core.handOnClick(&t.ctx, was);
+    try std.testing.expect(t.ctx.hand_cursor);
+    t.ctx.keyboard_modality = true;
+    t.ctx.focus_indicated = true;
+    try std.testing.expect(core.keyboardInUse(&t.ctx) and core.focusShown(&t.ctx));
+}

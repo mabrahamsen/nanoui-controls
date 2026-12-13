@@ -5,6 +5,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const loading = @import("loading.zig");
@@ -143,8 +144,8 @@ pub const Group = struct {
     /// keyboard, drawn again at once.
     pub fn click(g: *Group, c: *ui.Context, i: usize, hit: ui.Interaction) void {
         if (g.disabled or g.choices[i].disabled or !hit.clicked) return;
-        if (c.focus != g.own.id) c.changed = true;
-        c.focus = g.own.id;
+        if (core.focused(c) != g.own.id) c.changed = true;
+        core.focusOn(c, g.own.id);
         if (g.index.* == i) return;
         g.index.* = i;
         g.changed = true;
