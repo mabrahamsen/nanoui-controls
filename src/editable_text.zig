@@ -13,7 +13,9 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const tips = @import("tooltip.zig");
 const focus = @import("focus.zig");
 const parts = @import("parts.zig");
@@ -89,7 +91,7 @@ const State = struct {
 pub fn editableText(c: *ui.Context, text: []const u8, buffer: *ui.TextBuffer, opts: Options) ?[]const u8 {
     const t = theme.tokens(c);
     const k = opts.scale;
-    const style: ui.TextStyle = .{ .size = opts.text_size orelse opts.size.text(), .weight = opts.weight, .mono = opts.mono };
+    const style: ui.TextStyle = .{ .size = opts.text_size orelse design.text(opts.size), .weight = opts.weight, .mono = opts.mono };
     // Kept under the control's own box's id, so each keeps its own.
     const s = c.state(State, "editable-text");
     // The text sent shows while the caller says it is out, and goes once
@@ -113,7 +115,7 @@ pub fn editableText(c: *ui.Context, text: []const u8, buffer: *ui.TextBuffer, op
             stop(c, s);
         } else if (inField(c, s) and escaped(c)) {
             c.input.key = null;
-            if (c.input.ops_field == s.field) c.input.ops = &.{};
+            core.takeTyping(c, s.field);
             c.focus = own;
             stop(c, s);
         } else if (pressedOutside(c, own) or (s.had and !inField(c, s))) {
@@ -129,12 +131,12 @@ pub fn editableText(c: *ui.Context, text: []const u8, buffer: *ui.TextBuffer, op
         frame = frame.bg(t.surface).border(t.primary);
         // A press on the frame's room keeps the keyboard in the field.
         _ = parts.still(c, frame);
-        const at: u32 = @intCast(c.nodes.items.len);
+        const at = core.nextIndex(c);
         const r = ui.textField(c, buffer, .{ .placeholder = opts.placeholder, .width = .fill, .size = style.size, .weight = style.weight, .mono = style.mono, .bare = true });
-        if (at < c.nodes.items.len) {
+        if (core.made(c, at)) {
             s.field = c.node(at).id;
             // nanoui names a field by its placeholder.
-            if (opts.label.len > 0) parts.rename(c, at, opts.label);
+            if (opts.label.len > 0) core.rename(c, at, opts.label);
         }
         if (r.submitted) {
             c.focus = own;
@@ -186,7 +188,7 @@ pub fn editableText(c: *ui.Context, text: []const u8, buffer: *ui.TextBuffer, op
         parts.announceOnce(c, under);
         const box = ui.div(c).row().wFull().pl(pad_x * k);
         defer box.end();
-        ui.text(c, under, .{ .size = @min(style.size, theme.Size.sm.text()), .color = parts.readable(t, t.danger, 0), .wrap = true });
+        ui.text(c, under, .{ .size = @min(style.size, design.text(theme.Size.sm)), .color = parts.readable(t, t.danger, 0), .wrap = true });
     }
 
     if (editable and it.clicked) {

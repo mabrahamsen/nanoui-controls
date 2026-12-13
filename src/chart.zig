@@ -6,7 +6,9 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const tips = @import("tooltip.zig");
 const focus = @import("focus.zig");
 const ticks_mod = @import("ticks.zig");
@@ -54,7 +56,7 @@ pub const scaled = @import("surface.zig").scaled;
 /// The track of the kit's progress bar, for where no part is.
 pub fn track(c: *ui.Context) ui.Color {
     const t = theme.tokens(c);
-    return t.surface_hover.mix(t.border, 0.5);
+    return t.surface_hover.mix(t.border, design.wash.track);
 }
 
 /// The size of box `index` as the last frame laid it out (`measure.zig`).
@@ -124,7 +126,7 @@ pub fn easeParts(c: *ui.Context, parts: []const Part, out: *[max_eased]f32) f32 
     var sum: f32 = 0;
     for (parts, 0..) |p, i| {
         const v = partShare(p.value);
-        const e = if (i < max_eased) ui.motion.number(c, c.print("part-{d}", .{i}), v, .{ .tween = .{ .duration = 0.35 } }) else v;
+        const e = if (i < max_eased) ui.motion.number(c, c.print("part-{d}", .{i}), v, .{ .tween = .{ .duration = design.motion.settle } }) else v;
         if (i < max_eased) out[i] = e;
         sum += e;
     }
@@ -405,7 +407,7 @@ pub const Inspect = struct {
         if (!it.hovered) kept.x = null;
         if (it.hovered) {
             c.wants_moves = true;
-            c.cursor_hand = false;
+            core.hand(c, false);
             if (it.rect) |r| if (r.w > 0 and kept.x != c.input.mouse.x) {
                 kept.x = c.input.mouse.x;
                 const n: f32 = @floatFromInt(count);

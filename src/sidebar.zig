@@ -37,7 +37,9 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const tips = @import("tooltip.zig");
 const motion = ui.motion;
 const focus = @import("focus.zig");
@@ -189,9 +191,9 @@ pub fn sidebarOf(comptime Key: type, c: *ui.Context, id: []const u8, selected: ?
         sb.kept.snap = true;
     } else if (kept.known) {
         ui.key(c, "marker");
-        const f = motion.frame(c, .{ .target = .{ .y = kept.y, .height = kept.h }, .transition = if (kept.snap) .instant else .{ .spring = motion.Spring.snappy } });
+        const f = motion.frame(c, .{ .target = .{ .y = kept.y, .height = kept.h }, .transition = if (kept.snap) .instant else .{ .spring = design.motion.move } });
         const tint = opts.color orelse t.primary;
-        ui.div(c).absolute().wFull().rounded(radius(c, k)).bg(tint.alpha(0.12)).motion(f).end();
+        ui.div(c).absolute().wFull().rounded(radius(c, k)).bg(tint.alpha(design.wash.selected)).motion(f).end();
         sb.marked = true;
         sb.kept.snap = false;
     }
@@ -286,7 +288,7 @@ pub fn SidebarOf(comptime Key: type) type {
         /// under its branch's label.
         fn inset(sb: *const Sb) f32 {
             const k = sb.opts.scale;
-            const text = sb.opts.size.text();
+            const text = design.text(sb.opts.size);
             const pad = @round(text * 0.8) * k;
             if (sb.opts.icons_only) return pad;
             return pad + @as(f32, @floatFromInt(sb.depth)) * (@round(text * 1.3) + @round(text * 0.6)) * k;
@@ -300,7 +302,7 @@ pub fn SidebarOf(comptime Key: type) type {
             const k = sb.opts.scale;
             const t = theme.tokens(c);
             const size = sb.opts.size;
-            const text = size.text();
+            const text = design.text(size);
             const narrow = sb.opts.icons_only;
             const on = sb.isSelected(key);
             const hash = keyHash(Key, key);
@@ -309,14 +311,14 @@ pub fn SidebarOf(comptime Key: type) type {
             const at_cursor = sb.focused and reached and (sb.cursorIs(hash, on) or sb.isStart());
             const tint = sb.opts.color orelse t.primary;
             const pad = @round(text * @as(f32, if (narrow) 0.3 else 0.8)) * k;
-            var row_box = ui.div(c).row().wFull().itemsCenter().gap(@round(text * 0.6) * k).px(pad).pl(if (narrow) pad else sb.inset()).h(size.height() * k).rounded(radius(c, k));
+            var row_box = ui.div(c).row().wFull().itemsCenter().gap(@round(text * 0.6) * k).px(pad).pl(if (narrow) pad else sb.inset()).h(design.height(size) * k).rounded(radius(c, k));
             if (narrow) row_box = row_box.justifyCenter();
             // A disabled row still shows its tooltip, but takes no clicks.
             var it = if (opts.disabled) parts.still(c, row_box) else row_box.interaction();
             if (opts.disabled) {
                 it.clicked = false;
                 it.secondary_clicked = false;
-            } else if (it.hovered) c.cursor_hand = true;
+            } else if (it.hovered) core.hand(c, true);
             if (at_cursor and sb.pressed and !opts.disabled) it.clicked = true;
             var at: ?usize = null;
             if (!sb.folding and reached) {
@@ -327,14 +329,14 @@ pub fn SidebarOf(comptime Key: type) type {
             }
             // A wash eases in under the pointer, and on the row the keys are on
             // when they don't choose as they move.
-            const wash = motion.number(c, "wash", if (!on and !opts.disabled and (it.hovered or (at_cursor and sb.opts.choose_on_enter))) 1 else 0, .{ .tween = .{ .duration = 0.12 } });
+            const wash = motion.number(c, "wash", if (!on and !opts.disabled and (it.hovered or (at_cursor and sb.opts.choose_on_enter))) 1 else 0, .{ .tween = .{ .duration = design.motion.quick } });
             if (on and !sb.marked) {
-                row_box = row_box.bg(tint.alpha(0.12));
+                row_box = row_box.bg(tint.alpha(design.wash.selected));
             } else if (wash > 0.001) {
                 const base = sb.opts.background orelse t.foreground.alpha(0);
                 row_box = row_box.bg(base.mix(t.foreground.alpha(0.07), wash));
             } else if (sb.opts.background) |bg| row_box = row_box.bg(bg);
-            if (at_cursor and focus.showRing(c, true)) row_box = row_box.border(focus.ringIn(c, tint.alpha(0.6))).borderW(focus.ringWidth(c));
+            if (at_cursor and focus.showRing(c, true)) row_box = row_box.border(focus.ringIn(c, tint.alpha(design.wash.ring))).borderW(focus.ringWidth(c));
             if (opts.disabled) c.node(row_box.index).style.opacity = focus.dimmed;
             defer row_box.end();
             if (holds) sb.seen = true;
@@ -368,7 +370,7 @@ pub fn SidebarOf(comptime Key: type) type {
                     const chev = ui.div(c).row().w(@round(text * 1.1) * k).h(text * k).itemsCenter().justifyEnd();
                     defer chev.end();
                     const ci = chev.interaction();
-                    if (ci.hovered) c.cursor_hand = true;
+                    if (ci.hovered) core.hand(c, true);
                     ui.icon(c, if (o.*) "chevron.down" else "chevron.right", .{ .size = (text - 3.5) * k, .color = if (ci.hovered) t.foreground else t.muted });
                     ui.access.hide(c, chev.index);
                     if (ci.clicked) {
@@ -421,7 +423,7 @@ pub fn SidebarOf(comptime Key: type) type {
             const c = sb.c;
             const k = sb.opts.scale;
             const t = theme.tokens(c);
-            const text = sb.opts.size.text();
+            const text = design.text(sb.opts.size);
             const h = ui.div(c).row().wFull().px(@round(text * 0.8) * k).pl(sb.inset()).pt(@round(text * 0.7) * k).pb(@round(text * 0.2) * k);
             defer h.end();
             // Narrowed, a line where the heading was.
@@ -441,7 +443,7 @@ pub fn SidebarOf(comptime Key: type) type {
             const c = sb.c;
             const k = sb.opts.scale;
             const t = theme.tokens(c);
-            const text = sb.opts.size.text();
+            const text = design.text(sb.opts.size);
             const hash = entryHash(true, key);
             const at_cursor = sb.focused and (sb.cursorIs(hash, false) or sb.isStart());
             // Apart from a row of the same key, as the keys know it.
@@ -452,9 +454,9 @@ pub fn SidebarOf(comptime Key: type) type {
                 const head = ui.div(c).row().wFull().itemsCenter().gap(6 * k).px(@round(text * 0.8) * k).pl(sb.inset()).pt(@round(text * 0.7) * k).pb(@round(text * 0.2) * k).rounded(radius(c, k));
                 defer head.end();
                 var it = head.interaction();
-                if (it.hovered) c.cursor_hand = true;
+                if (it.hovered) core.hand(c, true);
                 if (at_cursor and sb.pressed) it.clicked = true;
-                if (at_cursor and focus.showRing(c, true)) _ = head.border(focus.ringIn(c, (sb.opts.color orelse t.primary).alpha(0.6))).borderW(focus.ringWidth(c));
+                if (at_cursor and focus.showRing(c, true)) _ = head.border(focus.ringIn(c, (sb.opts.color orelse t.primary).alpha(design.wash.ring))).borderW(focus.ringWidth(c));
                 if (it.clicked) {
                     open.* = !open.*;
                     c.changed = true;
@@ -488,7 +490,7 @@ pub fn SidebarOf(comptime Key: type) type {
         fn fold(sb: *Sb, wrap: ui.Div, open: bool, at: ?usize, indent: bool) ?GroupOf(Key) {
             const c = sb.c;
             // How far open, easing: the rows' box is that share of their height.
-            const shown = motion.number(c, "fold", if (open) 1 else 0, .{ .tween = .{ .duration = 0.22, .ease = .ease_in_out } });
+            const shown = motion.number(c, "fold", if (open) 1 else 0, .{ .tween = .{ .duration = design.motion.fold, .ease = .ease_in_out } });
             if (!open and shown < 0.001) {
                 wrap.end();
                 return null;

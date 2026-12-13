@@ -4,6 +4,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const parts = @import("parts.zig");
 
 /// Gives the first control after the label in box `label_box`, whose text
@@ -18,7 +19,7 @@ const parts = @import("parts.zig");
 /// not, and is said once as it appears or changes while the control has
 /// the keyboard.
 pub fn nameControl(c: *ui.Context, label_box: u32, text: []const u8, err: []const u8) void {
-    const items = c.a11y_items.items;
+    const items = core.described(c);
     const from = for (items, 0..) |it, i| {
         if (it.node_index == label_box) break i;
     } else return;

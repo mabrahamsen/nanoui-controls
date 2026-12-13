@@ -9,7 +9,9 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const parts = @import("parts.zig");
 const shape_mod = @import("shape.zig");
 
@@ -31,7 +33,7 @@ pub const Options = struct {
     /// The icon's size; null takes 45% of its side.
     icon_size: ?f32 = null,
     /// How opaque the tint and the border are, from 0 (clear) to 1.
-    tint_opacity: f32 = 0.12,
+    tint_opacity: f32 = design.wash.selected,
     border_opacity: f32 = 0.45,
     /// A glow of the color around a lit tile, this opaque (0 for none),
     /// `glow_blur` wide.
@@ -91,7 +93,7 @@ const Tiles = struct {
         defer row.end();
         var o = x.opts;
         o.lit = x.lit;
-        x.tile = @intCast(c.nodes.items.len);
+        x.tile = core.nextIndex(c);
         iconTile(c, "sun.max", o);
         const open = iconTileOpen(c, o);
         defer open.end();

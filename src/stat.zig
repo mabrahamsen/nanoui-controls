@@ -14,7 +14,9 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const labels = @import("labels.zig");
 const loading = @import("loading.zig");
 const tips = @import("tooltip.zig");
@@ -111,8 +113,8 @@ pub fn statButton(c: *ui.Context, label: []const u8, value: []const u8, opts: Op
     defer box.end();
     const it = focus.button(c, box.index, true);
     if (it.hovered) {
-        c.cursor_hand = true;
-        box = box.bg(if (opts.card != null) t.surface_hover else t.surface_hover.alpha(0.6));
+        core.hand(c, true);
+        box = box.bg(if (opts.card != null) t.surface_hover else t.surface_hover.alpha(design.wash.hovered));
     }
     // Enter or Space clicks it while it has the keyboard, as nanoui
     // clicks any focusable box.
@@ -160,9 +162,9 @@ fn draw(c: *ui.Context, box: ui.Div, label: []const u8, value: []const u8, opts:
     // Compact, the label is a caption, as `caption` draws one.
     const small = compact(opts);
     const label_style: ui.TextStyle = if (small)
-        .{ .size = opts.size.text() - 1, .weight = .semibold, .color = t.muted }
+        .{ .size = design.text(opts.size) - 1, .weight = .semibold, .color = t.muted }
     else
-        .{ .size = opts.size.text() - 1.5, .color = t.muted };
+        .{ .size = design.text(opts.size) - 1.5, .color = t.muted };
     var label_cut = false;
     if (opts.key) |color| {
         const head = ui.div(c).row().wFull().itemsCenter().gap(6 * opts.scale);
@@ -176,7 +178,7 @@ fn draw(c: *ui.Context, box: ui.Div, label: []const u8, value: []const u8, opts:
     } else label_cut = line(c, label, label_style, opts.wrap);
     const value_color = opts.value_color orelse parts.readable(t, parts.statusColor(t, opts.value_status, null, .text), 0);
     {
-        const size = opts.text_size orelse if (small) opts.size.text() + 1 else opts.size.text() * 2;
+        const size = opts.text_size orelse if (small) design.text(opts.size) + 1 else design.text(opts.size) * 2;
         const row = ui.div(c).row().itemsCenter().gap(8 * opts.scale);
         defer row.end();
         if (opts.loading) {
@@ -196,13 +198,13 @@ fn draw(c: *ui.Context, box: ui.Div, label: []const u8, value: []const u8, opts:
         } else ui.text(c, value, .{ .size = size, .weight = .semibold, .mono = opts.mono, .color = value_color });
         if (opts.change.len > 0 and !opts.loading) labels.tag(c, opts.change, .{ .status = opts.change_status, .size = .xs, .pill = true });
     }
-    const detail_cut = opts.detail.len > 0 and line(c, opts.detail, .{ .size = opts.size.text() - 1.5, .color = t.muted }, opts.wrap);
+    const detail_cut = opts.detail.len > 0 and line(c, opts.detail, .{ .size = design.text(opts.size) - 1.5, .color = t.muted }, opts.wrap);
     if (opts.history.len > 0) {
         ui.div(c).h(2 * opts.scale).end();
         _ = trend_mod.trend(c, opts.history, .{
             .capacity = if (opts.history_capacity > 0) opts.history_capacity else opts.history.len,
             .head = opts.history_head,
-            .height = .{ .px = @round(opts.size.height() * 0.85) },
+            .height = .{ .px = @round(design.height(opts.size) * 0.85) },
             .color = opts.history_color,
             .min = opts.history_min,
             .max = opts.history_max,

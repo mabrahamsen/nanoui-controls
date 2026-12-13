@@ -69,6 +69,7 @@ const nanoui = @import("nanoui");
 const shape_mod = @import("shape.zig");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const keys = @import("grid_keys.zig");
 const lay_mod = @import("grid_layout.zig");
 const Layout = lay_mod.Layout;
@@ -247,7 +248,7 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
         } else if (opts.empty_text) |text| {
             const d = ui.div(c).wFull().px(opts.padding * k).py(8 * k);
             defer d.end();
-            ui.text(c, text, .{ .size = 13, .color = t.muted });
+            ui.text(c, text, .{ .size = design.text(.md) - 1, .color = t.muted });
         }
     }
     return g;
@@ -420,7 +421,7 @@ pub const Grid = struct {
         if (fill) |f| r = r.bg(f);
         // A selected row stays the selection's color under the pointer.
         if (g.opts.hover and g.opts.clickable) {
-            const hover = if (selected) (if (lit) t.primary.alpha(0.26) else t.muted.alpha(0.28)) else if (cards) t.surface_hover else t.surface_hover.alpha(0.6);
+            const hover = if (selected) (if (lit) t.primary.alpha(0.26) else t.muted.alpha(0.28)) else if (cards) t.surface_hover else t.surface_hover.alpha(design.wash.hovered);
             r = r.hover(hover);
             if (it.hovered) fill = hover;
         }

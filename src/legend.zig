@@ -16,6 +16,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const tips = @import("tooltip.zig");
 const shape_mod = @import("shape.zig");
 const parts = @import("parts.zig");
@@ -88,7 +89,7 @@ pub fn swatch(c: *ui.Context, color: ui.Color, opts: SwatchOptions) void {
 
 /// A swatch's side, from its labels' size.
 fn swatchSide(opts: SwatchOptions) f32 {
-    return @round((opts.text_size orelse opts.size.text()) * 0.72) * opts.scale;
+    return @round((opts.text_size orelse design.text(opts.size)) * 0.72) * opts.scale;
 }
 
 /// How wide a swatch is: a line is longer than it is tall.
@@ -174,7 +175,7 @@ pub const Legend = struct {
     }
 
     fn labelStyle(l: *const Legend) ui.TextStyle {
-        return .{ .size = l.opts.text_size orelse l.opts.size.text(), .mono = l.opts.mono, .color = l.opts.color orelse theme.tokens(l.c).muted };
+        return .{ .size = l.opts.text_size orelse design.text(l.opts.size), .mono = l.opts.mono, .color = l.opts.color orelse theme.tokens(l.c).muted };
     }
 
     fn detailStyle(l: *const Legend) ui.TextStyle {

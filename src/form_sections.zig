@@ -3,7 +3,9 @@
 //! a control of its own.
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const focus = @import("focus.zig");
 const parts = @import("parts.zig");
 const surface = @import("surface.zig");
@@ -35,8 +37,8 @@ pub fn foldingHeading(f: *Form, title: []const u8, open: *bool, opts: HeadingOpt
     head(f, title, opts, open);
     // How far open, easing, keyed by its title wherever it is in the form.
     ui.key(c, c.print("form-fold-{s}", .{title}));
-    const shown = ui.motion.number(c, "fold", if (open.*) 1 else 0, .{ .tween = .{ .duration = 0.22, .ease = .ease_in_out } });
-    c.next_key = null;
+    const shown = ui.motion.number(c, "fold", if (open.*) 1 else 0, .{ .tween = .{ .duration = design.motion.fold, .ease = .ease_in_out } });
+    core.endKey(c);
     if (!open.* and shown < 0.001) return false;
     ui.key(c, c.print("form-fold-body-{s}", .{title}));
     const body = ui.div(c).column().wFull().clip();
@@ -57,7 +59,7 @@ pub fn note(f: *Form, text: []const u8) void {
     closeCard(f);
     const n = ui.div(c).wFull().px(if (f.opts.grouped) cardPadding(f) else 0).pt(if (f.opts.grouped) 0 else 2 * k);
     defer n.end();
-    ui.text(c, text, .{ .size = f.opts.size.text() - 1.5, .color = theme.tokens(c).muted, .wrap = true });
+    ui.text(c, text, .{ .size = design.text(f.opts.size) - 1.5, .color = theme.tokens(c).muted, .wrap = true });
     // The rows after it start a card of their own, with no line above.
     f.any = false;
     f.started = true;
@@ -69,9 +71,9 @@ fn head(f: *Form, title: []const u8, opts: HeadingOptions, open: ?*bool) void {
     const c = f.c;
     const k = f.opts.scale;
     const t = theme.tokens(c);
-    const text = f.opts.size.text();
+    const text = design.text(f.opts.size);
     const tint: ?ui.Color = if (opts.status == .neutral) null else theme.statusColor(t, opts.status);
-    f.card_border = if (tint) |col| col.alpha(0.5) else null;
+    f.card_border = if (tint) |col| col.alpha(design.wash.edge) else null;
     if (open != null) ui.key(c, c.print("form-heading-{s}", .{title}));
     // Grouped, in line with the labels in the card under it.
     var h = ui.div(c).column().wFull().gap(2 * k).px(if (f.opts.grouped) cardPadding(f) else 0).pt(if (f.started) @round(text * 1.2) * k else 0).pb(@round(text * 0.25) * k);
@@ -82,7 +84,7 @@ fn head(f: *Form, title: []const u8, opts: HeadingOptions, open: ?*bool) void {
     if (open) |o| {
         const it = focus.button(c, h.index, true);
         hovered = it.hovered;
-        if (it.hovered) c.cursor_hand = true;
+        if (it.hovered) core.hand(c, true);
         if (focus.showRing(c, it.focused)) h = h.border(focus.ring(c)).borderW(focus.ringWidth(c)).rounded(shape_mod.corner(@max(0, t.radius - 2)) * k);
         if (it.clicked) {
             o.* = !o.*;
@@ -115,7 +117,7 @@ pub fn cardPadding(f: *const Form) f32 {
 
 /// The card's own room across, as the labels' size says, before `scale`.
 fn ownPadding(f: *const Form) f32 {
-    return @round(f.opts.size.text() * 0.9);
+    return @round(design.text(f.opts.size) * 0.9);
 }
 
 /// Opens a card for the rows to come, if the form is grouped and none is.

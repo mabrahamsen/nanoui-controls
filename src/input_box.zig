@@ -16,7 +16,9 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const focus = @import("focus.zig");
 const parts = @import("parts.zig");
 const buttons = @import("buttons.zig");
@@ -93,7 +95,7 @@ pub fn inputBox(c: *ui.Context, buffer: *ui.TextBuffer, opts: Options) Result {
     if (opts.disabled) frame = frame.opacity(focus.dimmed);
     defer frame.end();
     if (opts.icon.len > 0) ui.icon(c, opts.icon, .{ .size = 14 * k, .color = if (lit) col else t.muted });
-    const size = opts.text_size orelse opts.size.text();
+    const size = opts.text_size orelse design.text(opts.size);
     const hidden = if (opts.shown) |s| !s.* else false;
     const name = if (opts.label.len > 0) opts.label else opts.placeholder;
     if (opts.disabled) {
@@ -105,10 +107,10 @@ pub fn inputBox(c: *ui.Context, buffer: *ui.TextBuffer, opts: Options) Result {
         return .{};
     }
     // The field is the next box: its index, to name it.
-    const at: u32 = @intCast(c.nodes.items.len);
+    const at = core.nextIndex(c);
     const field = ui.textField(c, buffer, .{ .placeholder = opts.placeholder, .width = .fill, .size = size, .mono = opts.mono, .password = hidden, .bare = true, .caret_color = col });
     // nanoui names a field by its placeholder.
-    if (at < c.nodes.items.len and opts.label.len > 0) parts.rename(c, at, opts.label);
+    if (core.made(c, at) and opts.label.len > 0) core.rename(c, at, opts.label);
     if (field.focused != had.on) {
         had.on = field.focused;
         c.frameIn(0);

@@ -266,6 +266,8 @@ pub const custom = @import("custom.zig");
 
 test {
     _ = theme_mod;
+    _ = @import("design.zig");
+    _ = @import("core.zig");
     _ = grid_mod;
     _ = pager_mod;
     _ = chart_mod;

@@ -19,6 +19,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
 const focus = @import("focus.zig");
 const parts = @import("parts.zig");
@@ -137,7 +138,7 @@ pub const CardChoice = struct {
         var it = if (off) parts.still(c, card) else card.interaction();
         // A screen reader's press on the card at the keys is a click.
         if (cc.own.focused and keys_on == i and cc.own.clicked) it.clicked = true;
-        if (it.hovered and !off and !on) c.cursor_hand = true;
+        if (it.hovered and !off and !on) core.hand(c, true);
         if (it.clicked and !off) {
             if (c.focus != cc.own.id) c.changed = true;
             c.focus = cc.own.id;

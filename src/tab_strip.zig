@@ -19,7 +19,9 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const focus = @import("focus.zig");
 const measure = @import("measure.zig");
 const choices_mod = @import("choices.zig");
@@ -87,7 +89,7 @@ pub const TabStripOpen = struct {
 pub fn tabStripOpen(c: *ui.Context, tabs: []const Choice, index: *usize, opts: Options) TabStripOpen {
     const k = opts.scale;
     const t = theme.tokens(c);
-    const size = opts.text_size orelse opts.size.text();
+    const size = opts.text_size orelse design.text(opts.size);
     var strip = ui.div(c).column().wFull();
     if (opts.disabled) strip = strip.opacity(focus.dimmed);
     // One stop for Tab: the arrows, Home and End choose a tab; a click
@@ -116,7 +118,7 @@ pub fn tabStripOpen(c: *ui.Context, tabs: []const Choice, index: *usize, opts: O
     c.node(view.index).style.scroll_bar = false;
     if (kept.over) view = view.wheel();
     const view_id = c.node(view.index).id;
-    const offset = c.scroll_x.get(view_id) orelse 0;
+    const offset = ui.scrollOffset(c, view_id, .x);
     const tabs_row = ui.div(c).row().gap(2 * k).itemsCenter();
     var chosen: ?ui.Rect = null;
     for (tabs, 0..) |tab, i| {
@@ -158,7 +160,7 @@ pub fn tabStripOpen(c: *ui.Context, tabs: []const Choice, index: *usize, opts: O
     if (kept.over and view.hovered()) {
         c.wants_wheel = true;
         const d = c.input.scroll.x + c.input.scroll.y;
-        if (d != 0) c.setScroll(view_id, .x, offset - d);
+        if (d != 0) ui.setScrollOffset(c, view_id, .x, offset - d);
     }
     view.end();
     var forward = false;
@@ -187,8 +189,8 @@ pub fn tabStripOpen(c: *ui.Context, tabs: []const Choice, index: *usize, opts: O
         if (kept.over) forward = chevron(c, "chevron.right", offset < most - 0.5, size, k);
         // A page, less a little, so a tab cut at the edge shows whole.
         const page = r.w * 0.8;
-        if (back) c.setScroll(view_id, .x, offset - page);
-        if (forward) c.setScroll(view_id, .x, @min(most, offset + page));
+        if (back) ui.setScrollOffset(c, view_id, .x, offset - page);
+        if (forward) ui.setScrollOffset(c, view_id, .x, @min(most, offset + page));
         // The chosen tab into view each time it changes, or the tabs come
         // to overflow, until it is: the room narrows as the chevrons come.
         // A tab wider than the room is in view from its start.
@@ -196,14 +198,14 @@ pub fn tabStripOpen(c: *ui.Context, tabs: []const Choice, index: *usize, opts: O
             const x = ch.x - at.x;
             const wide = ch.w > r.w + 0.5;
             if (x < offset - 0.5 or (wide and x > offset + 0.5)) {
-                c.setScroll(view_id, .x, x);
+                ui.setScrollOffset(c, view_id, .x, x);
                 c.changed = true;
             } else if (!wide and x + ch.w > offset + r.w + 0.5) {
-                c.setScroll(view_id, .x, x + ch.w - r.w);
+                ui.setScrollOffset(c, view_id, .x, x + ch.w - r.w);
                 c.changed = true;
             } else kept.revealed = index.*;
         };
-        kept.offset = c.scroll_x.get(view_id) orelse 0;
+        kept.offset = ui.scrollOffset(c, view_id, .x);
     };
     state(c).* = kept;
     return .{ .c = c, .strip = strip, .row = row, .group = g };
@@ -215,7 +217,7 @@ pub fn tabStripOpen(c: *ui.Context, tabs: []const Choice, index: *usize, opts: O
 fn state(c: *ui.Context) *Kept {
     ui.key(c, "tab-strip-state");
     // Looking a state up doesn't take the key, as a new box would.
-    defer c.next_key = null;
+    defer core.endKey(c);
     return c.state(Kept, "tab-strip");
 }
 
@@ -250,7 +252,7 @@ fn chevron(c: *ui.Context, icon: []const u8, more: bool, size: f32, k: f32) bool
     const it = c.interact(b.index, .{});
     c.focus = was;
     if (more and it.hovered) {
-        c.cursor_hand = true;
+        core.hand(c, true);
         b = b.bg(t.surface_hover);
     }
     ui.access.hide(c, b.index);

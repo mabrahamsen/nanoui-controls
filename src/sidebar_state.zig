@@ -5,6 +5,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 
 /// What a sidebar keeps between frames: where its selected row was, for
 /// the marker, and the row or heading the keys are on.
@@ -62,7 +63,7 @@ pub fn EntryOf(comptime Key: type) type {
 pub fn state(c: *ui.Context) *Kept {
     ui.key(c, "sidebar-state");
     // Looking a state up doesn't take the key, as a new box would.
-    defer c.next_key = null;
+    defer core.endKey(c);
     return c.state(Kept, "sidebar");
 }
 
@@ -70,7 +71,7 @@ pub fn state(c: *ui.Context) *Kept {
 /// it at once, as `state`'s.
 pub fn held(c: *ui.Context) *Held {
     ui.key(c, "sidebar-held");
-    defer c.next_key = null;
+    defer core.endKey(c);
     return c.state(Held, "held");
 }
 
@@ -78,7 +79,7 @@ pub fn held(c: *ui.Context) *Held {
 /// in its outer box. Use it at once, as `state`'s.
 pub fn hadRows(c: *ui.Context) *HadRows {
     ui.key(c, "sidebar-rows");
-    defer c.next_key = null;
+    defer core.endKey(c);
     return c.state(HadRows, "sidebar-rows");
 }
 

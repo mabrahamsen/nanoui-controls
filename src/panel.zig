@@ -11,7 +11,9 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const focus = @import("focus.zig");
 const parts = @import("parts.zig");
 const surface = @import("surface.zig");
@@ -53,7 +55,7 @@ pub fn panel(c: *ui.Context, opts: Options) ui.Div {
     const tint: ?ui.Color = if (opts.status == .neutral) null else parts.statusColor(t, opts.status, null, .muted);
     const p = surface.open(c, opts.card, .{
         .fill = t.surface,
-        .border = if (tint) |col| col.alpha(0.5) else t.border,
+        .border = if (tint) |col| col.alpha(design.wash.edge) else t.border,
         .px = 14,
         .py = 14,
         .gap = 10,
@@ -78,7 +80,7 @@ fn foldingHead(c: *ui.Context, title: []const u8, open: *bool, cap: caption_mod.
     var h = ui.div(c).row().wFull().itemsCenter().gap(6 * k).rounded(shape_mod.corner(@max(0, t.radius - 2)) * k);
     defer h.end();
     const it = focus.button(c, h.index, true);
-    if (it.hovered) c.cursor_hand = true;
+    if (it.hovered) core.hand(c, true);
     if (focus.showRing(c, it.focused)) h = h.border(focus.ring(c)).borderW(focus.ringWidth(c));
     if (it.clicked) {
         open.* = !open.*;
@@ -90,7 +92,7 @@ fn foldingHead(c: *ui.Context, title: []const u8, open: *bool, cap: caption_mod.
     plain.heading = false;
     caption_mod.caption(c, title, plain);
     ui.spacer(c);
-    const size = cap.text_size orelse cap.size.text() - 1;
+    const size = cap.text_size orelse design.text(cap.size) - 1;
     ui.icon(c, if (open.*) "chevron.down" else "chevron.right", .{ .size = size * k, .color = if (it.hovered) t.foreground else cap.color orelse t.muted });
 }
 

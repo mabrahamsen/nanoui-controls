@@ -7,13 +7,15 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 
 /// The ring around a control that has the keyboard: the app's
 /// (`c.focus_ring`), so every focusable box shows the keyboard alike, or
 /// else the theme's accent.
 pub fn ring(c: *ui.Context) ui.Color {
-    return ringIn(c, theme.tokens(c).primary.alpha(0.6));
+    return ringIn(c, theme.tokens(c).primary.alpha(design.wash.ring));
 }
 
 /// The ring for a control tinted its own way: the app's, or else `color`.
@@ -163,10 +165,7 @@ pub fn takeAt(c: *ui.Context, named: u64, wants: bool, at: u64) ui.Interaction {
 /// presses `own` (`clicked`): the control acts on it as on a click on
 /// the entry.
 pub fn atKeys(c: *ui.Context, own: u64, index: u32) void {
-    for (c.a11y_items.items) |*item| if (item.node_index == index and !item.hidden) {
-        item.id = own;
-        return;
-    };
+    core.describeAs(c, index, own);
 }
 
 /// A click from the keys or a screen reader, not the pointer: Enter or
@@ -182,7 +181,7 @@ pub fn byKeys(c: *const ui.Context, it: ui.Interaction) bool {
 /// what followed it. With no stop before it, nothing has the keyboard,
 /// and Tab starts at the top, at what followed it.
 pub fn stepBack(c: *ui.Context, id: u64) void {
-    const ids = c.last_focusable_ids.items;
+    const ids = core.stops(c);
     const at = std.mem.indexOfScalar(u64, ids, id) orelse return;
     c.focus = if (at > 0) ids[at - 1] else 0;
     c.changed = true;

@@ -12,6 +12,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const loading = @import("loading.zig");
 const parts = @import("parts.zig");
 const Surface = @import("surface.zig").Surface;
@@ -71,7 +72,7 @@ pub fn noticeOpen(c: *ui.Context, opts: Options) ui.Div {
     const k = opts.scale;
     const col = parts.statusColor(t, opts.status, opts.color, .accent);
     const icon = opts.icon orelse parts.statusIcon(opts.status);
-    const size = opts.text_size orelse opts.size.text();
+    const size = opts.text_size orelse design.text(opts.size);
     if (opts.announce) parts.announceOnce(c, if (opts.title.len > 0 and opts.description.len > 0) c.print("{s}. {s}", .{ opts.title, opts.description }) else if (opts.title.len > 0) opts.title else opts.description);
     const p = panel(c, .{ .card = opts.card.over(.{ .py = 32 }), .scale = k }).itemsCenter();
     if (opts.loading) {

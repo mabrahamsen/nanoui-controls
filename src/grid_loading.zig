@@ -5,6 +5,7 @@
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const loading = @import("loading.zig");
 const grid_mod = @import("grid.zig");
 const lay_mod = @import("grid_layout.zig");
@@ -39,7 +40,7 @@ pub fn sketch(c: *ui.Context, columns: []const Column, opts: Options, lay: Layou
         const head = ui.div(c).row().wFull().itemsCenter().gap(8 * k).px(opts.padding * k).py(8 * k);
         defer head.end();
         loading.spinner(c, .{ .size = 14 * k });
-        ui.text(c, l.label, .{ .size = 13, .color = t.muted, .truncate = .ellipsis });
+        ui.text(c, l.label, .{ .size = design.text(.md) - 1, .color = t.muted, .truncate = .ellipsis });
         ui.spacer(c);
         loading.progress(c, share(l), .{ .height = 4 * k, .width = .{ .px = 120 * k } });
         ui.access.describe(c, head.index, .{ .role = .static_text, .label = l.label });

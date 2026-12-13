@@ -5,6 +5,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const loading = @import("loading.zig");
 const parts = @import("parts.zig");
 const sidebar = @import("sidebar.zig");
@@ -18,7 +19,7 @@ pub fn countColor(t: theme.Tokens, opts: Item, on: bool, tint: ui.Color) ui.Colo
     if (opts.count_color) |col| return col;
     if (opts.count_style == .pill) return tint;
     if (!on) return t.muted;
-    return parts.readableOn(t, t.muted, &.{ parts.over(t.background, tint.alpha(0.12)), parts.over(t.surface, tint.alpha(0.12)) });
+    return parts.readableOn(t, t.muted, &.{ parts.over(t.background, tint.alpha(design.wash.selected)), parts.over(t.surface, tint.alpha(design.wash.selected)) });
 }
 
 /// Draws the count of a row whose text is `text` points at the end of

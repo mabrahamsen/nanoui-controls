@@ -19,7 +19,9 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const tips = @import("tooltip.zig");
 const focus = @import("focus.zig");
 const parts = @import("parts.zig");
@@ -164,7 +166,7 @@ const Kept = struct { width: f32 = 0 };
 fn state(c: *ui.Context) *Kept {
     ui.key(c, "form-state");
     // Looking a state up doesn't take the key, as a new box would.
-    defer c.next_key = null;
+    defer core.endKey(c);
     return c.state(Kept, "form");
 }
 
@@ -214,7 +216,7 @@ pub const Form = struct {
         const r = f.openRow(false);
         defer r.end();
         ui.access.describe(c, r.index, .{ .role = .static_text, .label = label, .value = parts.both(c, value, opts.after_text) });
-        const style: ui.TextStyle = .{ .size = f.opts.size.text(), .mono = opts.mono, .color = theme.tokens(c).foreground };
+        const style: ui.TextStyle = .{ .size = design.text(f.opts.size), .mono = opts.mono, .color = theme.tokens(c).foreground };
         _ = f.drawLabel(label, .{ .top = f.firstLine(f.labelStyle(), style) });
         var v = ui.div(c).wFull().pt(f.firstLine(style, style));
         if (f.atEnd()) v = v.row().justifyEnd();
@@ -244,7 +246,7 @@ pub const Form = struct {
         // Heard as the label and the value, then the words of what the
         // caller adds.
         ui.access.describe(c, r.index, .{ .role = .static_text, .label = label, .value = parts.both(c, value, opts.after_text) });
-        const style: ui.TextStyle = .{ .size = f.opts.size.text(), .mono = opts.mono, .color = theme.tokens(c).foreground };
+        const style: ui.TextStyle = .{ .size = design.text(f.opts.size), .mono = opts.mono, .color = theme.tokens(c).foreground };
         const label_box = f.drawLabel(label, .{ .top = f.firstLine(f.labelStyle(), style) });
         // The value and what follows it, centered on each other, in the
         // room after the label.
@@ -298,7 +300,7 @@ pub const Form = struct {
         defer r.end();
         const it = focus.button(c, r.index, !opts.disabled);
         const live = !opts.disabled;
-        if (live and it.hovered) c.cursor_hand = true;
+        if (live and it.hovered) core.hand(c, true);
         if (focus.showRing(c, it.focused)) r = r.border(focus.ring(c)).borderW(focus.ringWidth(c)).rounded(shape_mod.corner(@max(0, t.radius - 2)) * k);
         ui.access.describe(c, r.index, .{ .role = .button, .label = label, .value = value, .enabled = live });
         _ = f.drawLabel(label, .{ .disabled = opts.disabled });
@@ -307,13 +309,13 @@ pub const Form = struct {
             if (opts.disabled) v = v.opacity(focus.dimmed);
             defer v.end();
             const col = if (live and it.hovered) t.foreground else t.muted;
-            const style: ui.TextStyle = .{ .size = f.opts.size.text(), .color = col, .truncate = .ellipsis };
+            const style: ui.TextStyle = .{ .size = design.text(f.opts.size), .color = col, .truncate = .ellipsis };
             ui.text(c, value, style);
             // Whole in a tooltip, when the last frame cut it short.
             var tip = it;
             tip.hovered = it.hovered and measure.cutOff(c, value, style);
             tips.show(c, tip, value, .{});
-            ui.icon(c, "chevron.right", .{ .size = (f.opts.size.text() - 3) * k, .color = col });
+            ui.icon(c, "chevron.right", .{ .size = (design.text(f.opts.size) - 3) * k, .color = col });
         }
         return live and it.clicked;
     }
@@ -367,7 +369,7 @@ pub const Form = struct {
 
     /// A row's least height beside its label, in points.
     fn rowHeight(f: *const Form) f32 {
-        return (f.opts.min_row_height orelse f.opts.size.height()) * f.opts.scale;
+        return (f.opts.min_row_height orelse design.height(f.opts.size)) * f.opts.scale;
     }
 
     /// Opens a row: the label beside what it names, at least
@@ -419,8 +421,8 @@ pub const Form = struct {
     /// The labels' text: the form's, or a caption's.
     fn labelStyle(f: *const Form) ui.TextStyle {
         return switch (f.opts.label_style) {
-            .plain => .{ .size = f.opts.size.text(), .mono = f.opts.label_mono },
-            .caption => .{ .size = theme.Size.xs.text() - 1, .weight = .semibold, .mono = f.opts.label_mono },
+            .plain => .{ .size = design.text(f.opts.size), .mono = f.opts.label_mono },
+            .caption => .{ .size = design.text(theme.Size.xs) - 1, .weight = .semibold, .mono = f.opts.label_mono },
         };
     }
 
@@ -550,7 +552,7 @@ pub const Row = struct {
         if (r.at_end) under = under.justifyEnd();
         if (r.opts.disabled) under = under.opacity(focus.dimmed);
         defer under.end();
-        endText(r.c, msg, .{ .size = r.size.text() - 1, .color = if (r.opts.err.len > 0) t.danger else t.muted, .wrap = true }, r.at_end, under.index, r.indent);
+        endText(r.c, msg, .{ .size = design.text(r.size) - 1, .color = if (r.opts.err.len > 0) t.danger else t.muted, .wrap = true }, r.at_end, under.index, r.indent);
     }
 };
 

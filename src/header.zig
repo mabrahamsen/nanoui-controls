@@ -12,7 +12,9 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const tips = @import("tooltip.zig");
 const measure = @import("measure.zig");
 const parts = @import("parts.zig");
@@ -58,7 +60,7 @@ pub const Options = struct {
 pub fn header(c: *ui.Context, opts: Options) ui.Div {
     const k = opts.scale;
     const t = theme.tokens(c);
-    const size = opts.text_size orelse opts.size.text() + 2;
+    const size = opts.text_size orelse design.text(opts.size) + 2;
     var bar = ui.div(c).row().wFull().itemsCenter().gap(opts.gap * k);
     var tile = opts.tile;
     if (tile.status == .neutral) tile.status = opts.status;
@@ -108,7 +110,7 @@ const Pane = struct {
     fn view(x: *Pane, c: *ui.Context) void {
         const root = ui.div(c).column().w(x.width).p(8);
         defer root.end();
-        x.tile = @intCast(c.nodes.items.len + 1);
+        x.tile = core.nextIndex(c) + 1;
         const h = header(c, x.opts);
         if (x.end) ui.text(c, "RUNNING", .{ .size = 10 });
         h.end();

@@ -4,6 +4,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
 const grid_mod = @import("grid.zig");
 const Column = grid_mod.Column;
@@ -86,7 +87,7 @@ pub fn rowsShown(opts: Options) usize {
 pub fn state(c: *ui.Context, comptime T: type) *T {
     ui.key(c, "grid-state");
     // Looking a state up doesn't take the key, as a new box would.
-    defer c.next_key = null;
+    defer core.endKey(c);
     return c.state(T, @typeName(T));
 }
 
@@ -94,7 +95,7 @@ pub fn state(c: *ui.Context, comptime T: type) *T {
 /// takes more room than one.
 pub fn stateAt(c: *ui.Context, comptime T: type, n: usize) *T {
     ui.key(c, "grid-state");
-    defer c.next_key = null;
+    defer core.endKey(c);
     return c.state(T, c.print("{s}-{d}", .{ @typeName(T), n }));
 }
 
@@ -274,7 +275,7 @@ pub fn natural(c: *ui.Context, index: u32) f32 {
             // symbol, or its size where it has none.
             .icon => |ic| switch (ch.style.width) {
                 .px => |px| px,
-                else => if (c.text.atlas.symbol(ic.name, ic.size, @backingInt(ic.weight))) |sp| sp.w + 2 * sp.x else ic.size,
+                else => core.iconWidth(c, ic.name, ic.size, ic.weight) orelse ic.size,
             },
             else => switch (ch.style.width) {
                 .px => |px| if (across and ch.style.grow > 0) @max(px, natural(c, child)) else px,
