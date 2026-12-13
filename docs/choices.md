@@ -21,6 +21,13 @@ if (controls.segmented(c, &ranges, &range, .{ .label = "Range" })) refilter();
 - A `Choice`'s `loading` means its count is on its way: set it only while a request is out, not when nothing was asked or when the request failed. While it is on, the spinner asks for 10 frames a second (none under Reduce Motion), so one left on keeps an idle window drawing; this holds for `tabStrip`'s too.
 - `segmentedOf` keeps the choice as a value of an enum, an option for each of its values in their order.
 - It is one row as wide as its options, for a few short ones: it doesn't shrink or wrap, and in a narrower parent it runs past its edge. For more options, or long ones, a `tabStrip` scrolls.
+- Each label takes the room it needs in semibold, chosen or not, so a change of choice moves nothing. `segmentedWidth(c, choices, opts)` is how wide it lays out, in points, before it is drawn and whichever option is chosen: its padding, icons, labels, dots and badges, measured by the same code that lays them out. A row of them that wraps decides with it where to break:
+
+```zig
+const w = controls.segmentedWidth(c, &ranges, .{ .label = "Range" });
+if (x + w > room) newRow();
+```
+
 - `size` or `text_size`, `background` and `border`, `px` and `py`, `max_count` (past it, "999+"), `disabled` and `scale`. Its corners follow the kit's radius and the app's shape.
 
 ## cardChoice

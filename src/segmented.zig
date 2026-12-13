@@ -14,6 +14,7 @@
 //! each of its values in their order.
 const std = @import("std");
 const parts = @import("parts.zig");
+const core = @import("core.zig");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
@@ -56,8 +57,8 @@ pub const Options = struct {
 pub fn segmented(c: *ui.Context, choices: []const Choice, index: *usize, opts: Options) bool {
     const k = opts.scale;
     const t = theme.tokens(c);
-    const size = opts.text_size orelse design.text(opts.size);
-    var group = ui.div(c).row().itemsCenter().gap(2 * k).p(2 * k).rounded(shape_mod.corner(t.radius + 1) * k).bg(opts.background orelse t.background).border(opts.border orelse t.border);
+    const size = textSize(opts);
+    var group = ui.div(c).row().itemsCenter().gap(group_gap * k).p(group_pad * k).rounded(shape_mod.corner(t.radius + 1) * k).bg(opts.background orelse t.background).border(opts.border orelse t.border);
     if (opts.disabled) group = group.opacity(focus.dimmed);
     defer group.end();
     var g = choices_mod.Group.take(c, group, index, choices, opts.disabled);
@@ -68,7 +69,7 @@ pub fn segmented(c: *ui.Context, choices: []const Choice, index: *usize, opts: O
         const off = opts.disabled or choice.disabled;
         // Keyed by place: labels may repeat, or be empty.
         ui.keyInt(c, i);
-        var seg = ui.div(c).row().itemsCenter().gap(6 * k).px(opts.px * k).py(opts.py * k).rounded(shape_mod.corner(@max(0, t.radius - 1)) * k).control();
+        var seg = ui.div(c).row().itemsCenter().gap(option_gap * k).px(opts.px * k).py(opts.py * k).rounded(shape_mod.corner(@max(0, t.radius - 1)) * k).control();
         seg = if (on) seg.bg(parts.readableFill(t.primary, t.primary_foreground)) else if (off) seg else seg.hover(t.surface_hover);
         if (choice.disabled and !opts.disabled) seg = seg.opacity(focus.dimmed);
         const hit = g.interact(c, seg, i);
@@ -76,15 +77,71 @@ pub fn segmented(c: *ui.Context, choices: []const Choice, index: *usize, opts: O
             defer seg.end();
             const ink = if (on) t.primary_foreground else t.muted;
             if (choice.icon.len > 0) ui.icon(c, choice.icon, .{ .size = size * k, .color = ink });
-            ui.text(c, choice.label, .{ .size = size, .weight = if (on) .semibold else .regular, .color = ink });
+            {
+                // As wide as the label in semibold, chosen or not, so a
+                // change of choice moves nothing.
+                const room = ui.div(c).row().w(labelWidth(c, choice, size)).justifyCenter();
+                defer room.end();
+                ui.text(c, choice.label, .{ .size = size, .weight = if (on) .semibold else .regular, .color = ink });
+            }
             choices_mod.alertDot(c, choice, on, k);
-            if (choice.count != null or choice.loading) choices_mod.badge(c, choice, false, opts.max_count, k);
+            if (choices_mod.badged(choice)) choices_mod.badge(c, choice, false, opts.max_count, k);
         }
         ui.access.describe(c, seg.index, .{ .role = .radio_button, .label = choice.label, .value = choices_mod.valueText(c, choice, opts.loading_text, opts.alert_text), .hint = parts.both(c, opts.label, choices_mod.tooltipHint(choice)), .selected = on, .enabled = !off });
         g.atKeys(c, i, seg.index);
         g.click(c, i, hit);
     }
     return g.end(c);
+}
+
+/// How wide `segmented` lays out `choices` with `opts`, in points, the
+/// same whichever is chosen: for a row of them that wraps before it is
+/// drawn.
+pub fn segmentedWidth(c: *ui.Context, choices: []const Choice, opts: Options) f32 {
+    const k = opts.scale;
+    var w: f32 = 2 * group_pad * k;
+    for (choices, 0..) |choice, i| {
+        if (i > 0) w += group_gap * k;
+        w += optionWidth(c, choice, opts);
+    }
+    return w;
+}
+
+/// The group's padding and the gap between its options, and the gap
+/// between an option's parts, in points before `scale`.
+const group_pad: f32 = 2;
+const group_gap: f32 = 2;
+const option_gap: f32 = 6;
+
+fn textSize(opts: Options) f32 {
+    return opts.text_size orelse design.text(opts.size);
+}
+
+/// An option's room for its label, in points: the label in semibold.
+fn labelWidth(c: *ui.Context, choice: Choice, size: f32) f32 {
+    return core.laidWidth(c, choice.label, .{ .size = size, .weight = .semibold });
+}
+
+/// How wide `segmented` lays out `choice`, in points: what it draws, as
+/// `segmented` sizes it, and its padding and gaps.
+fn optionWidth(c: *ui.Context, choice: Choice, opts: Options) f32 {
+    const k = opts.scale;
+    const size = textSize(opts);
+    var w: f32 = labelWidth(c, choice, size);
+    var n: f32 = 1;
+    if (choice.icon.len > 0) {
+        w += core.iconWidth(c, choice.icon, size * k, .regular) orelse size * k;
+        n += 1;
+    }
+    if (choices_mod.dotted(choice)) {
+        w += choices_mod.dot_size * k;
+        n += 1;
+    }
+    if (choices_mod.badged(choice)) {
+        w += choices_mod.badgeWidth(c, choice, opts.max_count, k);
+        n += 1;
+    }
+    return w + (n - 1) * option_gap * k + 2 * opts.px * k;
 }
 
 /// As `segmented`, the choice kept as `value`, a value of the enum `E`:

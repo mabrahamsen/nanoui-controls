@@ -9,6 +9,7 @@ const seg_mod = @import("segmented.zig");
 const segmented = seg_mod.segmented;
 const Choice = @import("choices.zig").Choice;
 const parts = @import("parts.zig");
+const measure = @import("measure.zig");
 
 const Range = struct {
     index: usize = 0,
@@ -368,4 +369,74 @@ test "an option's tooltip is heard in its hint, after the group's label, before 
     t.advance(0.6);
     try std.testing.expect(t.hasText("Needs a cloud account"));
     try std.testing.expectEqual(@as(usize, 1), (try heard(&t, arena.allocator(), "Needs a cloud account"))[0]);
+}
+
+/// A segmented control's width as `segmentedWidth` says and as drawn.
+const Measured = struct {
+    choices: []const Choice,
+    index: usize = 0,
+    scale: f32 = 1,
+    zoom: f32 = 1,
+    drawn: f32 = 0,
+    predicted: f32 = 0,
+
+    fn view(x: *Measured, c: *ui.Context) void {
+        c.setZoom(x.zoom);
+        const opts: seg_mod.Options = .{ .scale = x.scale };
+        x.predicted = seg_mod.segmentedWidth(c, x.choices, opts);
+        const root = ui.div(c).row().p(8);
+        defer root.end();
+        const box = ui.div(c).row();
+        if (measure.lastSize(c, box.index)) |s| x.drawn = s.w;
+        _ = segmented(c, x.choices, &x.index, opts);
+        box.end();
+    }
+};
+
+fn drawnWidth(x: *Measured) !void {
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(x, Measured.view), .{ .width = 900, .height = 120 });
+    defer t.deinit();
+    t.settle(2);
+}
+
+/// `segmentedWidth` is the width drawn for `choices`, each chosen in turn,
+/// at scale and zoom 1 and 1.5.
+fn expectWidth(choices: []const Choice) !void {
+    for ([_]f32{ 1, 1.5 }) |scale| for ([_]f32{ 1, 1.5 }) |zoom| for (0..choices.len) |chosen| {
+        var x: Measured = .{ .choices = choices, .index = chosen, .scale = scale, .zoom = zoom };
+        try drawnWidth(&x);
+        std.testing.expectApproxEqAbs(x.drawn, x.predicted, 0.01) catch |e| {
+            std.debug.print("scale {d}, zoom {d}, chosen {d}: drawn {d}, predicted {d}\n", .{ scale, zoom, chosen, x.drawn, x.predicted });
+            return e;
+        };
+    };
+}
+
+test "segmentedWidth is the width drawn, for labels alone, icons, an empty label and a disabled option" {
+    try expectWidth(&.{ .{ .label = "Today" }, .{ .label = "Week" }, .{ .label = "Month" } });
+    try expectWidth(&.{ .{ .label = "Grid", .icon = "square.grid.2x2" }, .{ .label = "List", .icon = "list.bullet" } });
+    try expectWidth(&.{ .{ .label = "" }, .{ .label = "Only", .disabled = true } });
+}
+
+test "segmentedWidth is the width drawn with counts absent, zero, positive, past the most, and loading" {
+    try expectWidth(&.{ .{ .label = "Inbox" }, .{ .label = "Sent", .count = 0 }, .{ .label = "Drafts", .count = 3 }, .{ .label = "All", .count = 12000 }, .{ .label = "Spam", .loading = true } });
+}
+
+test "segmentedWidth is the width drawn for an option that alerts, with no count, a zero, a count, and loading" {
+    try expectWidth(&.{ .{ .label = "Alerts", .alert = true }, .{ .label = "Quiet" } });
+    try expectWidth(&.{ .{ .label = "Alerts", .alert = true, .count = 0 }, .{ .label = "Quiet" } });
+    try expectWidth(&.{ .{ .label = "Alerts", .alert = true, .count = 3 }, .{ .label = "Quiet" } });
+    try expectWidth(&.{ .{ .label = "Alerts", .alert = true, .loading = true }, .{ .label = "Quiet" } });
+}
+
+test "a change of choice doesn't move the options" {
+    const choices = [_]Choice{ .{ .label = "Wide label" }, .{ .label = "Narrow" } };
+    var widths: [2]f32 = undefined;
+    for (0..2) |chosen| {
+        var x: Measured = .{ .choices = &choices, .index = chosen };
+        try drawnWidth(&x);
+        widths[chosen] = x.drawn;
+    }
+    try std.testing.expectEqual(widths[0], widths[1]);
 }

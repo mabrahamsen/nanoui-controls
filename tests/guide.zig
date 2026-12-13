@@ -169,9 +169,17 @@ const Choices = struct {
         if (controls.segmented(c, &ranges, &range, .{ .label = "Range" })) refilter();
         // end
     }
+    fn newRow() void {}
+    fn segmentedWidth(c: *ui.Context, x: f32, room: f32) void {
+        const ranges = [_]controls.Choice{ .{ .label = "Today" }, .{ .label = "Week", .count = 12 } };
+        // guide: docs/choices.md 2
+        const w = controls.segmentedWidth(c, &ranges, .{ .label = "Range" });
+        if (x + w > room) newRow();
+        // end
+    }
     fn cardChoice(c: *ui.Context, names: [2][]const u8, themes: [2][]const u8) void {
         var theme: usize = 0;
-        // guide: docs/choices.md 2
+        // guide: docs/choices.md 3
         var cc = controls.cardChoice(c, &names, &theme, .{ .cell_width = 132, .label = "Theme" });
         while (cc.next()) |i| {
             preview(c, themes[i]);
@@ -182,7 +190,7 @@ const Choices = struct {
     }
     fn tabStrip(c: *ui.Context) void {
         var tab: usize = 0;
-        // guide: docs/choices.md 3
+        // guide: docs/choices.md 4
         const tabs = [_]controls.Choice{ .{ .label = "Reviews", .count = 3 }, .{ .label = "Failed", .count = 1, .alert = true }, .{ .label = "Work", .loading = true } };
         if (controls.tabStrip(c, &tabs, &tab, .{})) scrollToTop();
         // end
@@ -602,15 +610,15 @@ const Readme2 = struct {
 
 /// Every example's function, so each is compiled.
 const examples = .{
-    Buttons1.frame,            Callout1.frame,     Caption1.frame,   Charts.trend,                Charts.line,
-    Charts.bars,               Charts.breakdown,   Charts.donut,     Charts.barList,              Charts.meter,
-    Charts.gauge,              Charts.stat,        Charts.legend,    Chips.input,                 Chips.chip,
-    Choices.segmented,         Choices.cardChoice, Choices.tabStrip, CommandPalette1.State.frame, Custom1.tile,
-    EditableText1.State.frame, Flow1.frame,        Form1.frame,      Grid1.frame,                 Grid2.frame,
-    Header1.frame,             IconTile1.frame,    InputBox1.frame,  Keyboard.setUp,              Keyboard.frame,
-    Notice1.frame,             Pager1.frame,       Panel1.frame,     Pill1.frame,                 Shape1.setUp,
-    Sidebar1.frame,            Sidebar2.frame,     Format1.frame,    Splitter1.frame,             Surface1.frame,
-    Swatches1.frame,           Theme1.frame,       Toasts1.frame,    Readme2.frame,
+    Buttons1.frame,    Callout1.frame,            Caption1.frame,     Charts.trend,     Charts.line,
+    Charts.bars,       Charts.breakdown,          Charts.donut,       Charts.barList,   Charts.meter,
+    Charts.gauge,      Charts.stat,               Charts.legend,      Chips.input,      Chips.chip,
+    Choices.segmented, Choices.segmentedWidth,    Choices.cardChoice, Choices.tabStrip, CommandPalette1.State.frame,
+    Custom1.tile,      EditableText1.State.frame, Flow1.frame,        Form1.frame,      Grid1.frame,
+    Grid2.frame,       Header1.frame,             IconTile1.frame,    InputBox1.frame,  Keyboard.setUp,
+    Keyboard.frame,    Notice1.frame,             Pager1.frame,       Panel1.frame,     Pill1.frame,
+    Shape1.setUp,      Sidebar1.frame,            Sidebar2.frame,     Format1.frame,    Splitter1.frame,
+    Surface1.frame,    Swatches1.frame,           Theme1.frame,       Toasts1.frame,    Readme2.frame,
 };
 
 test "every example compiles" {

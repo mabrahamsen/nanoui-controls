@@ -2,6 +2,17 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## Unreleased
+
+### Added
+
+- `segmentedWidth`, how wide a segmented control lays out before it is drawn, measured by the code that lays it out: for a row of them that wraps.
+
+### Changed
+
+- A segmented control's labels take their room in semibold, chosen or not, so a change of choice moves nothing: the options not chosen are a little wider, their labels centered.
+- A grid's `selected_key` is looked for first at the row it was at in the last frame, so a selection that stays costs no search of the rows: the last of 100,000 rows took 0.2 ms a frame to find.
+
 ## 0.17.0
 
 Calls that change, before and after:

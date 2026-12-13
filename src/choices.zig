@@ -196,9 +196,43 @@ pub fn tooltipHint(choice: Choice) []const u8 {
 /// the accent's fill (`on_accent`, a chosen segment), where the danger
 /// color shows by its hue alone, it is the accent's text color.
 pub fn alertDot(c: *ui.Context, choice: Choice, on_accent: bool, k: f32) void {
-    if (!choice.alert or choice.loading or (choice.count orelse 0) > 0) return;
+    if (!dotted(choice)) return;
     const t = theme.tokens(c);
-    parts.dot(c, if (on_accent) t.primary_foreground else t.danger, 6 * k, 0);
+    parts.dot(c, if (on_accent) t.primary_foreground else t.danger, dot_size * k, 0);
+}
+
+/// The alert dot's width, in points before `scale`.
+pub const dot_size: f32 = 6;
+
+/// `choice` shows the alert dot: it alerts with no count to tint.
+pub fn dotted(choice: Choice) bool {
+    return choice.alert and !choice.loading and (choice.count orelse 0) == 0;
+}
+
+/// `choice` shows a badge: a count, or a spinner while it loads.
+pub fn badged(choice: Choice) bool {
+    return choice.count != null or choice.loading;
+}
+
+/// A badge's least width, its padding across and its spinner's size, in
+/// points before `scale`.
+const badge_min_w: f32 = 20;
+const badge_px: f32 = 7;
+const badge_spinner: f32 = 11;
+
+/// The figure a badge shows for `n`: past `max_count`, "999+".
+fn figure(c: *ui.Context, n: usize, max_count: usize) []const u8 {
+    return if (n > max_count) c.print("{d}+", .{max_count}) else c.print("{d}", .{n});
+}
+
+fn figureStyle(ink: ?ui.Color) ui.TextStyle {
+    return .{ .size = design.text(theme.Size.xs), .weight = .semibold, .color = ink };
+}
+
+/// How wide `badge` lays out `choice`'s badge, in points.
+pub fn badgeWidth(c: *ui.Context, choice: Choice, max_count: usize, k: f32) f32 {
+    const inner = if (choice.loading) badge_spinner * k else core.laidWidth(c, figure(c, choice.count orelse 0, max_count), figureStyle(null));
+    return @max(badge_min_w * k, inner + 2 * badge_px * k);
 }
 
 /// An option's count as a badge: the accent on the chosen one (`on`), the
@@ -212,11 +246,11 @@ pub fn badge(c: *ui.Context, choice: Choice, on: bool, max_count: usize, k: f32)
     const fill = if (alert) t.surface.mix(t.danger, alert_tint) else if (on) parts.readableFill(t.primary, t.primary_foreground) else t.surface_hover;
     // The alerting figure on the badge's own fill, which is opaque.
     const ink = if (alert) parts.readableOn(t, t.danger, &.{fill}) else if (on) t.primary_foreground else t.muted;
-    var b = ui.div(c).row().itemsCenter().justifyCenter().minW(20 * k).px(7 * k).py(1 * k).roundedFull().bg(fill);
+    var b = ui.div(c).row().itemsCenter().justifyCenter().minW(badge_min_w * k).px(badge_px * k).py(1 * k).roundedFull().bg(fill);
     if (alert) b = b.border(t.danger.alpha(0.4)) else if (!on) b = b.border(t.border);
     defer b.end();
-    if (choice.loading) return loading.spinner(c, .{ .size = 11 * k, .color = if (on) t.primary_foreground else t.primary });
-    ui.text(c, if (n > max_count) c.print("{d}+", .{max_count}) else c.print("{d}", .{n}), .{ .size = design.text(theme.Size.xs), .weight = .semibold, .color = ink });
+    if (choice.loading) return loading.spinner(c, .{ .size = badge_spinner * k, .color = if (on) t.primary_foreground else t.primary });
+    ui.text(c, figure(c, n, max_count), figureStyle(ink));
 }
 
 test "the keys move to the next option that isn't disabled, and stay at an end" {

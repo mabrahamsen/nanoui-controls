@@ -344,3 +344,40 @@ test "a click while the key is hidden chooses the row clicked" {
     try std.testing.expectEqual(@as(?usize, 1), f.row);
     try std.testing.expectEqualStrings("B", f.key.?);
 }
+
+test "the key's row is found where it went, by its key's words, whatever was there before" {
+    var s: Shelf = .{};
+    var t: ui.Tester = undefined;
+    try start(&t, &s);
+    defer s.deinit(std.testing.allocator);
+    defer t.deinit();
+    clickName(&t, "item-5", false);
+    try std.testing.expectEqual(@as(?usize, 5), s.row);
+    // Another row takes its place: the row it was at has other words.
+    std.mem.swap([]const u8, &s.names[5], &s.names[20]);
+    t.settle(2);
+    try std.testing.expectEqual(@as(?usize, 20), s.row);
+    // Another key from outside, then one at the row the last stood at.
+    s.choose("item-7");
+    t.settle(2);
+    try std.testing.expectEqual(@as(?usize, 7), s.row);
+    s.choose("item-20");
+    t.settle(2);
+    try std.testing.expectEqual(@as(?usize, 5), s.row);
+    // Filtered out past the end, and back.
+    s.shown = 3;
+    t.settle(2);
+    try std.testing.expectEqual(@as(?usize, null), s.row);
+    s.shown = 40;
+    t.settle(2);
+    try std.testing.expectEqual(@as(?usize, 5), s.row);
+    // The same words in another slice, at the same row.
+    var copy: [16]u8 = undefined;
+    const words = s.names[5];
+    @memcpy(copy[0..words.len], words);
+    s.names[5] = copy[0..words.len];
+    defer s.names[5] = words;
+    t.settle(2);
+    try std.testing.expectEqual(@as(?usize, 5), s.row);
+    try std.testing.expectEqual(@as(usize, 1), s.chosen);
+}

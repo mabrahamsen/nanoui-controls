@@ -188,6 +188,7 @@ pub const Choice = @import("choices.zig").Choice;
 const segmented_mod = @import("segmented.zig");
 pub const segmented = segmented_mod.segmented;
 pub const segmentedOf = segmented_mod.segmentedOf;
+pub const segmentedWidth = segmented_mod.segmentedWidth;
 pub const SegmentedOptions = segmented_mod.Options;
 
 const card_choice_mod = @import("card_choice.zig");
