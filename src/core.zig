@@ -171,6 +171,15 @@ pub fn textWidth(c: *ui.Context, text: []const u8, style: ui.TextStyle) f32 {
     return c.text.width(text, style);
 }
 
+/// How wide nanoui lays out a line of `text` in `style` in a box of its
+/// own: its width rounded up, to the pixel when nanoui snaps text to
+/// pixels, to the point when not.
+pub fn laidWidth(c: *ui.Context, text: []const u8, style: ui.TextStyle) f32 {
+    const w = c.text.width(text, style);
+    if (c.pixel_snap and c.pixel_snap_text) return @ceil(@max(w, 0) * c.scale - 0.001) / c.scale;
+    return @ceil(w);
+}
+
 /// The height of a line of text in `style`.
 pub fn lineHeight(c: *ui.Context, style: ui.TextStyle) f32 {
     return c.text.lineHeight(style);

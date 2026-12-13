@@ -6,6 +6,7 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ### Added
 
+- `segmentedWidth`, how wide a segmented control lays out before it is drawn, measured by the code that lays it out: for a row of them that wraps.
 - `CommandPaletteItem.id`, what an item does, its target and its operation: the highlight follows the item by it as the items are built again, and leaves a command that comes to mean something else. Two items with one id are a panic in a debug build.
 
 ### Fixed
@@ -13,6 +14,11 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 - Enter in the command palette could run another command than the one lit: two items alike were told apart by their order, so a list built again in another order moved the highlight to the other, and a detail that counted changed the item it stood for. With `id`, the highlight follows the command; and where the lit item goes, is disabled or means something else in the frame Enter comes, Enter chooses nothing, and the next chooses the item the highlight moved to, once it shows.
 - The command palette's text grew twice in an app zoomed with `c.setZoom` that passed the same `scale`: its text was multiplied by `scale` as well, a title 38 points tall at 1.5 where a button's words were 25. `scale` now multiplies its lengths only, as the other controls take it.
 - The command palette found nothing for a letter typed with its mark after it (e and U+0301, as some keyboards and pasted text give it): such marks are set aside in what is typed and in the items, as one written with its letter (é) is, and a letter found is lit with its marks.
+
+### Changed
+
+- A segmented control's labels take their room in semibold, chosen or not, so a change of choice moves nothing: the options not chosen are a little wider, their labels centered.
+- A grid's `selected_key` is looked for first at the row it was at in the last frame, so a selection that stays costs no search of the rows: the last of 100,000 rows took 0.2 ms a frame to find.
 
 ## 0.17.0
 

@@ -260,15 +260,23 @@ pub fn byKey(c: *ui.Context, opts: *Options) ByKey {
     const slot = c.alloc().create(?usize) catch @panic("grid: out of memory");
     opts.selected = slot;
     const key = sk.*;
-    const at: ?usize = if (key) |want| for (ks, 0..) |x, i| {
-        if (std.mem.eql(u8, x, want)) break i;
-    } else null else null;
+    const was = lay_mod.state(c, KeyFollow).*;
+    const at: ?usize = if (key) |want| rowOf(ks, want, was.at) else null;
     slot.* = at;
     if (at == null and key != null) if (opts.groups) |gs| if (lay_mod.state(c, Follow).item) |item| if (foldedAway(gs, item)) {
         slot.* = gs.locate(item);
     };
     const h: u64 = if (key) |want| keyHash(want) else 0;
-    return .{ .at = at, .moved = h != lay_mod.state(c, KeyFollow).key, .lost = if (slot.* == null) h else 0 };
+    return .{ .at = at, .moved = h != was.key, .lost = if (slot.* == null) h else 0 };
+}
+
+/// The row whose key is `want`: the row selected last frame (`hint`) when
+/// its key still is, so a selection that stays costs no scan of the rows;
+/// else the first row with it.
+fn rowOf(ks: []const []const u8, want: []const u8, hint: ?usize) ?usize {
+    if (hint) |i| if (i < ks.len and std.mem.eql(u8, ks[i], want)) return i;
+    for (ks, 0..) |x, i| if (std.mem.eql(u8, x, want)) return i;
+    return null;
 }
 
 /// With `Options.selected_key`: the key of the row the grid selected
