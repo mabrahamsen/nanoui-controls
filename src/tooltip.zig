@@ -36,6 +36,26 @@ const pad_y = 4;
 /// The widest it is, in points; longer words wrap.
 const max_width = 280;
 
+/// Explains what `trigger` is or why it can't be used now ("Refreshing
+/// already"): `text` shows beside it while the pointer rests on it, and a
+/// screen reader hears it in the hint of what describes its box, before
+/// the pointer comes. Called after the call that made and described the
+/// box, such as a button's; it adds no box that takes the pointer or
+/// Tab. Empty text shows nothing.
+pub fn hint(c: *ui.Context, trigger: ui.Interaction, text: []const u8, opts: Options) void {
+    if (text.len == 0) return;
+    const items = core.described(c);
+    var i = items.len;
+    while (i > 0) {
+        i -= 1;
+        const item = &items[i];
+        if (item.id != trigger.id or item.hidden) continue;
+        if (std.mem.indexOf(u8, item.hint, text) == null) item.hint = if (item.hint.len > 0) c.print("{s}, {s}", .{ item.hint, text }) else text;
+        break;
+    }
+    show(c, trigger, text, opts);
+}
+
 /// Shows `text` beside `trigger` while it is hovered (a chart's slot,
 /// passed as hovered, while it is inspected).
 pub fn show(c: *ui.Context, trigger: ui.Interaction, text: []const u8, opts: Options) void {

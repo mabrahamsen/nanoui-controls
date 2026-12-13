@@ -67,7 +67,7 @@ pub fn sketch(c: *ui.Context, columns: []const Column, opts: Options, lay: Layou
             };
             const d = ui.div(c).absolute().offset(x, (h - bar_h) / 2).w(w).h(bar_h);
             defer d.end();
-            loading.skeleton(c, .{ .height = bar_h, .radius = 4 * k });
+            loading.placeholder(c, .{ .height = bar_h, .radius = 4 * k });
         }
     }
 }

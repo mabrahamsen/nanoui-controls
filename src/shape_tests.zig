@@ -115,7 +115,7 @@ const Own = struct {
         labels.tag(c, "+8%", .{});
         labels.tag(c, "LIVE", .{ .pill = true });
         labels.keys(c, "Esc");
-        @import("loading.zig").skeleton(c, .{ .width = .{ .px = 80 } });
+        @import("loading.zig").placeholder(c, .{ .width = .{ .px = 80 } });
         const box = ui.div(c).w(60).h(20);
         box.end();
         @import("tooltip.zig").show(c, @import("parts.zig").still(c, box), "Saved", .{ .delay = 0 });

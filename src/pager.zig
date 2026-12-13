@@ -150,7 +150,7 @@ fn button(c: *ui.Context, icon: []const u8, text: []const u8, label: []const u8,
     ui.key(c, label);
     const box = if (width) |w| ui.div(c).w(w) else null;
     defer if (box) |b| b.end();
-    const o: buttons.Options = .{ .size = opts.size, .variant = if (current) .primary else .ghost, .label = label, .disabled = disabled, .focusable = false, .selected = current, .fill = width != null, .scale = opts.scale };
+    const o: buttons.Options = .{ .size = opts.size, .variant = if (current) .primary else .ghost, .label = label, .disabled = disabled, .tab_stop = false, .selected = current, .fill = width != null, .scale = opts.scale };
     const it = if (icon.len > 0) buttons.iconButton(c, icon, o) else buttons.button(c, text, o);
     return it.clicked and !current;
 }

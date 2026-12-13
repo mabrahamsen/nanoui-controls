@@ -22,6 +22,7 @@ Controls for [nanoui](https://github.com/justrach/nanoui) apps that nanoui's own
 | [`segmented`](docs/choices.md#segmented) | One choice out of a few, as one bordered group, chosen with the mouse or the keys. |
 | [`cardChoice`](docs/choices.md#cardchoice) | One choice out of several, as cards whose content is the app's, running on to new rows, chosen with the mouse or the keys. |
 | [`tabStrip`](docs/choices.md#tabstrip) | Tabs on a rule, each with a count in a badge, a spinner while it loads, or an alert. |
+| [`button`](docs/buttons.md#button), [`hint`](docs/buttons.md#hint), [`spinner`, `progress` and `placeholder`](docs/buttons.md#spinner-progress-and-placeholder) | The controls' own buttons, a hint that explains an action on hover and to a screen reader, and what shows while something is awaited, for an action in an open control or beside the controls. |
 | [`toasts`](docs/toasts.md) | Short messages that come and go in a corner, with an action such as "Undo". |
 | [`chipInput`](docs/chips.md#chipinput) and [`chip`](docs/chips.md#chip) | A field of chips to type values into, and an option shown as a chip that is on or off. |
 | [`iconTile`](docs/icon_tile.md) | A symbol in a rounded square tinted in a status's color, lit or off. |
