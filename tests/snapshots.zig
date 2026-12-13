@@ -121,6 +121,8 @@ const Setup = struct {
     scroll_x: f32 = 0,
     width: f32 = 360,
     height: f32 = 240,
+    /// The theme's accent, over its own.
+    accent: ?ui.Color = null,
 };
 
 fn expectSnapshotWith(name: []const u8, f: *Files, setup: Setup) !void {
@@ -139,6 +141,10 @@ fn expectView(name: []const u8, view: ui.View, setup: Setup) !void {
     var theme = if (dark) ui.Theme.dark_theme else ui.Theme.light;
     theme.font = "DejaVu Sans";
     theme.mono_font = "DejaVu Sans Mono";
+    if (setup.accent) |a| {
+        theme.accent = a;
+        theme.accent_hover = a.mix(if (dark) .white else .black, 0.15);
+    }
     var t: ui.Tester = undefined;
     try t.init(gpa, view, .{ .width = setup.width, .height = setup.height, .theme = theme });
     defer t.deinit();
@@ -1575,6 +1581,42 @@ test "controls in a square shape without glows, light and dark" {
     var x: Squared = .{};
     try expectView("shape-square", .init(&x, Squared.view), .{ .height = 400 });
     try expectView("shape-square-dark", .init(&x, Squared.view), .{ .height = 400, .dark = true });
+}
+
+/// The controls' own buttons, tags and tooltips, and the controls they
+/// are in, as an app in another design draws them: square, without
+/// glows, in another accent. A corner or color that doesn't follow shows.
+const Redesigned = struct {
+    page: usize = 3,
+    secret: ui.TextBuffer = .{},
+    shown: bool = false,
+    list: controls.Toasts = .{},
+
+    fn view(x: *Redesigned, c: *ui.Context) void {
+        if (x.list.n == 0) _ = x.list.show("Restored 120 files.", .{ .status = .success, .action = "Undo", .seconds = 0 });
+        const root = ui.div(c).column().sizeFull().p(10).gap(10);
+        defer root.end();
+        _ = controls.pager(c, &x.page, 20, .{});
+        _ = controls.inputBox(c, &x.secret, .{ .icon = "lock", .label = "Password", .shown = &x.shown, .paste = true });
+        {
+            const row = ui.div(c).row().gap(10).itemsStart();
+            defer row.end();
+            controls.stat(c, "Requests", "12,480", .{ .change = "+8%", .change_status = .success, .size = .sm });
+            controls.pill(c, "P", .{ .shape = .box, .tooltip = "Performance cores" });
+        }
+        _ = controls.toasts(c, &x.list, .{ .width = 300, .margin = 12 });
+    }
+};
+
+test "the controls' own buttons, tags and tooltips in another design: square, unglowing, another accent, light and dark" {
+    defer controls.setShape(.{});
+    controls.setShape(.{ .corner = 0, .glow = 0 });
+    const green: ui.Color = .hex(0x1f9d6b);
+    for ([_]bool{ false, true }) |dark| {
+        var x: Redesigned = .{};
+        defer x.secret.deinit();
+        try expectView(if (dark) "redesigned-dark" else "redesigned", .init(&x, Redesigned.view), .{ .width = 420, .height = 400, .dark = dark, .accent = green, .over = "P" });
+    }
 }
 
 /// Themes to choose as cards, each a preview of its colors over its name,

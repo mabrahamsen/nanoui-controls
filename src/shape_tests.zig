@@ -103,3 +103,47 @@ test "a field's glow takes the shape by default, and the caller's as given" {
     t.settle(1);
     try std.testing.expectApproxEqAbs(@as(f32, 0.3), glowOf(&t), 0.001);
 }
+
+/// What the controls draw for themselves: a button, a tag and a pill-shaped
+/// one, key caps, a placeholder, and a box with a tooltip.
+const Own = struct {
+    fn view(_: *Own, c: *ui.Context) void {
+        const root = ui.div(c).column().p(10).gap(8).itemsStart();
+        defer root.end();
+        _ = @import("buttons.zig").button(c, "Save", .{});
+        const labels = @import("labels.zig");
+        labels.tag(c, "+8%", .{});
+        labels.tag(c, "LIVE", .{ .pill = true });
+        labels.keys(c, "Esc");
+        @import("loading.zig").skeleton(c, .{ .width = .{ .px = 80 } });
+        const box = ui.div(c).w(60).h(20);
+        box.end();
+        @import("tooltip.zig").show(c, @import("parts.zig").still(c, box), "Saved", .{ .delay = 0 });
+    }
+};
+
+test "the buttons, tags, key caps, placeholders and tooltips the controls draw follow the shape, and a pill-shaped tag stays round" {
+    defer shape.setShape(.{});
+    var x: Own = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Own.view), .{ .width = 400, .height = 300 });
+    defer t.deinit();
+    t.settle(1);
+    const box_y: f32 = blk: {
+        for (t.ctx.nodes.items) |n| if (n.style.width == .px and n.style.width.px == 60) break :blk n.rect.y;
+        unreachable;
+    };
+    t.moveTo(30, box_y + 10);
+    t.settle(1);
+    try std.testing.expect(t.hasText("Saved"));
+    // The button from the kit's radius of 8, the tag's 5, a cap's 4, the
+    // placeholder's and the tooltip's 6.
+    for ([_]f32{ 8, 5, 4, 6, 99 }) |want| try std.testing.expect(hasRadius(&t, want));
+    shape.setShape(.{ .corner = 2 });
+    t.settle(1);
+    for ([_]f32{ 16, 10, 8, 12, 99 }) |want| try std.testing.expect(hasRadius(&t, want));
+    shape.setShape(.{ .corner = 0 });
+    t.settle(1);
+    for ([_]f32{ 8, 5, 4, 6 }) |want| try std.testing.expect(!hasRadius(&t, want));
+    try std.testing.expect(hasRadius(&t, 99));
+}

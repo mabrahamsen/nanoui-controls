@@ -16,7 +16,8 @@
 //! that can't be chosen yet. The counts load
 //! for a moment at launch. ⌘K (Ctrl+K off the Mac) opens a command
 //! palette to go to any view or fold Charts, narrow the sidebar (⌘\)
-//! or load the counts again by name (palette.zig).
+//! or load the counts again by name (palette.zig). ⌘⇧L, or the palette,
+//! switches to another look, square and green, and back (look.zig).
 //!
 //! Drag the splitter beside the sidebar to resize it, or click it and use
 //! Left and Right: narrower than 120 points, the sidebar shows only its
@@ -24,6 +25,7 @@
 //! click or Tab: Up and Down move between its rows, and Left and Right
 //! fold the Charts group and the Every chart branch. A right-click on a row opens a menu for it.
 const std = @import("std");
+const builtin = @import("builtin");
 const nanoui = @import("nanoui");
 const controls = @import("nanoui_controls");
 const ui = nanoui.ui;
@@ -36,6 +38,7 @@ const groups = @import("groups.zig");
 const status = @import("status.zig");
 const choices = @import("choices.zig");
 const palette = @import("palette.zig");
+const look_mod = @import("look.zig");
 
 const Gallery = struct {
     /// The key of the view shown, as the sidebar chose it.
@@ -59,6 +62,8 @@ const Gallery = struct {
     history: choices.History = .{},
     /// When the first frame was drawn: the counts load for a moment after.
     launched: ?f64 = null,
+    /// The standard look, or another (`look.zig`).
+    look: look_mod.Look = .standard,
     /// The command palette, and its items while it is shown.
     palette: controls.CommandPalette = .{},
     commands: palette.List = .{},
@@ -69,12 +74,14 @@ const Gallery = struct {
     const launch_wait = 1.5;
 
     fn view(g: *Gallery, c: *ui.Context) void {
+        if (c.shortcut(look_mod.key)) g.run(.switch_look);
+        look_mod.apply(c, g.look);
         const t = kit.tokens(c);
         const root = ui.div(c).row().sizeFull();
         defer root.end();
         // First, so its keys are its own while it is open; it is drawn
         // over the window wherever it is called.
-        const items = if (g.palette.isShown()) palette.list(&g.commands, g.charts_open, g.side_width < narrow) else &.{};
+        const items = if (g.palette.isShown()) palette.list(&g.commands, g.charts_open, g.side_width < narrow, g.look == .other) else &.{};
         if (controls.commandPalette(c, &g.palette, items, .{ .placeholder = "Go to or do…", .label = "Go to or do" })) |i| g.run(g.commands.commands[i]);
         if (c.shortcut(palette.narrow_key)) g.run(.narrow_sidebar);
         var opts = g.tuning.options(c, g.side_width < narrow);
@@ -162,6 +169,7 @@ const Gallery = struct {
             .fold_charts => g.charts_open = !g.charts_open,
             .narrow_sidebar => g.side_width = if (g.side_width < narrow) 210 else icons_width,
             .reload_counts => g.launched = null,
+            .switch_look => g.look = if (g.look == .standard) .other else .standard,
             .none => {},
         }
     }
@@ -182,6 +190,9 @@ pub fn main(init: std.process.Init) !void {
     defer state.palette.deinit();
     _ = try app.newWindow(.{
         .title = "nanoui-controls",
+        // Four tiles of controls (tools/gallery-icon.swift draws it): the
+        // Dock's and GTK's from a PNG, Windows' title bar's from an ICO.
+        .icon = if (builtin.os.tag == .windows) @embedFile("icon.ico") else @embedFile("icon.png"),
         .width = 980,
         .height = 620,
         .content = .{ .view = .init(&state, Gallery.view) },
