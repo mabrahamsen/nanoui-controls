@@ -65,10 +65,13 @@ pub fn show(c: *ui.Context, trigger: ui.Interaction, text: []const u8, opts: Opt
     // New, or not asked for in the last frame: the wait starts now.
     if (wait.seen == 0 or wait.seen + 1 < c.frame) wait.since = c.time;
     wait.seen = c.frame;
-    if (trigger.pressed) wait.since = c.time;
+    // A press on the box puts it away, whether or not it acts (a disabled
+    // box's interaction says none), until the pointer rests again.
+    const pressed = trigger.pressed or c.input.down;
+    if (pressed) wait.since = c.time;
     const waited: f32 = @floatCast(c.time - wait.since);
-    if (trigger.pressed or waited + 1e-4 < opts.delay) {
-        if (!trigger.pressed) c.frameIn(opts.delay - waited);
+    if (pressed or waited + 1e-4 < opts.delay) {
+        if (!pressed) c.frameIn(opts.delay - waited);
         return;
     }
     const h = c.alloc().create(Hint) catch return;

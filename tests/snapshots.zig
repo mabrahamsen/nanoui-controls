@@ -410,7 +410,7 @@ const Inspected = struct {
         defer root.end();
         ui.div(c).h(24).end();
         var l = controls.line(c, &.{.{ .values = &read, .area = 0.15 }}, .{ .capacity = 12, .height = .{ .px = 56 }, .interactive = true });
-        if (l.current) |i| l.tooltip(c.print("{d:.0}%", .{read[i] * 100}));
+        if (l.current_slot) |i| l.tooltip(c.print("{d:.0}%", .{read[i] * 100}));
         l.end();
         var b = controls.bars(c, .{ .count = read.len, .height = .{ .px = 40 }, .gap = 2, .interactive = true });
         while (b.next()) |slot| {

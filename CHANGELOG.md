@@ -4,19 +4,32 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ## Unreleased
 
+Calls that change, before and after:
+
+| Before | After |
+|---|---|
+| `l.current` on `line` | `l.current_slot` (`current` still works, deprecated) |
+
 ### Added
 
-- `button` and `iconButton`, the controls' own buttons, public: for an action in an open control or beside the controls, reached by Tab and named for a screen reader, in the controls' look. An icon button needs a `label` or a `tooltip`. Their `tab_stop` option, which was `focusable`, keeps the name `custom.button` has.
+- `.danger`, a button variant for an action that destroys, in the theme's danger and its words. `ProgressOptions.color`, the bar's fill. `Line.current_slot`, as `Bars` has it.
+- `button` and `iconButton`, the controls' own buttons, public: for an action in an open control or beside the controls, reached by Tab and named for a screen reader, in the controls' look. An icon button needs a `label` or a `tooltip`.
 - `hint`, words that explain what a box is or why it can't be used now: shown on hover, and heard by a screen reader before the pointer comes, with no box of its own.
 - `spinner`, `progress` and `placeholder`, public, with a `label` a screen reader hears as a progress indicator on the spinner and the bar.
 
 ### Fixed
 
+- A press on a disabled button, or on one that keeps the keyboard but isn't a Tab stop, took the keyboard from where it was: a field beside it stopped typing. A disabled button also showed the hand. Both now leave the keyboard where it was, as a disabled `custom.button` does.
+- A button's `tooltip` beside its words is heard by a screen reader as its hint, and `hint` on a disabled button goes when it is pressed: the two explanations mean the same.
 - A stat's change ("+8%") reads on its wash: its words take a shade of the status's color that reads at 4.5 to 1, as a pill's do. They were the color itself, a success's green at 1.8 to 1 in the light theme.
 - A primary button under the pointer or pressed moves away from its words, darker under light words and lighter under dark ones: hover lightened it toward white, and white words on an accent that read at 5.4 to 1 fell to 4.4. Its words now read at least as well as at rest.
 - A grid's `selected_key` whose row `max_rows` leaves out stays the app's: no row is selected and nothing is chosen until the user chooses, and it is selected again once its row shows. The selection moved to the last row shown and was reported in `chosen`, so a pane following it switched to another item.
 - A disabled `custom.button` takes no right, middle or secondary click either: it reported them, so a disabled box could open its own menu. The controls' own buttons take none either.
 - A progress bar not knowing how far along it is moves 30 steps a second, asking for each frame, where it drew the window at every refresh of the display: a grid loading with no total among them.
+
+### Deprecated
+
+- `Line.current`: `current_slot`, which it is. It goes in the next minor release.
 
 ### Changed
 

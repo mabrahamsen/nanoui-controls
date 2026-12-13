@@ -23,22 +23,30 @@ pub const Variant = enum {
     primary,
     /// Clear until the pointer is on it.
     ghost,
+    /// The theme's danger, its words in the danger's text: for an action
+    /// that destroys, its verb in the title ("Delete"). Confirming it is
+    /// the app's.
+    danger,
 };
 
 pub const Options = struct {
-    variant: Variant = .default,
+    /// Null: `.default` for a button with words, `.ghost` for one showing
+    /// only an icon. Given, it is drawn as given.
+    variant: ?Variant = null,
     size: theme.Size = .sm,
     /// An SF Symbol before the title, or alone in an `iconButton`.
     icon: []const u8 = "",
     /// What a screen reader calls it; empty takes its title, or else its
-    /// `tooltip`.
+    /// `tooltip`. A button showing only an icon needs this or a `tooltip`.
     label: []const u8 = "",
-    /// Shown when the pointer rests on it.
+    /// Shown when the pointer rests on it, and heard by a screen reader
+    /// as its hint, unless it is its name.
     tooltip: []const u8 = "",
     disabled: bool = false,
     /// A click leaves the keyboard where it was, whatever
-    /// `setFocusRingShows` says: for a button that goes as it is pressed,
-    /// a toast's.
+    /// `setFocusRingShows` says: for a button beside a field that keeps
+    /// typing (a clear button), or one that goes as it is pressed (a
+    /// toast's). Tab still reaches it with `tab_stop`.
     keep_keyboard: bool = false,
     /// Reached by Tab. False where the control around it takes the
     /// keyboard and moves through its buttons itself (a pager's); a click
@@ -57,6 +65,8 @@ pub const Options = struct {
 /// A button reading `title`; its interaction, `clicked` by a click, or by
 /// Enter or Space while it has the keyboard.
 pub fn button(c: *ui.Context, title: []const u8, opts: Options) ui.Interaction {
+    if (title.len == 0 and opts.label.len == 0 and opts.tooltip.len == 0) @panic("button: one showing only an icon needs a `label` or a `tooltip`");
+    const variant = opts.variant orelse if (title.len == 0) Variant.ghost else Variant.default;
     const t = theme.tokens(c);
     const k = opts.scale;
     const size = design.text(opts.size);
@@ -65,29 +75,29 @@ pub fn button(c: *ui.Context, title: []const u8, opts: Options) ui.Interaction {
     d = if (opts.fill) d.wFull() else if (title.len == 0) d.w(h) else d.px(size * 0.95 * k);
     const n = c.node(d.index);
     const was = core.focused(c);
-    var it = if (opts.disabled) d.interaction() else focus.button(c, d.index, opts.tab_stop);
-    if (opts.keep_keyboard and c.input.pressed and was != it.id and core.focused(c) == it.id) {
-        core.focusOn(c, was);
-        it.focused = false;
-    }
+    var it = if (opts.disabled) focus.disabled(c, d.index) else focus.button(c, d.index, opts.tab_stop);
+    if (opts.keep_keyboard) focus.keepKeyboard(c, &it, was);
     {
         defer d.end();
+        // Named by its label, else its words, else its tooltip; a tooltip
+        // that isn't its name is heard once, as its hint.
         const name = if (opts.label.len > 0) opts.label else if (title.len > 0) title else opts.tooltip;
-        ui.access.describe(c, d.index, .{ .role = .button, .label = name, .enabled = !opts.disabled, .selected = opts.selected });
+        const hint = if (std.mem.eql(u8, opts.tooltip, name)) "" else opts.tooltip;
+        ui.access.describe(c, d.index, .{ .role = .button, .label = name, .hint = hint, .enabled = !opts.disabled, .selected = opts.selected });
         const live = !opts.disabled;
         const hover = c.animate(it.id, 0, if (live and it.hovered) 1 else 0, 20);
         const press = c.animate(it.id, 1, if (live and it.pressed) 1 else 0, 30);
-        // Hover and a press move the accent away from its words, darker
-        // under light words and lighter under dark ones, so they read at
-        // least as well as at rest; hover fills the others, and a press
-        // darkens the surface.
-        const away: ui.Color = if (parts.contrast(t.primary_foreground, .black) > parts.contrast(t.primary_foreground, .white)) .black else .white;
-        n.style.background = switch (opts.variant) {
-            .primary => t.primary.mix(away, hover * 0.06 + press * 0.12),
+        // Hover and a press move a filled button away from its words,
+        // darker under light words and lighter under dark ones, so they
+        // read at least as well as at rest; hover fills the others, and a
+        // press darkens the surface.
+        n.style.background = switch (variant) {
+            .primary => away(t.primary, t.primary_foreground, hover, press),
+            .danger => away(t.danger, t.danger_foreground, hover, press),
             .default => t.surface.mix(t.surface_hover, hover).mix(t.border, press * 0.5),
             .ghost => t.surface_hover.alpha(hover * t.surface_hover.a),
         };
-        if (opts.variant == .default) {
+        if (variant == .default) {
             n.style.border = t.border;
             n.style.shadow = design.raised.of(t, 1);
         }
@@ -99,7 +109,11 @@ pub fn button(c: *ui.Context, title: []const u8, opts: Options) ui.Interaction {
         n.style.opacity = ui.motion.number(c, "opacity", if (opts.disabled) focus.dimmed else 1, .{ .tween = .{ .duration = design.motion.fade, .ease = .ease_out } });
         const scale_to: f32 = if (core.reducedMotion(c) or !live) 1 else if (it.pressed) 0.965 else 1;
         n.style.scale = if (core.reducedMotion(c)) 1 else ui.motion.number(c, "scale", scale_to, .{ .spring = design.motion.press });
-        const fg = if (opts.variant == .primary) t.primary_foreground else t.foreground;
+        const fg = switch (variant) {
+            .primary => t.primary_foreground,
+            .danger => t.danger_foreground,
+            .default, .ghost => t.foreground,
+        };
         // Alone, the symbol is centered in the whole square, by its drawn
         // bounds rather than its advance and baseline.
         if (opts.icon.len > 0) ui.icon(c, opts.icon, .{ .size = size * k, .weight = .medium, .color = fg, .frame = if (title.len == 0 and !opts.fill) h else null });
@@ -112,15 +126,20 @@ pub fn button(c: *ui.Context, title: []const u8, opts: Options) ui.Interaction {
     return it;
 }
 
-/// A square button showing only `icon`, ghost unless it says, named by
-/// its `label` or else its `tooltip`: one of them is needed, as a screen
-/// reader would otherwise hear the symbol's name.
+/// A square button showing only `icon`, ghost unless `variant` says,
+/// named by its `label` or else its `tooltip`: one of them is needed, as a
+/// screen reader would otherwise hear the symbol's name.
 pub fn iconButton(c: *ui.Context, icon: []const u8, opts: Options) ui.Interaction {
-    if (opts.label.len == 0 and opts.tooltip.len == 0) @panic("iconButton: name it with `label` or `tooltip`");
     var o = opts;
     o.icon = icon;
-    if (o.variant == .default) o.variant = .ghost;
     return button(c, "", o);
+}
+
+/// `fill` under the pointer (`hover`) and pressed (`press`), 0 to 1 each,
+/// moved away from `words` on it.
+fn away(fill: ui.Color, words: ui.Color, hover: f32, press: f32) ui.Color {
+    const to: ui.Color = if (parts.contrast(words, .black) > parts.contrast(words, .white)) .black else .white;
+    return fill.mix(to, hover * 0.06 + press * 0.12);
 }
 
 /// A ✕, `text` in its tooltip and its name to a screen reader: what
@@ -242,4 +261,8 @@ test "a click on a button doesn't count twice, and with .keyboard leaves the key
     t.settle(1);
     try std.testing.expectEqual(@as(usize, 1), x.clicked);
     try std.testing.expectEqual(field, t.ctx.focus);
+}
+
+test {
+    _ = @import("buttons_tests.zig");
 }
