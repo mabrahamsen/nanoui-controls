@@ -8,7 +8,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const grid_mod = @import("grid.zig");
 const Column = grid_mod.Column;
 const Options = grid_mod.Options;
@@ -210,7 +210,7 @@ fn nextShown(c: *const ui.Context, columns: []const Column, opts: Options, l: La
 /// moves when dragged, and is ringed at the header's `keys`. Returns its
 /// box.
 fn title(c: *ui.Context, columns: []const Column, opts: Options, l: Layout, i: usize, drag: *Reorder, head: *Head, keys: *Keys) u32 {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const k = opts.scale;
     const col = columns[i];
     ui.key(c, c.print("grid-column-{d}", .{i}));
@@ -278,7 +278,7 @@ fn title(c: *ui.Context, columns: []const Column, opts: Options, l: Layout, i: u
 /// under their `min_width`.
 fn edge(c: *ui.Context, columns: []const Column, opts: Options, l: Layout, a: usize, line: bool, fit: *?usize) void {
     const k = opts.scale;
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     ui.key(c, c.print("grid-edge-{d}", .{a}));
     const drag = c.state(EdgeDrag, "drag");
     const d = ui.div(c).w(opts.column_gap * k).hFull().center();
@@ -355,7 +355,7 @@ fn dropLine(c: *ui.Context, columns: []const Column, opts: Options, l: Layout, d
     // The places are the grid's; the header's box starts where the grid
     // does, as the last frame laid it out.
     const origin = if (c.rects.get(c.node(outer).id)) |r| r.x - l.left else 0;
-    ui.div(c).absolute().offset(x - origin - 1, 0).w(2).hFull().bg(kit.tokens(c).primary).end();
+    ui.div(c).absolute().offset(x - origin - 1, 0).w(2).hFull().bg(theme.tokens(c).primary).end();
 }
 
 /// Moves column `col` in `order` to just before column `before`, or to

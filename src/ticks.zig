@@ -5,7 +5,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const chart = @import("chart.zig");
 
 /// A scale's ticks: `count` of them, `step` apart, the lowest at `first`
@@ -146,7 +146,7 @@ pub fn figureBuf(buf: []u8, v: f64, decimals: u8) []const u8 {
 /// The color of the ticks' lines: the muted color, faint, so value lines
 /// stand out over them.
 pub fn lineColor(c: *ui.Context) ui.Color {
-    return kit.tokens(c).muted.alpha(0.14);
+    return theme.tokens(c).muted.alpha(0.14);
 }
 
 /// Draws `t`'s lines across the open box, `h` points tall, behind what
@@ -161,7 +161,7 @@ pub fn draw(c: *ui.Context, t: Ticks, lines: []const chart.ValueLine, h: f32, to
     const box = ui.div(c).absolute().wFull().h(h);
     defer box.end();
     if (!(hi > lo)) return;
-    const tk = kit.tokens(c);
+    const tk = theme.tokens(c);
     var last: ?f32 = null;
     var i = t.count;
     // From the top down, as an axis reads.

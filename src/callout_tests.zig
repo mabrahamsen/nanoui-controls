@@ -4,6 +4,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const theme = @import("theme.zig");
 const kit = nanoui.kit;
 const callout_mod = @import("callout.zig");
 const callout = callout_mod.callout;
@@ -52,7 +53,7 @@ test "a callout is the accent with an info icon by default, and a status's color
     var t: ui.Tester = undefined;
     try start(&x, &t);
     defer t.deinit();
-    const tk = kit.tokens(&t.ctx);
+    const tk = theme.tokens(&t.ctx);
     try std.testing.expectEqualStrings("info.circle", icon(&t).?);
     try std.testing.expectEqual(tk.primary.alpha(0.25), t.ctx.nodes.items[x.box].style.border.?);
     x.opts = .{ .status = .warning };
@@ -204,7 +205,7 @@ test "a callout's icon takes a color of its own apart from its tint, and its tit
     var t: ui.Tester = undefined;
     try start(&x, &t);
     defer t.deinit();
-    const tk = kit.tokens(&t.ctx);
+    const tk = theme.tokens(&t.ctx);
     const Seen = struct { icon: ui.Color, title: f32, text: f32 };
     const seen = struct {
         fn of(tt: *ui.Tester) Seen {
@@ -240,7 +241,7 @@ test "a callout's card goes over its own look: padding, corners, width, fill and
     var t: ui.Tester = undefined;
     try start(&x, &t);
     defer t.deinit();
-    const tk = kit.tokens(&t.ctx);
+    const tk = theme.tokens(&t.ctx);
     // Its own: 12 across and 8 down, 10 after the icon, the theme's
     // corners, the parent's width, and the status's tint.
     var s = t.ctx.nodes.items[x.box].style;

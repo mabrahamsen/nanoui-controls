@@ -13,7 +13,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const parts = @import("parts.zig");
 const buttons = @import("buttons.zig");
 const focus = @import("focus.zig");
@@ -23,7 +23,7 @@ const Surface = surface.Surface;
 pub const Options = struct {
     /// The color and icon, as the kit's statuses; neutral takes the
     /// theme's accent and an info icon.
-    status: kit.Status = .neutral,
+    status: theme.Status = .neutral,
     /// The icon's, the tint's and the border's color, over the status's.
     color: ?ui.Color = null,
     /// An SF Symbol, over the status's.
@@ -53,7 +53,7 @@ pub const Options = struct {
     icon_align: ?enum { top, middle } = null,
     /// The text's size, as the kit's alert: the kit's text at that size.
     /// nanoui's zoom scales it; `scale` doesn't.
-    size: kit.Size = .sm,
+    size: theme.Size = .sm,
     /// The text's size in points, over `size`'s.
     text_size: ?f32 = null,
     /// The icon's size, in points before `scale`.
@@ -92,7 +92,7 @@ pub fn callout(c: *ui.Context, text: []const u8, opts: Options) bool {
 /// end; the caller ends it. The text takes the room the rest leaves.
 pub fn calloutOpen(c: *ui.Context, text: []const u8, opts: Options) ui.Div {
     const k = opts.scale;
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const col = parts.statusColor(t, opts.status, opts.color, .accent);
     const icon = opts.icon orelse parts.statusIcon(opts.status);
     const size = opts.text_size orelse opts.size.text();

@@ -9,7 +9,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const chart = @import("chart.zig");
 const parts = @import("parts.zig");
 const shape_mod = @import("shape.zig");
@@ -55,7 +55,7 @@ pub const Options = struct {
 /// Draws the gauge at `value`, between `min` and `max`. A value that is
 /// not a number lights no ticks.
 pub fn gauge(c: *ui.Context, value: f32, opts: Options) void {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const k = opts.scale;
     const known = std.math.isFinite(value);
     // Its place between `min` and `max`; none for one that isn't a number.
@@ -103,7 +103,7 @@ pub fn gauge(c: *ui.Context, value: f32, opts: Options) void {
 }
 
 /// A lit tick's color at `at`, 0 to 1.
-fn colorAt(opts: Options, t: kit.Tokens, at: f32) ui.Color {
+fn colorAt(opts: Options, t: theme.Tokens, at: f32) ui.Color {
     return if (opts.ramp.len > 0) chart.rampColor(opts.ramp, at) else opts.color orelse t.primary;
 }
 

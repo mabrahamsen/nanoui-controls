@@ -19,7 +19,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const focus = @import("focus.zig");
 const parts = @import("parts.zig");
 const surface = @import("surface.zig");
@@ -121,7 +121,7 @@ pub const CardChoice = struct {
         cc.at += 1;
         const c = cc.c;
         const k = cc.opts.scale;
-        const t = kit.tokens(c);
+        const t = theme.tokens(c);
         const on = cc.isChosen(i);
         const off = cc.opts.disabled or cc.cardOff(i);
         // Keyed by place: labels may repeat.

@@ -4,6 +4,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const theme = @import("theme.zig");
 const sidebar = @import("sidebar.zig").sidebar;
 const helpers = @import("sidebar_tests.zig");
 const clickRow = helpers.clickRow;
@@ -172,7 +173,7 @@ test "a folded branch the selected row is in shows it in the selection's tint" {
     var t: ui.Tester = undefined;
     try startSettings(&s, &t);
     defer t.deinit();
-    const tint = nanoui.kit.tokens(&t.ctx).primary;
+    const tint = theme.tokens(&t.ctx).primary;
     try std.testing.expect(!std.meta.eql(tint, Settings.labelColor(&t, "Apps")));
     s.apps_open = false;
     t.settle(1);

@@ -3,6 +3,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const theme = @import("theme.zig");
 const sidebar_mod = @import("sidebar.zig");
 const sidebar = sidebar_mod.sidebar;
 
@@ -419,7 +420,7 @@ test "a pill count stands out in the selection's tint" {
         if (node.style.background == null or b.h > 30 or !b.contains(.{ .x = four.x + 1, .y = four.y + four.h / 2 })) continue;
         pill = node.style.background;
     }
-    try std.testing.expectEqual(nanoui.kit.tokens(&t.ctx).primary, pill.?);
+    try std.testing.expectEqual(theme.tokens(&t.ctx).primary, pill.?);
 }
 
 test "icons only, rows show their icons, labels in tooltips and to a screen reader" {
@@ -438,11 +439,11 @@ test "icons only, rows show their icons, labels in tooltips and to a screen read
     // Under the pointer, a row says its label in a tooltip.
     const sent = list[3].rect;
     t.moveTo(sent.x + sent.w / 2, sent.y + sent.h / 2);
-    t.settle(2);
+    t.advance(2);
     try std.testing.expect(t.hasText("Sent"));
     // A click still chooses.
     t.click(sent.x + sent.w / 2, sent.y + sent.h / 2);
-    t.settle(1);
+    t.advance(1);
     try std.testing.expectEqualStrings("sent", x.selected.?);
 }
 
@@ -457,10 +458,10 @@ test "icons only, a disabled row still says its label in a tooltip" {
     const list = try elements(&t, arena.allocator());
     const offline = list[2].rect;
     t.moveTo(offline.x + offline.w / 2, offline.y + offline.h / 2);
-    t.settle(2);
+    t.advance(2);
     try std.testing.expect(t.hasText("Offline"));
     t.click(offline.x + offline.w / 2, offline.y + offline.h / 2);
-    t.settle(1);
+    t.advance(1);
     try std.testing.expectEqualStrings("inbox", x.selected.?);
 }
 
@@ -537,12 +538,12 @@ test "a long label cut short shows whole in a tooltip, and a sidebar with no row
     const whole = "A label far too long for the sidebar";
     try std.testing.expect(!t.hasText(whole));
     t.moveTo(60, 15);
-    t.settle(2);
+    t.advance(2);
     try std.testing.expect(t.hasText(whole));
     x.rows = false;
     t.moveTo(250, 250);
-    t.settle(1);
+    t.advance(1);
     t.key(.tab);
-    t.settle(1);
+    t.advance(1);
     try std.testing.expect(x.field_focused);
 }

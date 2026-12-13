@@ -9,14 +9,14 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const parts = @import("parts.zig");
 const shape_mod = @import("shape.zig");
 
 pub const Options = struct {
     /// The tint, its border and the icon's color, as the kit's statuses;
     /// neutral takes the theme's accent.
-    status: kit.Status = .neutral,
+    status: theme.Status = .neutral,
     /// The color, over the status's.
     color: ?ui.Color = null,
     /// Off, the tile is the theme's surface and border, its icon muted or
@@ -70,7 +70,7 @@ pub const IconTileOpen = struct {
 /// The tile, open for an icon the caller draws.
 pub fn iconTileOpen(c: *ui.Context, opts: Options) IconTileOpen {
     const k = opts.scale;
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const col = parts.statusColor(t, opts.status, opts.color, .accent);
     const size = opts.size * k;
     var tile = ui.div(c).w(size).h(size).rounded((opts.radius orelse shape_mod.corner(opts.size * 0.28)) * k).center()
@@ -113,7 +113,7 @@ test "a lit tile is tinted in its status's color, and unlit the surface with a m
     try t.init(std.testing.allocator, .init(&x, Tiles.view), .{ .width = 200, .height = 80 });
     defer t.deinit();
     t.settle(1);
-    const tk = kit.tokens(&t.ctx);
+    const tk = theme.tokens(&t.ctx);
     var n = t.ctx.nodes.items[x.tile];
     try std.testing.expectEqual(tk.warning.alpha(0.12), n.style.background.?);
     try std.testing.expectEqual(tk.warning, iconOf(&t).color);

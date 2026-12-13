@@ -12,7 +12,8 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
+const tips = @import("tooltip.zig");
 const measure = @import("measure.zig");
 const parts = @import("parts.zig");
 const tile_mod = @import("icon_tile.zig");
@@ -31,12 +32,12 @@ pub const Options = struct {
     subtitle_mono: bool = false,
     /// The tile's color, as the kit's statuses; neutral takes the theme's
     /// accent. `color` goes over it.
-    status: kit.Status = .neutral,
+    status: theme.Status = .neutral,
     color: ?ui.Color = null,
     /// The title's size: the kit's text at `size` and two points;
     /// `text_size` in points, over it. The subtitle is three points under
     /// the title.
-    size: kit.Size = .md,
+    size: theme.Size = .md,
     text_size: ?f32 = null,
     /// The title's level as a heading to a screen reader, 1 to 6: 1 for a
     /// window's or a pane's title, more for one under another heading.
@@ -56,7 +57,7 @@ pub const Options = struct {
 /// goes at its end; the caller ends it.
 pub fn header(c: *ui.Context, opts: Options) ui.Div {
     const k = opts.scale;
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const size = opts.text_size orelse opts.size.text() + 2;
     var bar = ui.div(c).row().wFull().itemsCenter().gap(opts.gap * k);
     var tile = opts.tile;
@@ -70,7 +71,7 @@ pub fn header(c: *ui.Context, opts: Options) ui.Div {
         const box = ui.div(c).row();
         defer box.end();
         if (opts.icon.len > 0) tile_mod.iconTile(c, opts.icon, tile);
-        kit.tooltip(c, parts.still(c, box), opts.title, .{ .placement = .right });
+        tips.show(c, parts.still(c, box), opts.title, .{ .placement = .right });
         ui.access.describe(c, box.index, .{ .role = .static_text, .label = opts.title, .header = true, .level = opts.heading_level });
         return bar;
     }
@@ -93,7 +94,7 @@ fn line(c: *ui.Context, text: []const u8, style: ui.TextStyle, level: u8) void {
     const box = ui.div(c).row().wFull();
     defer box.end();
     ui.text(c, text, cut);
-    if (measure.cutOff(c, text, cut)) kit.tooltip(c, parts.still(c, box), text, .{});
+    if (measure.cutOff(c, text, cut)) tips.show(c, parts.still(c, box), text, .{});
     ui.access.describe(c, box.index, .{ .role = .static_text, .label = text, .header = level > 0, .level = level });
 }
 
@@ -120,7 +121,7 @@ test "a header's tile, title and subtitle lead, and what the caller adds sits at
     try t.init(std.testing.allocator, .init(&x, Pane.view), .{ .width = 420, .height = 80 });
     defer t.deinit();
     t.settle(1);
-    try std.testing.expectEqual(kit.tokens(&t.ctx).success.alpha(0.12), t.ctx.nodes.items[x.tile].style.background.?);
+    try std.testing.expectEqual(theme.tokens(&t.ctx).success.alpha(0.12), t.ctx.nodes.items[x.tile].style.background.?);
     const title = t.findText("Backups").?;
     const sub = t.findText("~/Documents").?;
     try std.testing.expect(title.x > 40 and sub.y > title.y);

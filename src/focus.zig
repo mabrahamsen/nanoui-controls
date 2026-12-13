@@ -7,13 +7,13 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 
 /// The ring around a control that has the keyboard: the app's
 /// (`c.focus_ring`), so every focusable box shows the keyboard alike, or
 /// else the theme's accent.
 pub fn ring(c: *ui.Context) ui.Color {
-    return ringIn(c, kit.tokens(c).primary.alpha(0.6));
+    return ringIn(c, theme.tokens(c).primary.alpha(0.6));
 }
 
 /// The ring for a control tinted its own way: the app's, or else `color`.

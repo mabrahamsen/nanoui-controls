@@ -1,17 +1,29 @@
-//! The controls' own buttons: the kit's, which Tab passes by, made
-//! focusable and named. Tab reaches one (not a disabled one), Enter or
-//! Space presses it, its ring shows as `setFocusRingShows` says, and a
-//! screen reader hears its words, not its symbol. Not a control of its
-//! own: they go once the kit's buttons take the keyboard and a name.
+//! The controls' own buttons, in the kit's look: a variant (`.default`,
+//! `.primary` or `.ghost`), a size, an icon before the title or alone.
+//! Tab reaches one (not a disabled one), Enter or Space presses it, its
+//! ring shows as `setFocusRingShows` says, a screen reader hears its
+//! words, not its symbol, and its lengths follow the control's `scale`.
+//! Hover lightens it, a press gives a little and it springs back (held
+//! still under Reduce Motion). Not a control of its own.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
+const tips = @import("tooltip.zig");
 const focus = @import("focus.zig");
 
+pub const Variant = enum {
+    /// The surface, edged and lifted a little.
+    default,
+    /// The accent, its words in the accent's text.
+    primary,
+    /// Clear until the pointer is on it.
+    ghost,
+};
+
 pub const Options = struct {
-    variant: @FieldType(kit.ButtonOptions, "variant") = .default,
-    size: kit.Size = .sm,
+    variant: Variant = .default,
+    size: theme.Size = .sm,
     /// An SF Symbol before the title, or alone in an `iconButton`.
     icon: []const u8 = "",
     /// What a screen reader calls it; empty takes its title, or else its
@@ -24,6 +36,14 @@ pub const Options = struct {
     /// `setFocusRingShows` says: for a button that goes as it is pressed,
     /// a toast's.
     keep_keyboard: bool = false,
+    /// Reached by Tab. False where the control around it takes the
+    /// keyboard and moves through its buttons itself (a pager's).
+    focusable: bool = true,
+    /// Said to a screen reader to be the one chosen (a pager's page).
+    selected: bool = false,
+    /// As wide as the box it is in, its words centered with no padding
+    /// (a pager's number in its slot).
+    fill: bool = false,
     /// Multiplies its lengths and its icon, as the control's it is in;
     /// its text zooms with the app.
     scale: f32 = 1,
@@ -32,37 +52,62 @@ pub const Options = struct {
 /// A button reading `title`; its interaction, `clicked` by a click, or by
 /// Enter or Space while it has the keyboard.
 pub fn button(c: *ui.Context, title: []const u8, opts: Options) ui.Interaction {
-    // The kit's button is the next box: its index, to make it focusable.
-    const index: u32 = @intCast(c.nodes.items.len);
+    const t = theme.tokens(c);
+    const k = opts.scale;
+    const size = opts.size.text();
+    const h = opts.size.height() * k;
+    var d = ui.div(c).row().itemsCenter().justifyCenter().gap(size * 0.45 * k).control().h(h).rounded(t.radius * k);
+    d = if (opts.fill) d.wFull() else if (title.len == 0) d.w(h) else d.px(size * 0.95 * k);
+    const n = c.node(d.index);
     const was = c.focus;
-    const o: kit.ButtonOptions = .{ .variant = opts.variant, .size = opts.size, .icon = opts.icon, .disabled = opts.disabled, .tooltip = opts.tooltip };
-    var it = if (title.len == 0) kit.iconButton(c, opts.icon, o) else kit.button(c, title, o);
-    // A press on a box that isn't focusable takes the keyboard from where
-    // it was; this one is, and says itself where the keyboard goes.
-    c.focus = was;
-    if (index >= c.nodes.items.len or c.nodes.items[index].id != it.id) return it;
-    scaleBox(c, index, opts.scale);
-    const name = if (opts.label.len > 0) opts.label else if (title.len > 0) title else opts.tooltip;
-    ui.access.describe(c, index, .{ .role = .button, .label = name, .enabled = !opts.disabled });
-    if (opts.disabled) return it;
-    var own = focus.button(c, index, true);
-    if (opts.keep_keyboard and c.input.pressed and was != own.id and c.focus == own.id) {
+    var it = if (opts.disabled) d.interaction() else focus.button(c, d.index, opts.focusable);
+    if (opts.keep_keyboard and c.input.pressed and was != it.id and c.focus == it.id) {
         c.focus = was;
-        own.focused = false;
+        it.focused = false;
     }
-    if (focus.showRing(c, own.focused)) {
-        const n = c.node(index);
-        n.style.border = focus.ring(c);
-        n.style.border_width = focus.ringWidth(c);
+    {
+        defer d.end();
+        const name = if (opts.label.len > 0) opts.label else if (title.len > 0) title else opts.tooltip;
+        ui.access.describe(c, d.index, .{ .role = .button, .label = name, .enabled = !opts.disabled, .selected = opts.selected });
+        const live = !opts.disabled;
+        const hover = c.animate(it.id, 0, if (live and it.hovered) 1 else 0, 20);
+        const press = c.animate(it.id, 1, if (live and it.pressed) 1 else 0, 30);
+        // Hover lightens the accent and fills the others; a press darkens
+        // the accent and the surface.
+        n.style.background = switch (opts.variant) {
+            .primary => t.primary.mix(.white, hover * 0.1).mix(.black, press * 0.12),
+            .default => t.surface.mix(t.surface_hover, hover).mix(t.border, press * 0.5),
+            .ghost => t.surface_hover.alpha(hover * t.surface_hover.a),
+        };
+        if (opts.variant == .default) {
+            n.style.border = t.border;
+            n.style.shadow = .{ .color = t.shadow.alpha(0.4), .blur = 2, .y = 1 };
+        }
+        if (focus.showRing(c, it.focused)) {
+            n.style.border = focus.ring(c);
+            n.style.border_width = focus.ringWidth(c);
+        }
+        // Disabled and enabled fade into each other.
+        n.style.opacity = ui.motion.number(c, "opacity", if (opts.disabled) focus.dimmed else 1, .{ .tween = .{ .duration = 0.2, .ease = .ease_out } });
+        const scale_to: f32 = if (c.reduced_motion or !live) 1 else if (it.pressed) 0.965 else 1;
+        n.style.scale = if (c.reduced_motion) 1 else ui.motion.number(c, "scale", scale_to, .{ .spring = ui.motion.Spring.bouncy });
+        const fg = if (opts.variant == .primary) t.primary_foreground else t.foreground;
+        // Alone, the symbol is centered in the whole square, by its drawn
+        // bounds rather than its advance and baseline.
+        if (opts.icon.len > 0) ui.icon(c, opts.icon, .{ .size = size * k, .weight = .medium, .color = fg, .frame = if (title.len == 0 and !opts.fill) h else null });
+        if (title.len > 0) ui.text(c, title, .{ .size = size, .weight = .medium, .color = fg });
     }
-    if (own.clicked and !it.clicked) c.changed = true;
-    it.clicked = it.clicked or own.clicked;
-    it.focused = own.focused;
+    if (opts.tooltip.len > 0) tips.show(c, it, opts.tooltip, .{});
+    if (opts.disabled) {
+        it.clicked = false;
+        it.pressed = false;
+    }
+    if (it.clicked) c.changed = true;
     return it;
 }
 
-/// A square button showing only `icon`. Name it with `label` or a
-/// `tooltip`.
+/// A square button showing only `icon`, ghost unless it says. Name it
+/// with `label` or a `tooltip`.
 pub fn iconButton(c: *ui.Context, icon: []const u8, opts: Options) ui.Interaction {
     var o = opts;
     o.icon = icon;
@@ -74,31 +119,6 @@ pub fn iconButton(c: *ui.Context, icon: []const u8, opts: Options) ui.Interactio
 /// closes a callout or a toast, at `scale` `k`.
 pub fn closeButton(c: *ui.Context, text: []const u8, keep_keyboard: bool, k: f32) ui.Interaction {
     return iconButton(c, "xmark", .{ .size = .xs, .label = text, .tooltip = text, .keep_keyboard = keep_keyboard, .scale = k });
-}
-
-/// The kit's button in box `index` at `k` times its lengths: its height,
-/// a width in points, its padding, gap and corners, and its icons, which
-/// nanoui draws at the size they are given; its text zooms with the app.
-pub fn scaleBox(c: *ui.Context, index: u32, k: f32) void {
-    if (k == 1) return;
-    const s = &c.node(index).style;
-    if (s.height == .px) s.height = .{ .px = s.height.px * k };
-    if (s.width == .px) s.width = .{ .px = s.width.px * k };
-    s.padding = .{ .top = s.padding.top * k, .right = s.padding.right * k, .bottom = s.padding.bottom * k, .left = s.padding.left * k };
-    s.gap *= k;
-    s.radius *= k;
-    var i = c.node(index).first_child;
-    while (i < c.nodes.items.len) : (i = c.node(i).next) {
-        const n = c.node(i);
-        switch (n.content) {
-            .icon => |*icon| {
-                icon.size *= k;
-                if (n.style.width == .px) n.style.width = .{ .px = n.style.width.px * k };
-                if (n.style.height == .px) n.style.height = .{ .px = n.style.height.px * k };
-            },
-            else => {},
-        }
-    }
 }
 
 test "a button is reached by Tab, pressed with Enter or Space, and named by its words" {

@@ -8,7 +8,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const chart = @import("chart.zig");
 const bars_mod = @import("bars.zig");
 const ticks_mod = @import("ticks.zig");
@@ -87,7 +87,7 @@ pub const Trend = struct {
 /// slot stays empty, and it doesn't count toward the peak. Returns its
 /// scale, for the caller to show elsewhere ("peak 42 ms").
 pub fn trend(c: *ui.Context, values: []const f32, opts: Options) Trend {
-    const col = opts.color orelse kit.tokens(c).primary;
+    const col = opts.color orelse theme.tokens(c).primary;
     const shown = @min(values.len, opts.capacity);
     const skip = values.len - shown;
     const head = if (values.len > 0) opts.head % values.len else 0;

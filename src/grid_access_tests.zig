@@ -4,7 +4,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const g_mod = @import("grid.zig");
 const grid = g_mod.grid;
 const Column = g_mod.Column;
@@ -184,12 +184,12 @@ test "each row says the color it is drawn in, and a selected or hovered row's de
     var t: ui.Tester = undefined;
     try start(&x, &t);
     defer t.deinit();
-    for ([_]ui.Theme{ ui.Theme.light, ui.Theme.dark_theme }) |theme| {
-        t.theme = theme;
+    for ([_]ui.Theme{ ui.Theme.light, ui.Theme.dark_theme }) |th| {
+        t.theme = th;
         t.ctx.focus = 0;
         t.moveTo(390, 290);
         t.settle(1);
-        const tk = kit.tokens(&t.ctx);
+        const tk = theme.tokens(&t.ctx);
         // Plain, the theme's background; selected and grey without the
         // keyboard, the selection over it.
         try std.testing.expectEqual(tk.background, x.tints[0]);

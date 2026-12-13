@@ -5,8 +5,8 @@
 //! has the keyboard (a click on it, or Tab), Left and Right do too, and
 //! Home and End go to the first and last page.
 //!
-//! It is made of the kit's buttons, as `kit.pagination` is, and adds to
-//! it the keyboard, a name for each button a screen reader says, and how
+//! It is made of buttons, as `kit.pagination` is, and adds to it the
+//! keyboard, a name for each button a screen reader says, and how
 //! many pages around the current one are numbered. It keeps its width
 //! from page to page, so the arrows stay under the pointer: it always
 //! shows as many numbers and ellipses, each as wide as the widest number.
@@ -17,7 +17,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const focus = @import("focus.zig");
 const buttons = @import("buttons.zig");
 const shape_mod = @import("shape.zig");
@@ -27,7 +27,7 @@ pub const Options = struct {
     /// the first and the last; the rest are an ellipsis.
     around: usize = 1,
     /// The buttons' size, as the kit's.
-    size: kit.Size = .sm,
+    size: theme.Size = .sm,
     /// What a screen reader calls the arrows, and a page's number after
     /// `page_text` ("Page 3").
     previous_text: []const u8 = "Previous page",
@@ -45,7 +45,7 @@ pub const Options = struct {
 /// returns whether it changed: the user moved it, or it was past the last
 /// page and moved back to it.
 pub fn pager(c: *ui.Context, page: *usize, pages: usize, opts: Options) bool {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     if (pages == 0) return false;
     // A page past the end, as when the pages grow fewer, moves to the last:
     // a change, as a click is.
@@ -114,7 +114,7 @@ fn slot(k: usize, current: usize, pages: usize, around: usize) ?usize {
 /// A number's width: room for the widest of `pages`' digits as many times
 /// as it has them, so no number is wider, and at least a square; its
 /// lengths multiplied by `k`, the text zoomed already.
-fn slotWidth(c: *ui.Context, pages: usize, size: kit.Size, k: f32) f32 {
+fn slotWidth(c: *ui.Context, pages: usize, size: theme.Size, k: f32) f32 {
     const style: ui.TextStyle = .{ .size = size.text(), .weight = .medium };
     var digit: f32 = 0;
     for ("0123456789") |d| digit = @max(digit, c.text.width(&.{d}, style));
@@ -140,24 +140,16 @@ fn keys(c: *ui.Context, page: *usize, pages: usize) void {
     }
 }
 
-/// One of the pager's buttons, a kit button: an arrow (`icon`) or a
-/// number (`text`) `width` wide, the current page primary, a page past
-/// the ends disabled; a screen reader calls it `label`. True when clicked.
+/// One of the pager's buttons: an arrow (`icon`) or a number (`text`)
+/// `width` wide, the current page primary, a page past the ends disabled;
+/// a screen reader calls it `label`. Tab passes it by: the pager takes
+/// the keyboard. True when clicked.
 fn button(c: *ui.Context, icon: []const u8, text: []const u8, label: []const u8, current: bool, disabled: bool, width: ?f32, opts: Options) bool {
     ui.key(c, label);
     const box = if (width) |w| ui.div(c).w(w) else null;
     defer if (box) |b| b.end();
-    // The kit's button is the next box: its index, to name it.
-    const index: u32 = @intCast(c.nodes.items.len);
-    const o: kit.ButtonOptions = .{ .size = opts.size, .variant = if (current) .primary else .ghost, .disabled = disabled, .full_width = width != null };
-    const it = if (icon.len > 0) kit.iconButton(c, icon, o) else kit.button(c, text, o);
-    if (index < c.nodes.items.len and c.nodes.items[index].id == it.id) {
-        ui.access.describe(c, index, .{ .label = label, .selected = current, .enabled = !disabled });
-        const n = c.node(index);
-        buttons.scaleBox(c, index, opts.scale);
-        // The slot is its width: the number centers in it, unpadded.
-        if (width != null) n.style.padding = .{};
-    }
+    const o: buttons.Options = .{ .size = opts.size, .variant = if (current) .primary else .ghost, .label = label, .disabled = disabled, .focusable = false, .selected = current, .fill = width != null, .scale = opts.scale };
+    const it = if (icon.len > 0) buttons.iconButton(c, icon, o) else buttons.button(c, text, o);
     return it.clicked and !current;
 }
 
@@ -168,7 +160,7 @@ fn gap(c: *ui.Context, at: usize, w: f32, opts: Options) void {
     const d = ui.div(c).row().center().h(opts.size.height() * opts.scale).w(w);
     defer d.end();
     ui.access.hide(c, d.index);
-    ui.text(c, "…", .{ .size = opts.size.text(), .color = kit.tokens(c).muted });
+    ui.text(c, "…", .{ .size = opts.size.text(), .color = theme.tokens(c).muted });
 }
 
 const Pages = struct {

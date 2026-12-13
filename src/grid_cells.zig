@@ -3,7 +3,8 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
+const tips = @import("tooltip.zig");
 const Grid = @import("grid.zig").Grid;
 const lay_mod = @import("grid_layout.zig");
 const widths_mod = @import("grid_widths.zig");
@@ -87,7 +88,7 @@ pub fn tooltip(g: *Grid, b: ui.Div, i: usize) void {
     const visible = g.lay.frozen == i or c.input.mouse.x >= g.lay.left + g.lay.clip_x;
     const over = g.row_hovered and visible and rect.contains(c.input.mouse);
     const text = ui.access.textOf(c, c.alloc(), b.index) catch return;
-    kit.tooltip(c, .{ .id = id, .rect = rect, .hovered = over, .pressed = false, .clicked = false, .focused = false }, text, .{});
+    tips.show(c, .{ .id = id, .rect = rect, .hovered = over, .pressed = false, .clicked = false, .focused = false }, text, .{});
 }
 
 pub fn endCut(g: *Grid) void {
@@ -110,7 +111,7 @@ pub fn lines(g: *Grid) void {
     const l = g.lay;
     const k = g.opts.scale;
     const h = lay_mod.rowHeight(g.opts) * k;
-    const border = kit.tokens(c).border;
+    const border = theme.tokens(c).border;
     const half = g.opts.column_gap * k / 2;
     if (g.opts.column_lines) {
         if (g.cut == null) g.cut = ui.div(c).absolute().offset(l.clip_x, 0).w(@max(0, l.view - l.clip_x)).h(h).clip();

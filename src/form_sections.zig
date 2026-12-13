@@ -3,7 +3,7 @@
 //! a control of its own.
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const focus = @import("focus.zig");
 const parts = @import("parts.zig");
 const surface = @import("surface.zig");
@@ -57,7 +57,7 @@ pub fn note(f: *Form, text: []const u8) void {
     closeCard(f);
     const n = ui.div(c).wFull().px(if (f.opts.grouped) cardPadding(f) else 0).pt(if (f.opts.grouped) 0 else 2 * k);
     defer n.end();
-    ui.text(c, text, .{ .size = f.opts.size.text() - 1.5, .color = kit.tokens(c).muted, .wrap = true });
+    ui.text(c, text, .{ .size = f.opts.size.text() - 1.5, .color = theme.tokens(c).muted, .wrap = true });
     // The rows after it start a card of their own, with no line above.
     f.any = false;
     f.started = true;
@@ -68,9 +68,9 @@ pub fn note(f: *Form, text: []const u8) void {
 fn head(f: *Form, title: []const u8, opts: HeadingOptions, open: ?*bool) void {
     const c = f.c;
     const k = f.opts.scale;
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const text = f.opts.size.text();
-    const tint: ?ui.Color = if (opts.status == .neutral) null else kit.statusColor(t, opts.status);
+    const tint: ?ui.Color = if (opts.status == .neutral) null else theme.statusColor(t, opts.status);
     f.card_border = if (tint) |col| col.alpha(0.5) else null;
     if (open != null) ui.key(c, c.print("form-heading-{s}", .{title}));
     // Grouped, in line with the labels in the card under it.
@@ -121,7 +121,7 @@ fn ownPadding(f: *const Form) f32 {
 /// Opens a card for the rows to come, if the form is grouped and none is.
 pub fn openCard(f: *Form) void {
     if (!f.opts.grouped or f.card != null) return;
-    const t = kit.tokens(f.c);
+    const t = theme.tokens(f.c);
     f.card = surface.open(f.c, f.opts.card, .{
         .fill = t.surface,
         .border = f.card_border orelse t.border,

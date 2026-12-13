@@ -15,7 +15,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const chart = @import("chart.zig");
 const shape_mod = @import("shape.zig");
 
@@ -68,7 +68,7 @@ pub fn meter(c: *ui.Context, value: f32, opts: Options) void {
     const k = opts.scale;
     // Its place between `min` and `max`; none for one that isn't a number.
     const v = chart.level(value, opts.min, opts.max) orelse 0;
-    const lit = opts.color orelse kit.tokens(c).primary;
+    const lit = opts.color orelse theme.tokens(c).primary;
     const off = opts.track orelse chart.track(c);
     const n: f32 = @floatFromInt(opts.segments);
     const strip = opts.gap == 0 and (opts.radius orelse 1) > 0;
@@ -120,7 +120,7 @@ pub fn meter(c: *ui.Context, value: f32, opts: Options) void {
     const labels = ui.div(c).row().wFull().gap(opts.zone_gap * k);
     defer labels.end();
     ui.access.hide(c, labels.index);
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     for (opts.zones[0..zones], 0..) |label, z| {
         const cell = chart.weighted(ui.div(c).w(0).row().justifyCenter(), @floatFromInt(zoneSize(z, zones, opts.segments)));
         defer cell.end();

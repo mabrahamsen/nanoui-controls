@@ -155,6 +155,8 @@ fn expectView(name: []const u8, view: ui.View, setup: Setup) !void {
     if (setup.over) |text| {
         const r = t.findText(text).?;
         t.moveTo(r.x + r.w / 2, r.y + r.h / 2);
+        // Rested long enough for a tooltip.
+        t.advance(0.6);
         t.settle(1);
     }
     if (setup.at) |p| {
@@ -164,6 +166,7 @@ fn expectView(name: []const u8, view: ui.View, setup: Setup) !void {
     if (setup.cell) |cell| {
         const row = t.findText(cell[1]).?;
         t.moveTo(t.findText(cell[0]).?.x + 6, row.y + row.h / 2);
+        t.advance(0.6);
         t.settle(1);
     }
     const pixels = try t.render(gpa);

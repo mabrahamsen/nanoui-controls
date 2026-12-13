@@ -3,7 +3,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const card_choice = @import("card_choice.zig");
 
 const names = [_][]const u8{ "House", "Paper", "Panel", "Contrast", "Night" };
@@ -150,7 +150,7 @@ test "the chosen card is tinted and outlined in the accent" {
     var t: ui.Tester = undefined;
     try start(&x, &t);
     defer t.deinit();
-    const tk = kit.tokens(&t.ctx);
+    const tk = theme.tokens(&t.ctx);
     var outlined: usize = 0;
     for (t.ctx.nodes.items) |n| if (n.style.border) |b| if (std.meta.eql(b, tk.primary) and n.style.border_width == 2) {
         outlined += 1;

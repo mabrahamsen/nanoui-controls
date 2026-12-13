@@ -12,7 +12,8 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
+const tips = @import("tooltip.zig");
 const parts = @import("parts.zig");
 const shape_mod = @import("shape.zig");
 
@@ -37,7 +38,7 @@ pub const Shape = enum {
 
 pub const Options = struct {
     /// The color, as the kit's statuses; neutral takes the theme's accent.
-    status: kit.Status = .neutral,
+    status: theme.Status = .neutral,
     /// The label's, the tint's and the border's color, over the status's.
     /// A status's own color is the tint's and the border's, and the label
     /// takes a shade of it that reads (`text_contrast`).
@@ -46,7 +47,7 @@ pub const Options = struct {
     shape: Shape = .capsule,
     /// The label's size, as the kit's tag: a point under the kit's text at
     /// that size. Its padding, gap and corners follow it.
-    size: kit.Size = .xs,
+    size: theme.Size = .xs,
     /// The label's size in points, over `size`'s; the lengths still follow
     /// `size`.
     text_size: ?f32 = null,
@@ -99,7 +100,7 @@ pub fn pillOpen(c: *ui.Context, label: []const u8, opts: Options) ui.Div {
 /// pill in a theme's color and gives its label a shade that reads.
 pub fn inked(c: *ui.Context, label: []const u8, opts: Options, given: ?ui.Color) ui.Div {
     const k = opts.scale;
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const col = parts.statusColor(t, opts.status, opts.color, .accent);
     // The label in a shade that reads on the tint; a color the caller
     // gives, as it is.
@@ -131,7 +132,7 @@ pub fn inked(c: *ui.Context, label: []const u8, opts: Options, given: ?ui.Color)
     // tooltip, before what the tooltip says of it.
     const cut = opts.max_width != null and if (c.rects.get(c.node(text.index).id)) |r| r.w + 0.5 < c.text.width(label, style) else false;
     const tip = if (cut and opts.tooltip.len > 0) c.print("{s} — {s}", .{ label, opts.tooltip }) else if (cut) label else opts.tooltip;
-    if (tip.len > 0) kit.tooltip(c, parts.still(c, p), tip, .{});
+    if (tip.len > 0) tips.show(c, parts.still(c, p), tip, .{});
     return p;
 }
 
@@ -151,7 +152,7 @@ pub const Lengths = struct {
 /// measure a pill before drawing it.
 pub fn lengths(opts: Options) Lengths {
     // 1 at `.xs`, the size the lengths were drawn for.
-    const f = opts.size.text() / kit.Size.xs.text();
+    const f = opts.size.text() / theme.Size.xs.text();
     return .{
         .text = opts.text_size orelse opts.size.text() - 1,
         .px = opts.px orelse 9 * f,

@@ -3,6 +3,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const theme = @import("theme.zig");
 const kit = nanoui.kit;
 const form_mod = @import("form.zig");
 const form = form_mod.form;
@@ -42,12 +43,12 @@ test "a form's caption labels are drawn as a caption draws its text, and its col
     defer t.deinit();
     t.settle(2);
     const caption = styleOf(&t, "LINK");
-    try std.testing.expectEqual(kit.Size.xs.text() - 1, caption.size);
+    try std.testing.expectEqual(theme.Size.xs.text() - 1, caption.size);
     try std.testing.expectEqual(ui.Weight.semibold, caption.weight);
-    try std.testing.expectEqual(kit.tokens(&t.ctx).muted, caption.color.?);
+    try std.testing.expectEqual(theme.tokens(&t.ctx).muted, caption.color.?);
     // The values keep the form's text, and line up after the column, as
     // wide as the widest caption.
-    try std.testing.expectEqual(kit.Size.md.text(), styleOf(&t, "USB 3.2").size);
+    try std.testing.expectEqual(theme.Size.md.text(), styleOf(&t, "USB 3.2").size);
     const usb = t.findText("USB 3.2").?;
     try std.testing.expectEqual(usb.x, t.findText("40 Gb/s").?.x);
     const widest = t.findText("THUNDERBOLT").?;
@@ -56,7 +57,7 @@ test "a form's caption labels are drawn as a caption draws its text, and its col
     // Plain, the labels are the form's text.
     x.label_style = .plain;
     t.settle(2);
-    try std.testing.expectEqual(kit.Size.md.text(), styleOf(&t, "LINK").size);
+    try std.testing.expectEqual(theme.Size.md.text(), styleOf(&t, "LINK").size);
 }
 
 test "an open property's pill follows its value, which is cut short before it, and it is heard as label and value" {
@@ -88,7 +89,7 @@ test "an open property's pill follows its value, which is cut short before it, a
     const after = t.findText("TUNNELED").?;
     try std.testing.expect(after.x >= cut.x + cut.w and after.x + after.w <= 300.5);
     t.moveTo(cut.x + 10, cut.y + cut.h / 2);
-    t.settle(2);
+    t.advance(2);
     try std.testing.expect(t.hasText(long));
 }
 
@@ -158,7 +159,7 @@ test "a form's rows are as tall as their text with no least height, or as tall a
     try t.init(std.testing.allocator, .init(&x, Dense.view), .{ .width = 420, .height = 200 });
     defer t.deinit();
     t.settle(2);
-    const value: ui.TextStyle = .{ .size = kit.Size.sm.text(), .mono = true };
+    const value: ui.TextStyle = .{ .size = theme.Size.sm.text(), .mono = true };
     const line = t.ctx.text.lineHeight(value);
     const step = t.findText("/Volumes/Backups").?.y - t.findText("USB 3.2").?.y;
     try std.testing.expectApproxEqAbs(line + 4, step, 0.5);
@@ -177,7 +178,7 @@ test "a form's rows are as tall as their text with no least height, or as tall a
     x.opts.min_row_height = null;
     t.settle(2);
     const kit_step = t.findText("/Volumes/Backups").?.y - t.findText("USB 3.2").?.y;
-    try std.testing.expectApproxEqAbs(kit.Size.sm.height() + 4, kit_step, 0.5);
+    try std.testing.expectApproxEqAbs(theme.Size.sm.height() + 4, kit_step, 0.5);
 }
 
 test "a row with no least height grows to what it holds" {
@@ -218,7 +219,7 @@ test "a form's labels can be monospaced, plain or as captions, and its column fi
     x.label_style = .plain;
     t.settle(2);
     try std.testing.expect(styleOf(&t, "LINK").mono);
-    try std.testing.expectEqual(kit.Size.md.text(), styleOf(&t, "LINK").size);
+    try std.testing.expectEqual(theme.Size.md.text(), styleOf(&t, "LINK").size);
 }
 
 /// A property and an open one, each with the words of what follows its

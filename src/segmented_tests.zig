@@ -4,7 +4,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const seg_mod = @import("segmented.zig");
 const segmented = seg_mod.segmented;
 const Choice = @import("choices.zig").Choice;
@@ -156,15 +156,15 @@ test "an option that alerts with no count has a dot in the danger color, and is 
 }
 
 test "an alerting option's dot on the chosen segment is in its text color, which reads on the accent" {
-    for ([_]ui.Theme{ ui.Theme.light, ui.Theme.dark_theme }) |theme| {
+    for ([_]ui.Theme{ ui.Theme.light, ui.Theme.dark_theme }) |th| {
         var x: Alerting = .{ .index = 0 };
         var t: ui.Tester = undefined;
-        try t.init(std.testing.allocator, .init(&x, Alerting.view), .{ .width = 420, .height = 80, .theme = theme });
+        try t.init(std.testing.allocator, .init(&x, Alerting.view), .{ .width = 420, .height = 80, .theme = th });
         defer t.deinit();
         t.settle(1);
         var buf: [4]ui.Rect = undefined;
         try std.testing.expectEqual(@as(usize, 0), @import("tab_strip_tests.zig").dots(&t, &buf).len);
-        const tk = kit.tokens(&t.ctx);
+        const tk = theme.tokens(&t.ctx);
         var dots: usize = 0;
         for (t.ctx.nodes.items) |node| if (node.style.background) |bg| if (std.meta.eql(bg, tk.primary_foreground) and t.ctx.rects.get(node.id).?.w == 6) {
             dots += 1;
@@ -172,7 +172,7 @@ test "an alerting option's dot on the chosen segment is in its text color, which
         try std.testing.expectEqual(@as(usize, 1), dots);
         // A mark reads at 3:1 on what is behind it; the danger color didn't.
         try std.testing.expect(parts.contrast(tk.primary_foreground, tk.primary) >= 3);
-        if (!theme.dark) try std.testing.expect(parts.contrast(tk.danger, tk.primary) < 1.5);
+        if (!th.dark) try std.testing.expect(parts.contrast(tk.danger, tk.primary) < 1.5);
     }
 }
 
@@ -189,7 +189,7 @@ test "segmentedOf keeps an enum's value, and draws as the index it replaces" {
     try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 300, .height = 60 });
     defer t.deinit();
     t.settle(1);
-    const primary = kit.tokens(&t.ctx).primary;
+    const primary = theme.tokens(&t.ctx).primary;
     var chosen: ?ui.Rect = null;
     for (t.ctx.nodes.items) |n| if (n.style.background) |bg| if (std.meta.eql(bg, primary)) {
         chosen = t.ctx.rects.get(n.id);
@@ -210,7 +210,7 @@ test "a click shows the choice in the frame it is made in" {
     const week = t.findText("Week").?;
     t.click(week.x + 2, week.y + 2);
     for (t.ctx.nodes.items) |n| switch (n.content) {
-        .text => |s| if (std.mem.eql(u8, s.str, "Week")) try std.testing.expectEqual(kit.tokens(&t.ctx).primary_foreground, s.style.color.?),
+        .text => |s| if (std.mem.eql(u8, s.str, "Week")) try std.testing.expectEqual(theme.tokens(&t.ctx).primary_foreground, s.style.color.?),
         else => {},
     };
 }

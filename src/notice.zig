@@ -11,7 +11,8 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
+const loading = @import("loading.zig");
 const parts = @import("parts.zig");
 const Surface = @import("surface.zig").Surface;
 const panel = @import("panel.zig").panel;
@@ -34,14 +35,14 @@ pub const Options = struct {
     description: []const u8 = "",
     /// The title's and the icon's color, as the kit's statuses; neutral
     /// takes the theme's accent and an info icon.
-    status: kit.Status = .neutral,
+    status: theme.Status = .neutral,
     /// The title's and the icon's color, over the status's.
     color: ?ui.Color = null,
     /// The icon's color, over `color`.
     icon_color: ?ui.Color = null,
     /// The title's and the description's size, as the kit's: its text at
     /// that size; `text_size` in points, over it.
-    size: kit.Size = .sm,
+    size: theme.Size = .sm,
     text_size: ?f32 = null,
     /// The icon's size, in points before `scale`.
     icon_size: f32 = 26,
@@ -66,7 +67,7 @@ pub fn notice(c: *ui.Context, opts: Options) void {
 /// A notice, left open after its description for more, such as a button
 /// or a checkbox; the caller ends it.
 pub fn noticeOpen(c: *ui.Context, opts: Options) ui.Div {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const k = opts.scale;
     const col = parts.statusColor(t, opts.status, opts.color, .accent);
     const icon = opts.icon orelse parts.statusIcon(opts.status);
@@ -81,7 +82,7 @@ pub fn noticeOpen(c: *ui.Context, opts: Options) ui.Div {
         ui.icon(c, icon, .{ .size = opts.icon_size * k, .color = col.alpha(0) });
         const over = ui.div(c).absolute().offset(0, 0).wFull().hFull().center();
         defer over.end();
-        kit.spinner(c, .{ .size = @round(opts.icon_size * 0.8 * k), .color = opts.icon_color orelse col });
+        loading.spinner(c, .{ .size = @round(opts.icon_size * 0.8 * k), .color = opts.icon_color orelse col });
     } else ui.icon(c, icon, .{ .size = opts.icon_size * k, .color = opts.icon_color orelse col });
     if (opts.title.len > 0) {
         // Wrapping as the description does, centered, when it is long.

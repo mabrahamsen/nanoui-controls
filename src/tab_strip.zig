@@ -19,7 +19,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const focus = @import("focus.zig");
 const measure = @import("measure.zig");
 const choices_mod = @import("choices.zig");
@@ -29,7 +29,7 @@ const Choice = choices_mod.Choice;
 pub const Options = struct {
     /// The names' size, as the kit's; `text_size` in points, over it. The
     /// badges' text is the kit's at `.xs`.
-    size: kit.Size = .sm,
+    size: theme.Size = .sm,
     text_size: ?f32 = null,
     /// A count past it shows as "999+".
     max_count: usize = 999,
@@ -76,7 +76,7 @@ pub const TabStripOpen = struct {
 
     pub fn end(t: *TabStripOpen) bool {
         t.row.end();
-        ui.div(t.c).wFull().h(1).bg(kit.tokens(t.c).border).end();
+        ui.div(t.c).wFull().h(1).bg(theme.tokens(t.c).border).end();
         t.strip.end();
         return t.group.end(t.c);
     }
@@ -86,7 +86,7 @@ pub const TabStripOpen = struct {
 /// caller `end`s it.
 pub fn tabStripOpen(c: *ui.Context, tabs: []const Choice, index: *usize, opts: Options) TabStripOpen {
     const k = opts.scale;
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const size = opts.text_size orelse opts.size.text();
     var strip = ui.div(c).column().wFull();
     if (opts.disabled) strip = strip.opacity(focus.dimmed);
@@ -243,7 +243,7 @@ const chevron_w: f32 = 20;
 /// that way while there is more; clicked, it leaves the keyboard where it
 /// was. Left out for a screen reader, which reaches each tab.
 fn chevron(c: *ui.Context, icon: []const u8, more: bool, size: f32, k: f32) bool {
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     var b = ui.div(c).w(chevron_w * k).h(chevron_w * k).center().rounded(shape_mod.corner(@max(0, t.radius - 3)) * k);
     defer b.end();
     const was = c.focus;

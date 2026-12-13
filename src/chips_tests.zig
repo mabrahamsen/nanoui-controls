@@ -4,7 +4,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const chips_mod = @import("chips.zig");
 const chipInput = chips_mod.chipInput;
 const chip = chips_mod.chip;
@@ -86,10 +86,10 @@ test "a chip that doesn't read is the danger color and says so; an inherited one
     defer t.deinit();
     // Their labels in a shade of the color that reads at 4.5:1 on its
     // tint over the field, in the light theme and the dark.
-    for ([_]ui.Theme{ ui.Theme.light, ui.Theme.dark_theme }) |theme| {
-        t.theme = theme;
+    for ([_]ui.Theme{ ui.Theme.light, ui.Theme.dark_theme }) |th| {
+        t.theme = th;
         t.settle(1);
-        const tk = kit.tokens(&t.ctx);
+        const tk = theme.tokens(&t.ctx);
         for (t.ctx.nodes.items) |n| switch (n.content) {
             .text => |s| for ([_][]const u8{ "noon", "3:00" }, [_]ui.Color{ tk.danger, tk.muted }) |label, col| {
                 if (!std.mem.eql(u8, s.str, label)) continue;
@@ -395,10 +395,10 @@ test "a chip longer than its field is cut short within it, keeps its ×, shows w
     try std.testing.expect(said);
     // Whole in a tooltip under the pointer.
     t.moveTo(label.?.x + 4, label.?.y + 2);
-    t.settle(2);
+    t.advance(2);
     try std.testing.expect(t.hasText(long));
     // Its × still removes it.
     t.click(close.?.x + close.?.w / 2, close.?.y + close.?.h / 2);
-    t.settle(1);
+    t.advance(1);
     try std.testing.expectEqual(@as(?usize, 0), x.removed);
 }

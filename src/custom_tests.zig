@@ -5,6 +5,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const theme = @import("theme.zig");
 const kit = nanoui.kit;
 const controls = @import("controls.zig");
 const custom = controls.custom;
@@ -25,7 +26,7 @@ const Tile = struct {
         const root = ui.div(c).column().w(240).p(8).gap(8);
         defer root.end();
         _ = kit.button(c, "Before", .{});
-        var box = custom.surface(c, x.card, .{ .fill = kit.tokens(c).surface, .px = 10, .py = 8, .width = .{ .px = 120 } });
+        var box = custom.surface(c, x.card, .{ .fill = theme.tokens(c).surface, .px = 10, .py = 8, .width = .{ .px = 120 } });
         defer box.end();
         x.box = box.index;
         if (x.disabled) box = box.opacity(custom.dimmed);

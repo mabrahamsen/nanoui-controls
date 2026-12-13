@@ -3,6 +3,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const theme = @import("theme.zig");
 const kit = nanoui.kit;
 const strip_mod = @import("tab_strip.zig");
 const choices_mod = @import("choices.zig");
@@ -51,7 +52,7 @@ test "a click or the keys choose a tab, which has an accent bar under it" {
     t.key(.end);
     try std.testing.expectEqual(@as(usize, 3), x.index);
     try std.testing.expectEqual(@as(usize, 3), x.changes);
-    const primary = kit.tokens(&t.ctx).primary;
+    const primary = theme.tokens(&t.ctx).primary;
     const archive = t.findText("Archive").?;
     var bar: ?ui.Rect = null;
     for (t.ctx.nodes.items) |n| if (n.style.background) |bg| if (std.meta.eql(bg, primary)) {
@@ -67,10 +68,10 @@ test "counts are badges, past the most as 999+, alerting in the danger color's t
     try start(&x, &t);
     defer t.deinit();
     try std.testing.expect(t.hasText("3") and t.hasText("999+"));
-    for ([_]ui.Theme{ ui.Theme.light, ui.Theme.dark_theme }) |theme| {
-        t.theme = theme;
+    for ([_]ui.Theme{ ui.Theme.light, ui.Theme.dark_theme }) |th| {
+        t.theme = th;
         t.settle(1);
-        const tk = kit.tokens(&t.ctx);
+        const tk = theme.tokens(&t.ctx);
         const tint = tk.surface.mix(tk.danger, choices_mod.alert_tint);
         var alerted = false;
         for (t.ctx.nodes.items) |n| if (n.style.background) |bg| if (std.meta.eql(bg, tint)) {
@@ -148,7 +149,7 @@ const Alerts = struct {
 
 /// The boxes filled in the danger color: the alerts' dots.
 pub fn dots(t: *ui.Tester, buf: []ui.Rect) []ui.Rect {
-    const danger = kit.tokens(&t.ctx).danger;
+    const danger = theme.tokens(&t.ctx).danger;
     var n: usize = 0;
     for (t.ctx.nodes.items) |node| if (node.style.background) |bg| if (std.meta.eql(bg, danger)) {
         buf[n] = t.ctx.rects.get(node.id).?;

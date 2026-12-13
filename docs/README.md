@@ -6,6 +6,7 @@ A page for each control, or family of controls, and for what they all share: how
 
 ## What the controls share
 
+- [The theme](theme.md): the colors the controls take from the window's theme, and the names for a size and a status.
 - [The keyboard's ring](keyboard.md): when a control's ring shows, and where a click leaves the keyboard.
 - [The app's shape](shape.md): how round the corners the controls choose themselves are, and how strongly they glow.
 - [Surface](surface.md): the look of a box a control draws itself in, kept as a preset.

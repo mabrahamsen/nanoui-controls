@@ -3,6 +3,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const theme = @import("theme.zig");
 const g_mod = @import("grid.zig");
 const grid = g_mod.grid;
 const Column = g_mod.Column;
@@ -220,7 +221,7 @@ test "a heading's chevron can sit in a round well" {
         try t.init(std.testing.allocator, .init(&x, After.view), .{ .width = 700, .height = 300 });
         defer t.deinit();
         t.settle(1);
-        const hover = nanoui.kit.tokens(&t.ctx).surface_hover;
+        const hover = theme.tokens(&t.ctx).surface_hover;
         var wells: usize = 0;
         for (t.ctx.nodes.items) |n| if (n.style.background) |b| if (std.meta.eql(b, hover) and n.style.width == .px and n.style.width.px == 16) {
             wells += 1;

@@ -145,7 +145,7 @@ controls.gauge(c, score, .{ .ramp = &strength, .text = "B", .caption = "62 bits"
 
 ## stat
 
-A figure to read at a glance, in a tile: its label, the figure large, how it changed in a kit tag colored by its `change_status`, and a trend of its `history` under it.
+A figure to read at a glance, in a tile: its label, the figure large, how it changed in a tag colored by its `change_status`, as the kit's, and a trend of its `history` under it.
 
 ```zig
 controls.stat(c, "Requests", "12,480", .{ .change = "+8%", .change_status = .success, .history = per_minute });

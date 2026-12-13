@@ -5,7 +5,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const focus = @import("focus.zig");
 const parts = @import("parts.zig");
 const buttons = @import("buttons.zig");
@@ -138,20 +138,20 @@ test "at rest it is a button named by its label, its text the value and Rename i
     try std.testing.expectEqual(@as(usize, 0), try fields(&t));
     try std.testing.expectEqual(@as(?ui.Color, null), styleOf(&t, e.id).?.background);
     try t.hoverText("Studio");
-    t.settle(2);
+    t.advance(2);
     try std.testing.expect(t.ctx.cursor_hand);
     try std.testing.expect(t.hasText("Rename"));
-    const tk = kit.tokens(&t.ctx);
+    const tk = theme.tokens(&t.ctx);
     try std.testing.expectEqual(@as(?ui.Color, tk.surface_hover), styleOf(&t, e.id).?.background);
     try std.testing.expectEqual(@as(?ui.Color, tk.border), styleOf(&t, e.id).?.border);
     // Without a label, its text names it.
     x.opts = .{};
-    t.settle(1);
+    t.advance(1);
     const plain = (try element(&t, &arena, .button, "Studio")).?;
     try std.testing.expectEqualStrings("", plain.value);
     // A text longer than its room is cut short in it.
     x.set("The backups of every laptop in the office, kept on the server");
-    t.settle(1);
+    t.advance(1);
     const box = t.ctx.rects.get(plain.id).?;
     try std.testing.expectEqual(@as(f32, 284), box.w);
     for (t.ctx.nodes.items) |n| switch (n.content) {
@@ -189,7 +189,7 @@ test "a click turns it into a field in the accent's frame, its text exactly wher
         try std.testing.expectEqual(before.y, after.y);
         try std.testing.expectEqual(before.h, after.h);
         // The frame takes the accent.
-        try std.testing.expectEqual(@as(?ui.Color, kit.tokens(&t.ctx).primary), styleOf(&t, own).?.border);
+        try std.testing.expectEqual(@as(?ui.Color, theme.tokens(&t.ctx).primary), styleOf(&t, own).?.border);
         // All of it selected: what is typed replaces it.
         t.typeText("Lab");
         t.frame();
@@ -359,7 +359,7 @@ test "the same text, or spaces around it, returns nothing; an empty text goes ba
     try std.testing.expectEqual(@as(usize, 1), x.commits);
     try std.testing.expectEqualStrings("", x.lastSent());
     try std.testing.expect(t.hasText("Untitled"));
-    try std.testing.expectEqual(kit.tokens(&t.ctx).muted, colorOf(&t, "Untitled").?);
+    try std.testing.expectEqual(theme.tokens(&t.ctx).muted, colorOf(&t, "Untitled").?);
 }
 
 test "the caller's error shows under it while it isn't edited, in a danger shade that reads, said once" {
@@ -371,7 +371,7 @@ test "the caller's error shows under it while it isn't edited, in a danger shade
     defer t.deinit();
     try std.testing.expect(t.hasText("That name is taken."));
     try std.testing.expectEqualStrings("That name is taken.", said(&t));
-    const tk = kit.tokens(&t.ctx);
+    const tk = theme.tokens(&t.ctx);
     const ink = colorOf(&t, "That name is taken.").?;
     try std.testing.expectEqual(parts.readable(tk, tk.danger, 0), ink);
     try std.testing.expect(parts.contrast(ink, tk.background) >= parts.text_contrast);

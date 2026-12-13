@@ -15,7 +15,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const focus = @import("focus.zig");
 const choices_mod = @import("choices.zig");
 const shape_mod = @import("shape.zig");
@@ -25,7 +25,7 @@ pub const Options = struct {
     /// What the group is, said by a screen reader after each option.
     label: []const u8 = "",
     /// The labels' size, as the kit's; `text_size` in points, over it.
-    size: kit.Size = .sm,
+    size: theme.Size = .sm,
     text_size: ?f32 = null,
     /// The group's fill and border; null takes the theme's background and
     /// border.
@@ -51,7 +51,7 @@ pub const Options = struct {
 /// key changed it.
 pub fn segmented(c: *ui.Context, choices: []const Choice, index: *usize, opts: Options) bool {
     const k = opts.scale;
-    const t = kit.tokens(c);
+    const t = theme.tokens(c);
     const size = opts.text_size orelse opts.size.text();
     var group = ui.div(c).row().itemsCenter().gap(2 * k).p(2 * k).rounded(shape_mod.corner(t.radius + 1) * k).bg(opts.background orelse t.background).border(opts.border orelse t.border);
     if (opts.disabled) group = group.opacity(focus.dimmed);

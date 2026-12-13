@@ -5,7 +5,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const theme = @import("theme.zig");
 const box_mod = @import("input_box.zig");
 const inputBox = box_mod.inputBox;
 
@@ -51,7 +51,7 @@ test "an input box glows while it has the keyboard, and its buttons are named an
     try t.init(std.testing.allocator, .init(&x, Secret.view), .{ .width = 520, .height = 80 });
     defer t.deinit();
     t.settle(1);
-    const tk = kit.tokens(&t.ctx);
+    const tk = theme.tokens(&t.ctx);
     try std.testing.expectEqual(@as(?ui.Color, tk.border), x.border);
     x.buf.focus();
     t.settle(1);
@@ -277,7 +277,7 @@ test "two input boxes each glow for their own field" {
     try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 400, .height = 160 });
     defer t.deinit();
     t.settle(1);
-    const tk = kit.tokens(&t.ctx);
+    const tk = theme.tokens(&t.ctx);
     x.b.focus();
     t.settle(1);
     try std.testing.expectEqual(@as(?ui.Color, tk.border), x.borders[0]);

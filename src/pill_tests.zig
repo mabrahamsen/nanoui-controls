@@ -3,6 +3,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const theme = @import("theme.zig");
 const kit = nanoui.kit;
 const pill_mod = @import("pill.zig");
 const parts = @import("parts.zig");
@@ -45,7 +46,7 @@ test "a pill is the accent by default, a status's color with one, its label a sh
     var t: ui.Tester = undefined;
     try start(&t, &x, T.view, 300, 60);
     defer t.deinit();
-    const tk = kit.tokens(&t.ctx);
+    const tk = theme.tokens(&t.ctx);
     const live = textNode(&t, "LIVE").?.content.text.style;
     try std.testing.expectEqual(parts.readable(tk, tk.primary, 0.08), live.color.?);
     try std.testing.expect(!live.mono);
@@ -102,7 +103,7 @@ test "a pill's dot glows, and dim it is faint without a glow" {
     var t: ui.Tester = undefined;
     try start(&t, &x, T.view, 200, 60);
     defer t.deinit();
-    const danger = kit.tokens(&t.ctx).danger;
+    const danger = theme.tokens(&t.ctx).danger;
     var glowing = false;
     for (t.ctx.nodes.items) |n| if (n.style.background) |bg| if (std.meta.eql(bg, danger)) {
         glowing = n.style.shadow != null;
