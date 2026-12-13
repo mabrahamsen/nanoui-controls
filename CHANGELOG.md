@@ -9,6 +9,13 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 - The controls take their design from one place, as they take their colors from the theme: the type scale (the kit's sizes), how long things take to move and how they spring, how high a box stands, the overlays' layers, and how strongly a color is laid on what it marks are each named once, in `design.zig`. Nothing looks or moves differently. The grid's empty and loading text and its group headings, fixed at 13 and 12 points, are a point and two points under the `md` size's text: the same sizes, now following the type scale.
 - What the controls take from nanoui beyond its public calls is in one file, `core.zig`, each reach tested against nanoui. The tab strip reads and sets its sideways scroll through nanoui's public `scrollOffset`.
 
+### Fixed
+
+- An edit in `editableText` could fail to start, or the app stop, when its tooltip and an error showed in the same frame: it held its state across calls that can move nanoui's store of state. It keeps a copy, and writes it back before it ends.
+- An announcement that doesn't fit after the others in a frame asks for the next frame. In an idle window it waited for the next click or key.
+- The pages of `stat`, `Choice`, `sidebar` and `notice` said a spinner draws the window at every refresh of the display; it asks for 10 frames a second, and none under Reduce Motion. The first example on `callout`'s page dropped its result, which doesn't compile.
+
+## 0.15.0
 
 ### Added
 

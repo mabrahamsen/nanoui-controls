@@ -92,6 +92,18 @@ pub fn endKey(c: *ui.Context) void {
     c.next_key = null;
 }
 
+/// The state `T` a control keeps under `key` in the box open now, found
+/// by a key of its own: the same however many boxes were made in that box
+/// since, so the control can look it up again before the box ends. Any
+/// `c.state`, even of state that is there already, can move nanoui's store
+/// of state and the pointer it gave, so a control doesn't hold one across
+/// another lookup (a tooltip, an announcement, another control's state).
+pub fn stateIn(c: *ui.Context, comptime T: type, key: []const u8) *T {
+    ui.key(c, key);
+    defer endKey(c);
+    return c.state(T, key);
+}
+
 // Text and symbols.
 
 /// How wide nanoui lays out the symbol `name` at `size` and `weight`, or

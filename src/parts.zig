@@ -159,7 +159,10 @@ pub fn say(c: *ui.Context, text: []const u8) bool {
         var ended = false;
         for ([_][]const u8{ ".", "!", "?", "…" }) |end| ended = ended or std.mem.endsWith(u8, before, end);
         const sep = if (ended) " " else ". ";
-        if (before.len + sep.len + text.len > room) return false;
+        if (before.len + sep.len + text.len > room) {
+            c.frameIn(0);
+            return false;
+        }
         @memcpy(buf[0..before.len], before);
         @memcpy(buf[before.len..][0..sep.len], sep);
         n = before.len + sep.len;
