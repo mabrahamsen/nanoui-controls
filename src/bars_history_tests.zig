@@ -48,7 +48,6 @@ test "the current slot and the reading in it: 3 readings in 5 slots, and 8" {
         readings: usize = 3,
         slot: ?usize = null,
         reading: ?usize = null,
-        current: ?usize = null,
 
         fn view(x: *@This(), c: *ui.Context) void {
             const root = ui.div(c).column().w(200).p(10);
@@ -56,7 +55,6 @@ test "the current slot and the reading in it: 3 readings in 5 slots, and 8" {
             var b = bars(c, .{ .count = 5, .readings = x.readings, .height = .{ .px = 100 }, .interactive = true });
             x.slot = b.current_slot;
             x.reading = b.current_reading;
-            x.current = b.current;
             while (b.next()) |slot| slot.bar(&.{.{ .value = 0.5, .color = ui.Color.hex(0x3366ff) }});
             b.end();
         }
@@ -72,8 +70,6 @@ test "the current slot and the reading in it: 3 readings in 5 slots, and 8" {
     t.settle(1);
     try std.testing.expectEqual(@as(?usize, 2), x.slot);
     try std.testing.expectEqual(@as(?usize, 0), x.reading);
-    // Deprecated: the reading, with `readings`.
-    try std.testing.expectEqual(x.reading, x.current);
     x.readings = 8;
     t.settle(1);
     t.key(.home);

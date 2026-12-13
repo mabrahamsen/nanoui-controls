@@ -2,13 +2,14 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
-## Unreleased
+## 0.17.0
 
 Calls that change, before and after:
 
 | Before | After |
 |---|---|
 | `l.current` on `line` | `l.current_slot` (`current` still works, deprecated) |
+| `b.current` on `bars`, deprecated in 0.16.0 | `b.current_slot`, or with `readings`, `b.current_reading` |
 
 ### Added
 
@@ -26,6 +27,10 @@ Calls that change, before and after:
 - A grid's `selected_key` whose row `max_rows` leaves out stays the app's: no row is selected and nothing is chosen until the user chooses, and it is selected again once its row shows. The selection moved to the last row shown and was reported in `chosen`, so a pane following it switched to another item.
 - A disabled `custom.button` takes no right, middle or secondary click either: it reported them, so a disabled box could open its own menu. The controls' own buttons take none either.
 - A progress bar not knowing how far along it is moves 30 steps a second, asking for each frame, where it drew the window at every refresh of the display: a grid loading with no total among them.
+
+### Removed
+
+- `Bars.current`, deprecated in 0.16.0: `current_slot`, or with `readings`, `current_reading`.
 
 ### Deprecated
 
