@@ -175,6 +175,7 @@ pub const PanelOptions = panel_mod.Options;
 const callout_mod = @import("callout.zig");
 pub const callout = callout_mod.callout;
 pub const calloutOpen = callout_mod.calloutOpen;
+pub const CalloutOpen = callout_mod.CalloutOpen;
 pub const CalloutOptions = callout_mod.Options;
 
 const notice_mod = @import("notice.zig");

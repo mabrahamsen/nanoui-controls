@@ -27,7 +27,7 @@ const App = struct {
     fn view(a: *App, c: *ui.Context) void {
         const root = ui.div(c).column().w(220).h(400);
         defer root.end();
-        var sb = sidebarOf(Screen, c, "app", a.screen, .{});
+        var sb = sidebarOf(c, Screen, "app", a.screen, .{});
         sb.item(.overview, "Overview", .{ .icon = "house" });
         sb.heading("Tools");
         if (sb.branch(.{ .tool = .git }, "Git", .{ .icon = "folder" }, &a.git_open)) |g| {
@@ -120,7 +120,7 @@ const Narrowing = struct {
     fn view(x: *Narrowing, c: *ui.Context) void {
         const root = ui.div(c).column().w(if (x.icons_only) 48 else 220).h(300);
         defer root.end();
-        var sb = sidebarOf(Kind, c, "kinds", x.selected, .{ .icons_only = x.icons_only });
+        var sb = sidebarOf(c, Kind, "kinds", x.selected, .{ .icons_only = x.icons_only });
         sb.heading("Mailboxes");
         sb.item(.inbox, "Inbox", .{ .icon = "doc.text" });
         sb.item(.sent, "Sent", .{ .icon = "arrow.up" });

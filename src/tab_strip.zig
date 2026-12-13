@@ -49,7 +49,9 @@ pub const Options = struct {
     scale: f32 = 1,
 };
 
-/// `tabs`, `index` the one chosen; true when a click or a key changed it.
+/// `tabs`, `index` the one chosen; true when a click or a key changed it,
+/// or an index past the last tab moved to the last that can be chosen.
+/// Disabled, or with none that can be chosen, it leaves `index` as it is.
 pub fn tabStrip(c: *ui.Context, tabs: []const Choice, index: *usize, opts: Options) bool {
     var strip = tabStripOpen(c, tabs, index, opts);
     return strip.end();
@@ -58,7 +60,7 @@ pub fn tabStrip(c: *ui.Context, tabs: []const Choice, index: *usize, opts: Optio
 /// As `tabStrip`, the chosen tab kept as `value`, a value of the enum `E`:
 /// `tabs` has one for each of its values, in their order. True when a
 /// click or a key changed `value`.
-pub fn tabStripOf(c: *ui.Context, comptime E: type, value: *E, tabs: *const [choices_mod.Typed(E).count]Choice, opts: Options) bool {
+pub fn tabStripOf(c: *ui.Context, comptime E: type, tabs: *const [choices_mod.Typed(E).count]Choice, value: *E, opts: Options) bool {
     const T = choices_mod.Typed(E);
     var at = T.index(value.*);
     if (!tabStrip(c, tabs, &at, opts)) return false;

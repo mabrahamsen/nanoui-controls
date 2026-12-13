@@ -1017,7 +1017,7 @@ fn headedSidebars(_: *u8, c: *ui.Context) void {
         const col = ui.div(c).column().w(if (narrow) 48 else 200).hFull().gap(10);
         defer col.end();
         controls.header(c, .{ .icon = "cpu", .title = "monitor", .title_mono = true, .narrow = narrow, .tile = .{ .size = 28 }, .size = .sm }).end();
-        var sb = controls.sidebarOf(Screen, c, "screens", .network, .{ .icons_only = narrow });
+        var sb = controls.sidebarOf(c, Screen, "screens", .network, .{ .icons_only = narrow });
         sb.heading("Machine");
         sb.item(.overview, "Overview", .{ .icon = "square.grid.2x2" });
         sb.item(.network, "Network", .{ .icon = "network", .count = 3 });
@@ -1319,8 +1319,8 @@ fn callouts(_: *u8, c: *ui.Context) void {
     _ = controls.callout(c, "That folder doesn't exist any more, so it is skipped.", .{ .status = .warning, .title = "Missing folder", .announce = false });
     _ = controls.callout(c, "The disk is full.", .{ .status = .danger, .closable = true, .announce = false });
     {
-        const r = controls.calloutOpen(c, "Couldn't reach the server.", .{ .status = .info });
-        defer r.end();
+        var r = controls.calloutOpen(c, "Couldn't reach the server.", .{ .status = .info });
+        defer _ = r.end();
         _ = kit.button(c, "Retry", .{ .size = .xs });
     }
     _ = controls.callout(c, "Everything is up to date.", .{ .plain = true, .status = .success, .announce = false });

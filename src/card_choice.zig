@@ -82,14 +82,17 @@ pub fn cardChoice(c: *ui.Context, labels: []const []const u8, index: anytype, op
     var box = ui.div(c).column().wFull();
     if (opts.disabled) box = box.opacity(focus.dimmed);
     var cc: CardChoice = .{ .c = c, .labels = labels, .opts = opts, .index = at, .box = box, .own = undefined, .flow = undefined };
-    // An index past the last card moves to the last that can be chosen.
-    if (at.get()) |i| if (labels.len > 0 and i >= labels.len) {
+    // A required index past the last card moves to the last that can be
+    // chosen, as a change; disabled, or with none that can be chosen, it
+    // stays. An optional one past it is none chosen, and stays until a
+    // card is chosen.
+    if (at == .one and !opts.disabled) if (at.get()) |i| if (labels.len > 0 and i >= labels.len) if (cc.seek(null, 1) != null) {
         const to = cc.seek(labels.len, -1) orelse labels.len - 1;
         if (to != i) cc.changed = true;
         at.set(to);
     };
     // Keyed by the card at the keys, so the keyboard moves with them.
-    cc.own = focus.takeAt(c, c.node(box.index).id, !opts.disabled and cc.seek(null, 1) != null, at.get() orelse cc.seek(null, 1) orelse 0);
+    cc.own = focus.takeAt(c, c.node(box.index).id, !opts.disabled and cc.seek(null, 1) != null, cc.chosen() orelse cc.seek(null, 1) orelse 0);
     cc.flow = flow_mod.flow(c, opts.cell_width, .{ .gap = opts.gap, .row_gap = opts.row_gap, .fill = opts.fill, .scale = opts.scale });
     cc.keys();
     return cc;
@@ -163,8 +166,14 @@ pub const CardChoice = struct {
         return cc.index.get() == i;
     }
 
+    /// The card chosen, if the index is one of the cards.
+    fn chosen(cc: *const CardChoice) ?usize {
+        const i = cc.index.get() orelse return null;
+        return if (i < cc.labels.len) i else null;
+    }
+
     /// Ends the cards; true when a click or a key changed the choice this
-    /// frame.
+    /// frame, or a required index past the last card moved to the last.
     pub fn end(cc: *CardChoice) bool {
         cc.endCard();
         cc.flow.end();
@@ -207,7 +216,7 @@ pub const CardChoice = struct {
         focus.keysOf(c, &.{ .left, .right, .up, .down, .home, .end });
         const key = c.input.key orelse return;
         const row: isize = @intCast(cc.flow.per_row);
-        const now = cc.index.get();
+        const now = cc.chosen();
         const to = switch (key) {
             .left => if (now) |i| cc.seek(i, -1) else cc.seek(null, 1),
             .right => if (now) |i| cc.seek(i, 1) else cc.seek(null, 1),

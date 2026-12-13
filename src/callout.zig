@@ -7,9 +7,9 @@
 //!     controls.callout(c, "That folder doesn't exist.", .{ .status = .warning });
 //!     if (controls.callout(c, "The server stopped.", .{ .status = .danger, .closable = true })) dismissed = true;
 //!
-//!     const r = controls.calloutOpen(c, "Couldn't reach the server.", .{ .status = .danger });
+//!     var r = controls.calloutOpen(c, "Couldn't reach the server.", .{ .status = .danger, .closable = true });
 //!     if (kit.button(c, "Retry", .{ .size = .sm }).clicked) retry();
-//!     r.end();
+//!     if (r.end()) dismissed = true;
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
@@ -81,17 +81,33 @@ pub const Options = struct {
 /// Closed from the keys, the keyboard goes back to the stop for Tab
 /// before it, so the next Tab goes on to what followed it.
 pub fn callout(c: *ui.Context, text: []const u8, opts: Options) bool {
-    const r = calloutOpen(c, text, opts);
-    defer r.end();
-    if (!opts.closable) return false;
-    const x = buttons.closeButton(c, opts.close_text, false, opts.scale);
-    if (focus.byKeys(c, x)) focus.stepBack(c, x.id);
-    return x.clicked;
+    var r = calloutOpen(c, text, opts);
+    return r.end();
 }
 
+/// A callout open after its text, for more at its end, such as a button:
+/// `end` draws the close button after it, with `closable`.
+pub const CalloutOpen = struct {
+    c: *ui.Context,
+    box: ui.Div,
+    opts: Options,
+
+    /// Ends the callout, its close button last with `closable`; true when
+    /// that was clicked. Closed from the keys, the keyboard goes back to
+    /// the stop for Tab before it, as `callout`'s does.
+    pub fn end(r: *CalloutOpen) bool {
+        defer r.box.end();
+        if (!r.opts.closable) return false;
+        const x = buttons.closeButton(r.c, r.opts.close_text, false, r.opts.scale);
+        if (focus.byKeys(r.c, x)) focus.stepBack(r.c, x.id);
+        return x.clicked;
+    }
+};
+
 /// A callout, left open after its text for more, such as a button at its
-/// end; the caller ends it. The text takes the room the rest leaves.
-pub fn calloutOpen(c: *ui.Context, text: []const u8, opts: Options) ui.Div {
+/// end; `end` ends it, with its close button with `closable`. The text
+/// takes the room the rest leaves.
+pub fn calloutOpen(c: *ui.Context, text: []const u8, opts: Options) CalloutOpen {
     const k = opts.scale;
     const t = theme.tokens(c);
     const col = parts.statusColor(t, opts.status, opts.color, .accent);
@@ -122,7 +138,7 @@ pub fn calloutOpen(c: *ui.Context, text: []const u8, opts: Options) ui.Div {
     ui.text(c, text, .{ .size = size, .wrap = true, .color = opts.text_color orelse t.foreground });
     body.end();
     ui.access.describe(c, body.index, .{ .role = .static_text, .label = said });
-    return r;
+    return .{ .c = c, .box = r, .opts = opts };
 }
 
 test {

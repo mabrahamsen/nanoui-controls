@@ -4,7 +4,23 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ## Unreleased
 
+Calls that change, before and after:
+
+| Before | After |
+|---|---|
+| `segmentedOf(c, E, &value, &choices, opts)` | `segmentedOf(c, E, &choices, &value, opts)` |
+| `tabStripOf(c, E, &value, &tabs, opts)` | `tabStripOf(c, E, &tabs, &value, opts)` |
+| `sidebarOf(Key, c, id, selected, opts)` | `sidebarOf(c, Key, id, selected, opts)` |
+| `const r = calloutOpen(c, text, opts); …; r.end();` | `var r = calloutOpen(c, text, opts); …; if (r.end()) closed();` |
+| `custom.button(c, index, !disabled)` | `custom.button(c, index, .{ .disabled = disabled })`, or `.{ .tab_stop = false }` for a button Tab passes |
+| `b.current` on `bars` | `b.current_slot`, or with `readings`, `b.current_reading` (`current` still works, deprecated) |
+
 ### Changed
+
+- The typed choices take their arguments in one order: the context, the type, the data, the binding, the options. `segmentedOf` and `tabStripOf` take their choices before the value, and `sidebarOf` the context before its key's type.
+- A choice that is disabled, or has none that can be chosen, leaves its binding as it is, wherever it points, and returns false: `segmented`, `tabStrip` and `cardChoice` moved an index past the end to the last choice even then, and said it changed. Enabled, an index past the end still moves to the last that can be chosen, as a change. `cardChoice`'s optional index past the last card is none chosen and stays, until a click or a key chooses, as `swatches`'; the keys choose from the first card then.
+- `calloutOpen` returns a `CalloutOpen`, whose `end()` draws the close button after what the caller drew, with `closable`, and returns true when it was clicked, as `callout` does. It took `closable` and `close_text` and drew no close button.
+- `custom.button` takes `ButtonOptions`: `disabled` takes no click or key and Tab passes it by; `tab_stop = false` leaves it out of Tab and still takes a click. Its `focusable` flag took clicks even when false.
 
 - The controls take their design from one place, as they take their colors from the theme: the type scale (the kit's sizes), how long things take to move and how they spring, how high a box stands, the overlays' layers, and how strongly a color is laid on what it marks are each named once, in `design.zig`. Nothing looks or moves differently. The grid's empty and loading text and its group headings, fixed at 13 and 12 points, are a point and two points under the `md` size's text: the same sizes, now following the type scale.
 - What the controls take from nanoui beyond its public calls is in one file, `core.zig`, each reach tested against nanoui: where the keyboard is and giving it to a box, whether it is in use, measuring text, a box's children, the hand for one box and Reduce Motion among them. The tab strip reads and sets its sideways scroll through nanoui's public `scrollOffset`.
@@ -13,7 +29,14 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ### Added
 
+- `Bars.current_slot`, the slot pointed at, and `Bars.current_reading`, the reading in it with `readings`, numbered from the oldest. With 3 readings in 5 slots the first is slot 2 and reading 0; with 8, slot 0 and reading 3.
+- `chipInput`'s `label`: what a screen reader calls its field, the same before the first chip and after. nanoui named it by the placeholder shown, which changes with the first chip.
+- `custom.tokens`, `custom.Tokens` and `custom.textSize`: the theme's colors and the type scale as the controls use them, for a control of the app's own.
 - `custom.focusOn`, which gives a custom control's box the keyboard, for a click it passes on.
+
+### Deprecated
+
+- `Bars.current`, which was the slot without `readings` and the reading with them: `current_slot` or `current_reading`. It goes in the next minor release.
 
 ### Fixed
 

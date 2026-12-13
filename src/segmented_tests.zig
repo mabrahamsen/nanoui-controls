@@ -181,7 +181,7 @@ test "segmentedOf keeps an enum's value, and draws as the index it replaces" {
     const T = struct {
         mode: Mode = .dark,
         fn view(x: *@This(), c: *ui.Context) void {
-            _ = seg_mod.segmentedOf(c, Mode, &x.mode, &.{ .{ .label = "Light" }, .{ .label = "Dark" }, .{ .label = "System" } }, .{});
+            _ = seg_mod.segmentedOf(c, Mode, &.{ .{ .label = "Light" }, .{ .label = "Dark" }, .{ .label = "System" } }, &x.mode, .{});
         }
     };
     var x: T = .{};
@@ -262,6 +262,32 @@ test "an index past the last option moves to the last that can be chosen, as a c
     t.frame();
     try std.testing.expectEqual(@as(usize, 1), x.index);
     try std.testing.expectEqual(@as(usize, 1), x.changes);
+}
+
+test "disabled, or with no option that can be chosen, an index past the last stays, and nothing changed" {
+    const T = struct {
+        index: usize = 7,
+        tab: usize = 9,
+        changes: usize = 0,
+        all_off: bool = false,
+        fn view(x: *@This(), c: *ui.Context) void {
+            const off = [_]Choice{ .{ .label = "A", .disabled = true }, .{ .label = "B", .disabled = true } };
+            const on = [_]Choice{ .{ .label = "A" }, .{ .label = "B" } };
+            if (segmented(c, if (x.all_off) &off else &on, &x.index, .{ .disabled = !x.all_off })) x.changes += 1;
+            if (@import("tab_strip.zig").tabStrip(c, &on, &x.tab, .{ .disabled = true })) x.changes += 1;
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 300, .height = 120 });
+    defer t.deinit();
+    t.settle(1);
+    try std.testing.expectEqual(@as(usize, 7), x.index);
+    try std.testing.expectEqual(@as(usize, 9), x.tab);
+    x.all_off = true;
+    t.settle(1);
+    try std.testing.expectEqual(@as(usize, 7), x.index);
+    try std.testing.expectEqual(@as(usize, 0), x.changes);
 }
 
 test "a group whose options are all disabled doesn't take Tab" {

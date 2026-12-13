@@ -402,3 +402,56 @@ test "a chip longer than its field is cut short within it, keeps its ×, shows w
     t.advance(1);
     try std.testing.expectEqual(@as(?usize, 0), x.removed);
 }
+
+test "a chip input's label names its field before the first chip and after, and in a form's row goes in its hint until a chip comes first" {
+    const form = @import("form.zig").form;
+    const T = struct {
+        buf: ui.TextBuffer = .{},
+        chips: []const []const u8 = &.{},
+        in_form: bool = false,
+        fn view(x: *@This(), c: *ui.Context) void {
+            const root = ui.div(c).column().w(380);
+            defer root.end();
+            const opts: chips_mod.InputOptions = .{ .label = "Times", .placeholder = "9:00", .add_placeholder = "another" };
+            if (x.in_form) {
+                var f = form(c, .{});
+                const r = f.row("Backups", .{});
+                _ = chipInput(c, x.chips, &x.buf, opts);
+                r.end();
+                f.end();
+            } else _ = chipInput(c, x.chips, &x.buf, opts);
+        }
+    };
+    var x: T = .{};
+    defer x.buf.deinit();
+    var t: ui.Tester = undefined;
+    try start(&x, &t, T.view);
+    defer t.deinit();
+    for ([_][]const []const u8{ &.{}, &.{"9:00"} }) |chips| {
+        x.chips = chips;
+        x.in_form = false;
+        t.settle(1);
+        var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+        defer arena.deinit();
+        var field: ?ui.access.Element = null;
+        for (try elements(&t, &arena)) |e| if (e.role == .text_field) {
+            field = e;
+        };
+        try std.testing.expectEqualStrings("Times", field.?.label);
+        x.in_form = true;
+        t.settle(1);
+        field = null;
+        for (try elements(&t, &arena)) |e| if (e.role == .text_field) {
+            field = e;
+        };
+        if (chips.len == 0) {
+            try std.testing.expectEqualStrings("Backups", field.?.label);
+            try std.testing.expectEqualStrings("Times", field.?.hint);
+        } else {
+            // A chip's × comes first in the row and has a name of its
+            // own: the row's label is heard on its own, before the chips,
+            // and the field keeps its label.
+            try std.testing.expectEqualStrings("Times", field.?.label);
+        }
+    }
+}

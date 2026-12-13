@@ -183,7 +183,7 @@ pub const Monitor = struct {
                 const d = m.change.at(slot.reading.?) * 100;
                 slot.bar(&.{.{ .value = d, .color = if (d < 0) t.success else t.warning }});
             }
-            if (b.current) |i| b.tooltip(c.print("{s}{d:.1} pts", .{ if (m.change.at(i) >= 0) "+" else "−", @abs(m.change.at(i)) * 100 }));
+            if (b.current_reading) |i| b.tooltip(c.print("{s}{d:.1} pts", .{ if (m.change.at(i) >= 0) "+" else "−", @abs(m.change.at(i)) * 100 }));
             b.end();
         }
 
@@ -367,7 +367,7 @@ pub fn catalog(c: *ui.Context, shelf: Shelf) void {
                 const v = load[slot.reading.?];
                 slot.bar(&.{.{ .value = v, .color = controls.rampColor(&heat, v / 100) }});
             }
-            if (b.current) |i| b.tooltip(c.print("{d:.0}%", .{load[i]}));
+            if (b.current_reading) |i| b.tooltip(c.print("{d:.0}%", .{load[i]}));
             b.end();
         }
         section(c, "bars, a baseline and a fade", "quiet readings still show, the older ones fainter");
@@ -387,7 +387,7 @@ pub fn catalog(c: *ui.Context, shelf: Shelf) void {
         {
             var b = controls.bars(c, .{ .count = change.len, .height = .{ .px = 48 }, .gap = 3, .below = 0.4, .interactive = true, .label = "Change" });
             while (b.next()) |slot| slot.bar(&.{.{ .value = change[slot.index], .color = if (change[slot.index] < 0) t.danger else t.success }});
-            if (b.current) |i| b.tooltip(c.print("{d:.0}%", .{change[i] * 100}));
+            if (b.current_slot) |i| b.tooltip(c.print("{d:.0}%", .{change[i] * 100}));
             b.end();
         }
     }

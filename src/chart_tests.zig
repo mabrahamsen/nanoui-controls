@@ -74,7 +74,7 @@ const Keyed = struct {
         defer root.end();
         var b = @import("bars.zig").bars(c, .{ .count = x.count, .height = .{ .px = 40 }, .interactive = true, .label = "Traffic" });
         while (b.next()) |slot| slot.bar(&.{.{ .value = 0.5, .color = red }});
-        x.current = b.current;
+        x.current = b.current_slot;
         b.end();
         x.key_left = c.input.key != null;
         x.field_focused = ui.textField(c, &x.field, .{}).focused;

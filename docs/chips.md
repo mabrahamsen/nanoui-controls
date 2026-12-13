@@ -9,7 +9,7 @@ Values typed as chips, `chipInput`, and an option shown as a chip, `chip`.
 The caller's values as chips, each with a × to remove it, then a field to type the next one into; the caller keeps the values and the field's `ui.TextBuffer`, and applies what the call returns.
 
 ```zig
-const r = controls.chipInput(c, times, &field, .{ .placeholder = "9:00", .invalid = bad });
+const r = controls.chipInput(c, times, &field, .{ .label = "Times", .placeholder = "9:00", .invalid = bad });
 for (r.added) |v| try addTime(v);
 if (r.removed) |i| removeTime(i);
 ```
@@ -18,6 +18,7 @@ if (r.removed) |i| removeTime(i);
 - The chips wrap where the width ends, as nanoui lays out the frame, so a chip and its × are the same box on any line. The field takes what is left of the last line, and starts a new line when less than `field_width` is left. A chip is never wider than the field: a longer one ends in "…", keeping its ×, shows whole in a tooltip and is said whole.
 - `invalid`, one flag a chip kept by the caller, draws a chip that doesn't read in the danger color, said with `invalid_text`. `inherited` values come first, muted and without a ×, `inherited_note` saying what they are. Their labels take a shade of the color that reads at 4.5:1 on its tint.
 - Tab reaches each ×, named with `remove_text` ("Remove {}"), and Space or Enter removes its chip, the field taking the keyboard. The × takes a click anywhere from the gap before it to the chip's end, the chip's height, so it is as easy to hit as a button.
+- `label` is what a screen reader calls the field, the same before the first chip and after; without it, nanoui names the field by the placeholder shown, which changes with the first chip. In a form's row with no chips yet, the row's label names the field and `label` goes in its hint, as an `inputBox`'s does; once a chip's × comes first in the row, the row's label is heard on its own before the chips, and the field keeps `label`.
 - `placeholder` and `add_placeholder`, `width`, `size` or `text_size`, `mono`, `disabled` (the chips without a × or a field) and `scale`.
 
 ## chip

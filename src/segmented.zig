@@ -50,7 +50,9 @@ pub const Options = struct {
 };
 
 /// The options `choices`, `index` the one chosen; true when a click or a
-/// key changed it.
+/// key changed it, or an index past the last option moved to the last that
+/// can be chosen. Disabled, or with none that can be chosen, it leaves
+/// `index` as it is.
 pub fn segmented(c: *ui.Context, choices: []const Choice, index: *usize, opts: Options) bool {
     const k = opts.scale;
     const t = theme.tokens(c);
@@ -88,7 +90,7 @@ pub fn segmented(c: *ui.Context, choices: []const Choice, index: *usize, opts: O
 /// As `segmented`, the choice kept as `value`, a value of the enum `E`:
 /// `choices` has an option for each of its values, in their order. True
 /// when a click or a key changed `value`.
-pub fn segmentedOf(c: *ui.Context, comptime E: type, value: *E, choices: *const [choices_mod.Typed(E).count]Choice, opts: Options) bool {
+pub fn segmentedOf(c: *ui.Context, comptime E: type, choices: *const [choices_mod.Typed(E).count]Choice, value: *E, opts: Options) bool {
     const T = choices_mod.Typed(E);
     var at = T.index(value.*);
     if (!segmented(c, choices, &at, opts)) return false;

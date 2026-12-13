@@ -5,7 +5,6 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const theme = @import("theme.zig");
 const kit = nanoui.kit;
 const controls = @import("controls.zig");
 const custom = controls.custom;
@@ -26,14 +25,14 @@ const Tile = struct {
         const root = ui.div(c).column().w(240).p(8).gap(8);
         defer root.end();
         _ = kit.button(c, "Before", .{});
-        var box = custom.surface(c, x.card, .{ .fill = theme.tokens(c).surface, .px = 10, .py = 8, .width = .{ .px = 120 } });
+        var box = custom.surface(c, x.card, .{ .fill = custom.tokens(c).surface, .px = 10, .py = 8, .width = .{ .px = 120 } });
         defer box.end();
         x.box = box.index;
         if (x.disabled) box = box.opacity(custom.dimmed);
-        const it = custom.button(c, box.index, !x.disabled);
+        const it = custom.button(c, box.index, .{ .disabled = x.disabled });
         x.focused = it.focused;
         if (custom.showRing(c, it.focused)) box = box.border(custom.ring(c)).borderW(custom.ringWidth(c));
-        if (it.clicked and !x.disabled) x.clicks += 1;
+        if (it.clicked) x.clicks += 1;
         ui.text(c, "Tile", .{});
     }
 };
@@ -93,6 +92,31 @@ test "a disabled box is dimmed as the controls dim, passed by Tab and takes no c
     try std.testing.expect(!x.focused);
     try t.clickText("Tile");
     try std.testing.expectEqual(@as(usize, 0), x.clicks);
+}
+
+test "a button that isn't a stop for Tab still takes a click" {
+    const T = struct {
+        clicks: usize = 0,
+        focused: bool = false,
+        fn view(x: *@This(), c: *ui.Context) void {
+            const box = ui.div(c).w(80).h(30);
+            const it = custom.button(c, box.index, .{ .tab_stop = false });
+            box.end();
+            x.focused = x.focused or it.focused;
+            if (it.clicked) x.clicks += 1;
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 200, .height = 100 });
+    defer t.deinit();
+    t.settle(1);
+    t.key(.tab);
+    t.settle(1);
+    try std.testing.expect(!x.focused);
+    t.click(40, 15);
+    t.settle(1);
+    try std.testing.expectEqual(@as(usize, 1), x.clicks);
 }
 
 /// A list of the app's own: a stop for Tab whose clicks go to its rows,
@@ -194,4 +218,17 @@ test "a box's size from the last frame, a frame drawn at once when it changes, a
 test "a length in points takes scale, one relative to the parent doesn't" {
     try std.testing.expectEqual(ui.Length{ .px = 24 }, custom.scaled(.{ .px = 12 }, 2));
     try std.testing.expectEqual(ui.Length.fill, custom.scaled(.fill, 2));
+}
+
+test "the theme's colors and the type scale are the controls' own" {
+    var x: struct {
+        fn view(_: *@This(), _: *ui.Context) void {}
+    } = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, @TypeOf(x).view), .{ .width = 10, .height = 10 });
+    defer t.deinit();
+    const theme = @import("theme.zig");
+    try std.testing.expectEqual(theme.tokens(&t.ctx), custom.tokens(&t.ctx));
+    try std.testing.expectEqual(@import("design.zig").text(.sm), custom.textSize(.sm));
+    try std.testing.expect(custom.textSize(.lg) > custom.textSize(.sm));
 }
