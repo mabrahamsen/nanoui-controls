@@ -2,6 +2,12 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## Unreleased
+
+### Changed
+
+- The controls' look is their own: their buttons, tooltips, spinners, progress bars, tags and key caps, and the type scale and colors they take, are no longer tested against nanoui's kit. Nothing looks different; a later change to the kit's look no longer follows here, nor ours there.
+
 ## 0.16.0
 
 Calls that change, before and after:

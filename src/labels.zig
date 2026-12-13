@@ -1,4 +1,4 @@
-//! Small labels the controls draw, in the kit's look: a tag (a stat's
+//! Small labels the controls draw, in their look: a tag (a stat's
 //! change, "+8%") and key caps (a command's shortcut, "⌘⇧P"). Not a
 //! control of its own.
 //!

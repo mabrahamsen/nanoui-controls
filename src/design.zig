@@ -3,8 +3,8 @@
 //! named once for what it is, so the design changes in one place. The
 //! type scale, how long things take to move, how high a box stands,
 //! which layer an overlay is on, and how strongly a color is laid on.
-//! Their values are the kit's look; a value a control uses once and only
-//! there stays in the control. Not a control of its own.
+//! Their values are the controls' own look (they began as the kit's); a
+//! value a control uses once and only there stays in the control. Not a control of its own.
 //!
 //!     ui.text(c, label, .{ .size = design.text(opts.size) - 1 });
 //!     d = d.shadow(design.toast.of(t, k));
@@ -12,7 +12,7 @@ const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
 
-/// The text and height of each size, `xs` to `lg`: the kit's.
+/// The text and height of each size, `xs` to `lg`.
 pub const Scale = struct {
     text: [4]f32 = .{ 11, 12.5, 14, 16 },
     height: [4]f32 = .{ 22, 28, 34, 42 },

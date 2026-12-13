@@ -1,5 +1,5 @@
 //! What shows while something is awaited: a spinner, a progress bar and a
-//! placeholder that breathes where content will be, in the kit's look.
+//! placeholder that breathes where content will be, in the controls' look.
 //! The spinner and the placeholder move in steps, each asking for the
 //! frame its next step is drawn in (`frameIn`): a spinner 10 frames a
 //! second, a placeholder 24, where the kit's draw a frame at every

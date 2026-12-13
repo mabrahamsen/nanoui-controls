@@ -1,4 +1,4 @@
-//! The controls' own buttons, in the kit's look: a variant (`.default`,
+//! The controls' own buttons, in their look: a variant (`.default`,
 //! `.primary` or `.ghost`), a size, an icon before the title or alone.
 //! Tab reaches one (not a disabled one), Enter or Space presses it, its
 //! ring shows as `setFocusRingShows` says, a screen reader hears its

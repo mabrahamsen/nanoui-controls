@@ -1,6 +1,5 @@
 //! The controls' tooltips: a word or two over what the pointer rests on,
-//! in the theme's text color with its background for ink, as the kit's
-//! tooltips are. It shows once the pointer has rested for `delay` (a
+//! in the theme's text color with its background for ink. It shows once the pointer has rested for `delay` (a
 //! chart's at once), goes when it leaves, and waits again after a press.
 //! It is drawn once the view is built, in nanoui's tooltip (one a frame,
 //! over everything), so it never moves or renames the boxes after it, and
