@@ -96,6 +96,8 @@ test "a tooltip is kept in the window, turned to the other side where it has no 
     const size: ui.Size = .{ .w = 80, .h = 24 };
     // At the top: below.
     try std.testing.expectEqual(@as(f32, 30 + 6), tips.place(.{ .x = 100, .y = 10, .w = 40, .h = 20 }, size, window, .top).y);
+    // Above with too little room for its margin: below too.
+    try std.testing.expectEqual(@as(f32, 54 + 6), tips.place(.{ .x = 100, .y = 34, .w = 40, .h = 20 }, size, window, .top).y);
     // At the right edge: to the left.
     try std.testing.expectEqual(@as(f32, 250 - 6 - 80), tips.place(.{ .x = 250, .y = 80, .w = 40, .h = 20 }, size, window, .right).x);
     // At the left edge, above: kept 6 points in.
@@ -128,14 +130,26 @@ test "a tooltip takes no clicks from what it covers, and a screen reader doesn't
     for (list.items) |e| try std.testing.expect(std.mem.indexOf(u8, e.label, p.text) == null);
 }
 
-test "a long tooltip stays one line inside the window" {
-    var p: Page = .{ .x = 330, .w = 60, .text = "A much longer explanation of what this is" };
+test "a long tooltip wraps inside the window, its last words in it, and a short one is one line" {
+    var p: Page = .{ .x = 150, .w = 60, .text = "Needs a cloud account, which you can add in Settings under Accounts, before backups can go to it" };
     var t: ui.Tester = undefined;
-    try open(&t, &p, .{ 400, 200 });
+    try open(&t, &p, .{ 265, 200 });
     defer t.deinit();
-    t.moveTo(340, 70);
+    t.moveTo(160, 70);
     t.advance(0.6);
     const r = t.findText(p.text).?;
-    try std.testing.expect(r.x + r.w <= 400 - 6 + 0.5);
-    try std.testing.expect(r.h < 20);
+    const line = t.ctx.text.lineHeight(.{ .size = 11.5 });
+    try std.testing.expect(r.x >= 6 + 8 - 0.5);
+    try std.testing.expect(r.x + r.w <= 265 - 6 - 8 + 0.5);
+    try std.testing.expect(r.h > 2 * line);
+    // Its box holds every line, turned below what it explains, as above
+    // it leaves too little room.
+    for (t.ctx.nodes.items) |n| if (n.style.layer == 30) {
+        try std.testing.expect(n.rect.y >= 80 + 6 - 0.5);
+        try std.testing.expect(n.rect.y + n.rect.h <= 200 - 6 + 0.5);
+        try std.testing.expect(n.rect.h >= r.h + 8 - 0.5);
+    };
+    p.text = "Saved";
+    t.advance(0.2);
+    try std.testing.expect(t.findText("Saved").?.h < 1.5 * line);
 }

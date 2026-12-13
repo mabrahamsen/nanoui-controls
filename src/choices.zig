@@ -29,7 +29,8 @@ pub const Choice = struct {
     alert: bool = false,
     /// Dimmed, not chosen by a click, and passed by the keys.
     disabled: bool = false,
-    /// Shown when the pointer rests on it.
+    /// Shown when the pointer rests on it, and heard by a screen reader in
+    /// the option's hint (after a segmented group's `label`).
     tooltip: []const u8 = "",
 };
 
@@ -178,6 +179,12 @@ pub const alert_tint = 0.14;
 pub fn valueText(c: *ui.Context, choice: Choice, loading_text: []const u8, alert_text: []const u8) []const u8 {
     const count = if (choice.loading) loading_text else if (choice.count) |n| c.print("{d}", .{n}) else "";
     return if (choice.alert) parts.both(c, count, alert_text) else count;
+}
+
+/// What a screen reader hears of an option's tooltip, in its hint: the
+/// tooltip, unless it only says the option's label again.
+pub fn tooltipHint(choice: Choice) []const u8 {
+    return if (std.mem.eql(u8, choice.tooltip, choice.label)) "" else choice.tooltip;
 }
 
 /// A dot in the danger color, 6 points across before `scale`, for an

@@ -142,7 +142,7 @@ pub fn tabStripOpen(c: *ui.Context, tabs: []const Choice, index: *usize, opts: O
         }
         const bar = ui.div(c).wFull().h(2 * k).rounded(shape_mod.corner(1) * k);
         (if (on) bar.bg(t.primary) else bar).end();
-        ui.access.describe(c, head.index, .{ .role = .tab, .label = tab.label, .value = choices_mod.valueText(c, tab, opts.loading_text, opts.alert_text), .selected = on, .enabled = !off });
+        ui.access.describe(c, head.index, .{ .role = .tab, .label = tab.label, .value = choices_mod.valueText(c, tab, opts.loading_text, opts.alert_text), .hint = choices_mod.tooltipHint(tab), .selected = on, .enabled = !off });
         g.atKeys(c, i, head.index);
         g.click(c, i, hit);
     }

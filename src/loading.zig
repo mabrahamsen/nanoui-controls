@@ -1,9 +1,11 @@
 //! What shows while something is awaited: a spinner, a progress bar and a
 //! placeholder that breathes where content will be, in the kit's look.
-//! The spinner and the placeholder are drawn once and moved by the GPU
-//! (nanoui's `spin` and `pulse` styles): the window draws its last scene
-//! again turned or faded, and the view isn't built again for them. Under
-//! Reduce Motion nothing moves. Not a control of its own.
+//! The spinner and the placeholder move in steps, each asking for the
+//! frame its next step is drawn in (`frameIn`): a spinner 10 frames a
+//! second, a placeholder 24, where the kit's draw a frame at every
+//! refresh of the display. A window waits for such a frame on every
+//! platform, whatever else asks for one later. Under Reduce Motion nothing
+//! moves, and they ask for no frames. Not a control of its own.
 //!
 //!     loading.spinner(c, .{ .size = 14, .color = t.primary });
 //!     loading.progress(c, null, .{ .height = 3 });
@@ -18,19 +20,14 @@ fn still(c: *const ui.Context) bool {
     return c.reduce_motion or c.reduced_motion;
 }
 
-/// A turn every 0.8 s, in radians a second, clockwise.
-const spin_per_second: f32 = 1.25 * 2 * std.math.pi;
+/// How long the spinner's bright dot stays on a dot: round the ring every
+/// 0.8 s.
+pub const dot_seconds: f64 = 1.0 / (1.25 * 8.0);
 
-/// The beat the ring moves on where the window waits for a later frame:
-/// a dot's turn.
-const tick_seconds: f32 = 1.0 / (1.25 * 8.0);
-
-/// Whether the window will wait for a later frame (`frameIn`) and so
-/// stop turning the ring meanwhile, as far as can be told while the view
-/// is built: one was asked for already, or a caret blinks.
-fn windowWaits(c: *const ui.Context) bool {
-    return c.frame_in != null or (c.focus_is_text and c.input.window_active and c.window_focused);
-}
+/// How long a placeholder takes to fade and come back, and how often it
+/// is drawn meanwhile.
+pub const breathe_seconds: f64 = 1.6;
+pub const breathe_step: f64 = 1.0 / 24.0;
 
 pub const SpinnerOptions = struct {
     /// Its width across, in points.
@@ -39,28 +36,27 @@ pub const SpinnerOptions = struct {
     color: ?ui.Color = null,
 };
 
-/// Eight dots in a ring, the one at the top brightest and those behind it
-/// fading, the ring turning clockwise.
+/// Eight dots in a ring, one bright and those behind it fading, the bright
+/// one running round clockwise; at the top under Reduce Motion.
 pub fn spinner(c: *ui.Context, opts: SpinnerOptions) void {
     const col = opts.color orelse theme.tokens(c).muted;
     const box = ui.div(c).w(opts.size).h(opts.size);
     defer box.end();
-    if (!still(c)) {
-        c.node(box.index).style.spin = spin_per_second;
-        // Where the window waits for a later frame, it turns in steps, a
-        // dot at a time: a ring turned a whole dot looks as at rest.
-        if (windowWaits(c)) {
-            const left: f32 = tick_seconds - @as(f32, @floatCast(@mod(c.time, tick_seconds)));
-            c.frameIn(if (left < tick_seconds / 4) left + tick_seconds else left);
-        }
-    }
     const n = 8;
+    // Which dot is brightest, moving clockwise a dot a step; a frame woken
+    // a little early counts as on the step it was asked for.
+    var head: usize = 0;
+    if (!still(c)) {
+        const steps = @floor(c.time / dot_seconds + 0.01);
+        head = @intFromFloat(@mod(steps, n));
+        c.frameIn(@floatCast(@max(0.001, (steps + 1) * dot_seconds - c.time)));
+    }
     const dot = @max(1.5, opts.size * 0.2);
     const r = (opts.size - dot) / 2;
     for (0..n) |i| {
         const a = @as(f32, @floatFromInt(i)) / n * 2 * std.math.pi;
-        // Brightest at the top, fading behind it (counterclockwise).
-        const behind: f32 = @floatFromInt((n - i) % n);
+        // Brightest at the head, fading behind it (counterclockwise).
+        const behind: f32 = @floatFromInt((head + n - i) % n);
         const alpha = 0.2 + 0.8 * (1 - behind / n);
         _ = c.leaf(.{
             .absolute = true,
@@ -121,7 +117,11 @@ pub const SkeletonOptions = struct {
 pub fn skeleton(c: *ui.Context, opts: SkeletonOptions) void {
     const t = theme.tokens(c);
     var st: ui.Style = .{ .width = opts.width, .height = .{ .px = opts.height }, .radius = opts.radius, .background = t.surface_hover.mix(t.border, 0.4) };
-    if (!still(c)) st.pulse = .{ .period = 1.6, .scale_amp = 0, .alpha_low = 0.45 };
+    if (!still(c)) {
+        const phase = @mod(c.time, breathe_seconds) / breathe_seconds;
+        st.opacity = @floatCast(1 - 0.55 * (0.5 - 0.5 * @cos(2 * std.math.pi * phase)));
+        c.frameIn(@floatCast(breathe_step));
+    }
     _ = c.leaf(st, .none, null);
 }
 

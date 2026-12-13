@@ -31,6 +31,8 @@ const edge = 6;
 const style: ui.TextStyle = .{ .size = 11.5 };
 const pad_x = 8;
 const pad_y = 4;
+/// The widest it is, in points; longer words wrap.
+const max_width = 280;
 
 /// Shows `text` beside `trigger` while it is hovered (a chart's slot,
 /// passed as hovered, while it is inspected).
@@ -73,15 +75,27 @@ const Hint = struct {
 fn draw(ptr: *const anyopaque, c: *ui.Context) void {
     const h: *const Hint = @ptrCast(@alignCast(ptr));
     const t = theme.tokens(c);
-    const size: ui.Size = .{ .w = @ceil(c.text.width(h.text, style)) + 2 * pad_x, .h = c.text.lineHeight(style) + 2 * pad_y };
+    var s = style;
+    s.color = t.background;
+    // One line, or wrapped to the narrower of `max_width` and the window
+    // where it is longer: its height from its lines.
+    const room = @max(1, @min(max_width, c.size.w - 2 * edge) - 2 * pad_x);
+    const natural = @ceil(c.text.width(h.text, s));
+    var width = natural;
+    var lines: f32 = 1;
+    if (natural > room) {
+        s.wrap = true;
+        width = room;
+        lines = @floatFromInt(@max(1, c.text.wrapAttributed(h.text, s, &.{}, room).len));
+    }
+    const size: ui.Size = .{ .w = width + 2 * pad_x, .h = c.text.lineHeight(s) * lines + 2 * pad_y };
     const at = place(h.anchor, size, c.size, h.placement);
     const f = ui.motion.present(c, c.print("hint-{x}", .{h.id}), true, .{ .initial = .{ .opacity = 0, .scale = 0.96 }, .transition = .{ .tween = .{ .duration = 0.12 } } }) orelse return;
-    const d = ui.div(c).fixed().offset(at.x, at.y).layer(30).px(pad_x).py(pad_y).rounded(6).bg(t.foreground).shadow(.{ .color = t.shadow.alpha(0.5), .blur = 8, .y = 2 }).motion(f);
+    var d = ui.div(c).fixed().offset(at.x, at.y).layer(30).px(pad_x).py(pad_y).rounded(6).bg(t.foreground).shadow(.{ .color = t.shadow.alpha(0.5), .blur = 8, .y = 2 }).motion(f);
+    if (s.wrap) d = d.w(size.w);
     defer d.end();
     // What it says, a screen reader hears from what it is on.
     ui.access.hide(c, d.index);
-    var s = style;
-    s.color = t.background;
     ui.text(c, h.text, s);
 }
 
@@ -94,12 +108,12 @@ pub fn place(anchor: ui.Rect, size: ui.Size, window: ui.Size, placement: Placeme
         .top => {
             const above = anchor.y - gap - size.h;
             const below = anchor.y + anchor.h + gap;
-            y = if (above < 0 and below + size.h <= window.h) below else above;
+            y = if (above < edge and below + size.h <= window.h - edge) below else above;
             x = anchor.x + (anchor.w - size.w) / 2;
         },
         .right => {
             const right = anchor.x + anchor.w + gap;
-            x = if (right + size.w > window.w) anchor.x - gap - size.w else right;
+            x = if (right + size.w > window.w - edge) anchor.x - gap - size.w else right;
             y = anchor.y + (anchor.h - size.h) / 2;
         },
     }

@@ -13,6 +13,7 @@
 //! `segmentedOf` keeps the choice as a value of an enum, an option for
 //! each of its values in their order.
 const std = @import("std");
+const parts = @import("parts.zig");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
@@ -76,7 +77,7 @@ pub fn segmented(c: *ui.Context, choices: []const Choice, index: *usize, opts: O
             choices_mod.alertDot(c, choice, on, k);
             if (choice.count != null or choice.loading) choices_mod.badge(c, choice, false, opts.max_count, k);
         }
-        ui.access.describe(c, seg.index, .{ .role = .radio_button, .label = choice.label, .value = choices_mod.valueText(c, choice, opts.loading_text, opts.alert_text), .hint = opts.label, .selected = on, .enabled = !off });
+        ui.access.describe(c, seg.index, .{ .role = .radio_button, .label = choice.label, .value = choices_mod.valueText(c, choice, opts.loading_text, opts.alert_text), .hint = parts.both(c, opts.label, choices_mod.tooltipHint(choice)), .selected = on, .enabled = !off });
         g.atKeys(c, i, seg.index);
         g.click(c, i, hit);
     }
