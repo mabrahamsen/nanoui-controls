@@ -557,4 +557,5 @@ fn keyName(buf: *[8]u8, key: u21, mac: bool) []const u8 {
 test {
     _ = @import("command_palette_match.zig");
     _ = @import("command_palette_tests.zig");
+    _ = @import("command_palette_cases_tests.zig");
 }

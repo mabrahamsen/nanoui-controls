@@ -9,6 +9,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const shape_mod = @import("shape.zig");
 const tips = @import("tooltip.zig");
 const focus = @import("focus.zig");
 
@@ -56,7 +57,7 @@ pub fn button(c: *ui.Context, title: []const u8, opts: Options) ui.Interaction {
     const k = opts.scale;
     const size = opts.size.text();
     const h = opts.size.height() * k;
-    var d = ui.div(c).row().itemsCenter().justifyCenter().gap(size * 0.45 * k).control().h(h).rounded(t.radius * k);
+    var d = ui.div(c).row().itemsCenter().justifyCenter().gap(size * 0.45 * k).control().h(h).rounded(shape_mod.corner(t.radius) * k);
     d = if (opts.fill) d.wFull() else if (title.len == 0) d.w(h) else d.px(size * 0.95 * k);
     const n = c.node(d.index);
     const was = c.focus;

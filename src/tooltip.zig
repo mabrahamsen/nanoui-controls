@@ -11,6 +11,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const shape_mod = @import("shape.zig");
 
 /// Which side of what it explains it goes: above, or to the right (a
 /// collapsed sidebar's). Turned to the other side where it wouldn't fit.
@@ -55,7 +56,7 @@ pub fn show(c: *ui.Context, trigger: ui.Interaction, text: []const u8, opts: Opt
     c.tooltip.request = .{
         .at = c.input.mouse,
         .draw = .{ .ptr = h, .call = draw },
-        .opts = .{ .themed = false, .padding = .{}, .border_width = 0, .shadows = &.{} },
+        .opts = .{ .themed = false, .padding = .{}, .border_width = 0, .radius = 0, .shadows = &.{} },
     };
 }
 
@@ -91,7 +92,7 @@ fn draw(ptr: *const anyopaque, c: *ui.Context) void {
     const size: ui.Size = .{ .w = width + 2 * pad_x, .h = c.text.lineHeight(s) * lines + 2 * pad_y };
     const at = place(h.anchor, size, c.size, h.placement);
     const f = ui.motion.present(c, c.print("hint-{x}", .{h.id}), true, .{ .initial = .{ .opacity = 0, .scale = 0.96 }, .transition = .{ .tween = .{ .duration = 0.12 } } }) orelse return;
-    var d = ui.div(c).fixed().offset(at.x, at.y).layer(30).px(pad_x).py(pad_y).rounded(6).bg(t.foreground).shadow(.{ .color = t.shadow.alpha(0.5), .blur = 8, .y = 2 }).motion(f);
+    var d = ui.div(c).fixed().offset(at.x, at.y).layer(30).px(pad_x).py(pad_y).rounded(shape_mod.corner(6)).bg(t.foreground).shadow(.{ .color = t.shadow.alpha(0.5), .blur = 8, .y = 2 }).motion(f);
     if (s.wrap) d = d.w(size.w);
     defer d.end();
     // What it says, a screen reader hears from what it is on.

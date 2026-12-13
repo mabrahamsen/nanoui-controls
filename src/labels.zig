@@ -8,6 +8,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const shape_mod = @import("shape.zig");
 
 pub const TagOptions = struct {
     /// Its color; neutral is the theme's text.
@@ -23,7 +24,7 @@ pub fn tag(c: *ui.Context, label: []const u8, opts: TagOptions) void {
     const neutral = opts.status == .neutral;
     const ink = if (neutral) t.foreground else theme.statusColor(t, opts.status);
     const size = opts.size.text() - 1;
-    const box = ui.div(c).row().gap(4).itemsCenter().px(size * 0.6).py(size * 0.18).rounded(if (opts.pill) 99 else 5).bg(ink.alpha(if (neutral) 0.08 else 0.14));
+    const box = ui.div(c).row().gap(4).itemsCenter().px(size * 0.6).py(size * 0.18).rounded(if (opts.pill) 99 else shape_mod.corner(5)).bg(ink.alpha(if (neutral) 0.08 else 0.14));
     defer box.end();
     ui.text(c, label, .{ .size = size, .weight = .medium, .color = ink });
 }
@@ -109,7 +110,7 @@ fn cap(c: *ui.Context, key: []const u8) void {
         .padding = .{ .left = pad, .right = pad, .bottom = 1 },
         .align_items = .center,
         .justify = .center,
-        .radius = 4,
+        .radius = shape_mod.corner(4),
         .background = if (dark) t.surface_hover else t.surface,
         .gradient = if (dark) t.surface else t.background,
         .border = t.border.alpha(if (dark) 0.6 else 0.9),

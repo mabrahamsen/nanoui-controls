@@ -14,6 +14,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const shape_mod = @import("shape.zig");
 
 /// Whether the system asks for less motion.
 fn still(c: *const ui.Context) bool {
@@ -116,7 +117,7 @@ pub const SkeletonOptions = struct {
 /// 1.6 s.
 pub fn skeleton(c: *ui.Context, opts: SkeletonOptions) void {
     const t = theme.tokens(c);
-    var st: ui.Style = .{ .width = opts.width, .height = .{ .px = opts.height }, .radius = opts.radius, .background = t.surface_hover.mix(t.border, 0.4) };
+    var st: ui.Style = .{ .width = opts.width, .height = .{ .px = opts.height }, .radius = shape_mod.corner(opts.radius), .background = t.surface_hover.mix(t.border, 0.4) };
     if (!still(c)) {
         const phase = @mod(c.time, breathe_seconds) / breathe_seconds;
         st.opacity = @floatCast(1 - 0.55 * (0.5 - 0.5 * @cos(2 * std.math.pi * phase)));
