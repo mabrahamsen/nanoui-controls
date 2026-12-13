@@ -264,7 +264,7 @@ fn open(c: *ui.Context, opts: Options, given: ?ticks_mod.Ticks) Bars {
         chart.valueLines(c, opts.value_lines, chart.linesHeight(c, opts.height, k, row.index), 0, sc.lo, sc.hi, opts.axis == .none, k);
     }
     const reading = if (opts.readings != null) if (in.current) |s| s - empty + skip else null else null;
-    return .{ .current = if (opts.readings != null) reading else in.current, .current_reading = reading, .focused = in.focused, .c = c, .holder = holder, .frame = frame, .row = row, .opts = opts, .inspect = in, .scale = sc, .empty = empty, .skip = skip, .current_slot = in.current, .last_peak = peak };
+    return .{ .current_reading = reading, .focused = in.focused, .c = c, .holder = holder, .frame = frame, .row = row, .opts = opts, .inspect = in, .scale = sc, .empty = empty, .skip = skip, .current_slot = in.current, .last_peak = peak };
 }
 
 pub const Bars = struct {
@@ -274,9 +274,6 @@ pub const Bars = struct {
     /// With `readings`, the reading in `current_slot`, numbered from the
     /// oldest as `slot.reading` is; null without `readings`.
     current_reading: ?usize,
-    /// Deprecated, and gone in the next minor release: `current_slot`, or
-    /// with `readings`, `current_reading`, which it is.
-    current: ?usize,
     /// The chart has the keyboard.
     focused: bool,
     /// The values at the chart's top and bottom this frame: with
