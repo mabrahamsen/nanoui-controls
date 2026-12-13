@@ -20,7 +20,9 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const parts = @import("parts.zig");
 const buttons = @import("buttons.zig");
 const focus = @import("focus.zig");
@@ -182,7 +184,7 @@ pub const Options = struct {
     /// The close button's tooltip, and its name to a screen reader.
     close_text: []const u8 = "Close",
     /// Over popovers, under tooltips (the kit layers them 20 and 30).
-    layer: u8 = 25,
+    layer: u8 = design.layer.toasts,
     scale: f32 = 1,
 };
 
@@ -202,7 +204,7 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
     const k = opts.scale;
     const m = opts.margin * k;
     const w = @max(0, @min(opts.width * k, c.size.w - 2 * m));
-    const size = opts.text_size orelse opts.size.text() + 0.5;
+    const size = opts.text_size orelse design.text(opts.size) + 0.5;
     const top = opts.corner == .top_right or opts.corner == .top_center or opts.corner == .top_left;
     // They come from the side they sit at, or from below or above when
     // centered.
@@ -252,7 +254,7 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
             .initial = from,
             .exit = from,
             .layout = true,
-            .transition = .{ .spring = ui.motion.Spring.snappy },
+            .transition = .{ .spring = design.motion.move },
         }) orelse {
             gone = gone orelse toast.id;
             continue;
@@ -261,7 +263,7 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
         ui.key(c, c.print("toast-box-{d}", .{toast.id}));
         const box = ui.div(c).row().wFull().itemsCenter().gap(10 * k).px(12 * k).py(10 * k).rounded(shape_mod.corner(t.radius + 2) * k)
             .bg(t.popover).border(if (toast.status == .neutral) t.border else col.alpha(0.55))
-            .shadow(.{ .color = t.shadow.alpha(0.9), .blur = 24 * k, .y = 8 * k }).occlude().motion(f);
+            .shadow(design.toast.of(t, k)).occlude().motion(f);
         if (toast.time_bar) c.node(box.index).style.clip = true;
         // Over the page: its clicks, wheel and scrollbars stop at the toast.
         const it = parts.still(c, box);
@@ -365,10 +367,10 @@ const Stops = struct {
     /// there. Keeps where the keyboard is while it isn't on a toast.
     fn keep(s: *const Stops, c: *ui.Context) void {
         ui.key(c, "toasts-keys");
-        defer c.next_key = null;
+        defer core.endKey(c);
         const before = &c.state(struct { id: u64 = 0 }, "toasts-keys").id;
         if (s.closed) |at| {
-            const there = std.mem.indexOfScalar(u64, c.last_focusable_ids.items, before.*) != null;
+            const there = core.wasStop(c, before.*);
             c.focus = if (at < s.n) s.firsts[at] else if (at > 0) s.firsts[at - 1] else if (there) before.* else 0;
             c.changed = true;
         }

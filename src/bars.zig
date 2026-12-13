@@ -20,6 +20,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
 const chart = @import("chart.zig");
 const ticks_mod = @import("ticks.zig");
@@ -215,7 +216,7 @@ const Kept = struct { peak: f32 = 0 };
 
 fn kept(c: *ui.Context) *Kept {
     ui.key(c, "bars-state");
-    defer c.next_key = null;
+    defer core.endKey(c);
     return c.state(Kept, "bars");
 }
 

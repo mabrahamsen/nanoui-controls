@@ -18,6 +18,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const focus = @import("focus.zig");
 const buttons = @import("buttons.zig");
 const shape_mod = @import("shape.zig");
@@ -115,13 +116,13 @@ fn slot(k: usize, current: usize, pages: usize, around: usize) ?usize {
 /// as it has them, so no number is wider, and at least a square; its
 /// lengths multiplied by `k`, the text zoomed already.
 fn slotWidth(c: *ui.Context, pages: usize, size: theme.Size, k: f32) f32 {
-    const style: ui.TextStyle = .{ .size = size.text(), .weight = .medium };
+    const style: ui.TextStyle = .{ .size = design.text(size), .weight = .medium };
     var digit: f32 = 0;
     for ("0123456789") |d| digit = @max(digit, c.text.width(&.{d}, style));
     var digits: f32 = 1;
     var p = pages;
     while (p >= 10) : (p /= 10) digits += 1;
-    return @max(size.height() * k, @ceil(digits * digit + 2 * size.text() * 0.6 * k));
+    return @max(design.height(size) * k, @ceil(digits * digit + 2 * design.text(size) * 0.6 * k));
 }
 
 /// Left and Right move a page, Home and End to the ends: keys it takes,
@@ -157,10 +158,10 @@ fn button(c: *ui.Context, icon: []const u8, text: []const u8, label: []const u8,
 /// wide as a number.
 fn gap(c: *ui.Context, at: usize, w: f32, opts: Options) void {
     ui.key(c, c.print("gap-{d}", .{at}));
-    const d = ui.div(c).row().center().h(opts.size.height() * opts.scale).w(w);
+    const d = ui.div(c).row().center().h(design.height(opts.size) * opts.scale).w(w);
     defer d.end();
     ui.access.hide(c, d.index);
-    ui.text(c, "…", .{ .size = opts.size.text(), .color = theme.tokens(c).muted });
+    ui.text(c, "…", .{ .size = design.text(opts.size), .color = theme.tokens(c).muted });
 }
 
 const Pages = struct {

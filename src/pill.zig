@@ -13,6 +13,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const tips = @import("tooltip.zig");
 const parts = @import("parts.zig");
 const shape_mod = @import("shape.zig");
@@ -152,9 +153,9 @@ pub const Lengths = struct {
 /// measure a pill before drawing it.
 pub fn lengths(opts: Options) Lengths {
     // 1 at `.xs`, the size the lengths were drawn for.
-    const f = opts.size.text() / theme.Size.xs.text();
+    const f = design.text(opts.size) / design.text(theme.Size.xs);
     return .{
-        .text = opts.text_size orelse opts.size.text() - 1,
+        .text = opts.text_size orelse design.text(opts.size) - 1,
         .px = opts.px orelse 9 * f,
         .py = opts.py orelse 4 * f,
         .gap = opts.gap orelse 6 * f,

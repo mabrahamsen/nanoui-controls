@@ -14,7 +14,9 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const labels = @import("labels.zig");
 const kit = nanoui.kit;
 const picker = kit.picker;
@@ -141,8 +143,8 @@ pub const Options = struct {
 };
 
 /// Over popovers and the kit's dialogs, under toasts and tooltips.
-const layer_dim = 22;
-const layer_panel = 23;
+const layer_dim = design.layer.dim;
+const layer_panel = design.layer.palette;
 
 /// Draws the palette while it is shown, and reads its key while it is
 /// not; returns the index in `items` of the item chosen, in the frame it
@@ -177,7 +179,7 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
         keepTab(c);
     }
 
-    const dim = ui.motion.present(c, "command-palette-dim", live, .{ .initial = .{ .opacity = 0 }, .exit = .{ .opacity = 0 }, .transition = .{ .tween = .{ .duration = 0.18 } } });
+    const dim = ui.motion.present(c, "command-palette-dim", live, .{ .initial = .{ .opacity = 0 }, .exit = .{ .opacity = 0 }, .transition = .{ .tween = .{ .duration = design.motion.dim } } });
     if (dim) |f| {
         const d = ui.div(c).fixed().offset(0, 0).w(c.size.w).h(c.size.h).layer(layer_dim).bg(t.overlay).occlude().motion(f);
         const it = parts.still(c, d);
@@ -187,7 +189,7 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
     const f = ui.motion.present(c, "command-palette", live, .{
         .initial = .{ .opacity = 0, .scale = 0.96, .y = -8 * k },
         .exit = .{ .opacity = 0, .scale = 0.98 },
-        .transition = .{ .spring = ui.motion.Spring.snappy },
+        .transition = .{ .spring = design.motion.move },
     }) orelse {
         palette.drawn = false;
         return null;
@@ -205,23 +207,23 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
     card.width = .{ .px = w / @max(k, 0.01) };
     const panel = surface.open(c, card, .{ .fill = t.popover, .border = t.border, .radius = t.radius + 4, .scale = k })
         .fixed().offset((c.size.w - w) / 2, top).layer(layer_panel)
-        .shadow(.{ .color = t.shadow.alpha(1), .blur = 40 * k, .y = 16 * k }).occlude().motion(f);
+        .shadow(design.dialog.of(t, k)).occlude().motion(f);
     // A press on it, on a heading or on a disabled row leaves the
     // keyboard in the query.
     _ = parts.still(c, panel);
     defer panel.end();
     const panel_size = measure.lastSize(c, panel.index);
 
-    const text = opts.size.text();
+    const text = design.text(opts.size);
     {
         const row = ui.div(c).row().wFull().itemsCenter().gap(10 * k).px(14 * k).py(12 * k);
         defer row.end();
         ui.icon(c, "magnifyingglass", .{ .size = text * k, .color = t.muted });
         // The keyboard stays in the query while it is open.
         if (live and (palette.query.last_id == 0 or c.focus != palette.query.last_id)) palette.query.focus();
-        const at: u32 = @intCast(c.nodes.items.len);
+        const at = core.nextIndex(c);
         _ = ui.textField(c, &palette.query, .{ .placeholder = opts.placeholder, .width = .fill, .size = (text + 1) * k, .bare = true });
-        if (at < c.nodes.items.len and opts.label.len > 0) parts.rename(c, at, opts.label);
+        if (core.made(c, at) and opts.label.len > 0) core.rename(c, at, opts.label);
         if (live) _ = palette.composition.end(c, &palette.query);
     }
     rule(c);
@@ -378,7 +380,7 @@ fn settle(c: *ui.Context, palette: *CommandPalette) void {
     defer palette.was_open = palette.open;
     if (!palette.was_open or palette.open) return;
     c.changed = true;
-    const there = palette.before != 0 and std.mem.indexOfScalar(u64, c.last_focusable_ids.items, palette.before) != null;
+    const there = core.wasStop(c, palette.before);
     if (there) c.focus = palette.before else if (c.focus == palette.query.last_id) c.focus = 0;
 }
 

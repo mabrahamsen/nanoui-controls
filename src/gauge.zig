@@ -10,6 +10,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const chart = @import("chart.zig");
 const parts = @import("parts.zig");
 const shape_mod = @import("shape.zig");
@@ -66,7 +67,7 @@ pub fn gauge(c: *ui.Context, value: f32, opts: Options) void {
     const said = if (opts.value_text.len > 0 or opts.label.len == 0 or !known) opts.value_text else chart.valueSaid(c, value, opts.min, opts.max);
     chart.describe(c, box.index, opts.label, said, false, "");
     // Not a number, it goes dark at once.
-    const eased = ui.motion.number(c, "gauge", v, .{ .tween = .{ .duration = 0.35 } });
+    const eased = ui.motion.number(c, "gauge", v, .{ .tween = .{ .duration = design.motion.settle } });
     const shown = if (known) eased else 0;
     const cv = ui.canvas(c, .{ .absolute = true, .width = .fill, .height = .fill });
     // In its first frame it has no size: the canvas asks for the frame

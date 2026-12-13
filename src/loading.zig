@@ -14,6 +14,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const shape_mod = @import("shape.zig");
 
 /// Whether the system asks for less motion.
@@ -81,7 +82,7 @@ pub const ProgressOptions = struct {
 /// is), or under Reduce Motion lit in its middle.
 pub fn progress(c: *ui.Context, value: ?f32, opts: ProgressOptions) void {
     const t = theme.tokens(c);
-    const track = ui.div(c).row().h(opts.height).roundedFull().bg(t.surface_hover.mix(t.border, 0.5)).clip();
+    const track = ui.div(c).row().h(opts.height).roundedFull().bg(t.surface_hover.mix(t.border, design.wash.track)).clip();
     // The parts in it have no width of their own: a bar as wide as it
     // likes is 200 points, whatever its value.
     const preferred = 200;
@@ -89,7 +90,7 @@ pub fn progress(c: *ui.Context, value: ?f32, opts: ProgressOptions) void {
     defer track.end();
     const fraction: ?f32 = if (value) |v| if (std.math.isNan(v)) null else std.math.clamp(v, 0, 1) else null;
     if (fraction) |v| {
-        const shown = ui.motion.number(c, "progress", v, .{ .tween = .{ .duration = 0.35 } });
+        const shown = ui.motion.number(c, "progress", v, .{ .tween = .{ .duration = design.motion.settle } });
         _ = c.leaf(.{ .grow = shown, .height = .fill, .radius = opts.height / 2, .background = t.primary }, .none, null);
         _ = c.leaf(.{ .grow = 1 - shown }, .none, null);
         return;

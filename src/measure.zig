@@ -3,6 +3,7 @@
 //! a form's stacking). Not a control of its own.
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 
 /// The size of box `index` as the last frame laid it out, or null in its
 /// first frame. The box is marked as drawn from its last size, so nanoui
@@ -19,7 +20,7 @@ pub fn lastSize(c: *ui.Context, index: u32) ?ui.Size {
 /// frame laid it out: for showing it whole in a tooltip. Call it right
 /// after `ui.text`.
 pub fn cutOff(c: *ui.Context, text: []const u8, style: ui.TextStyle) bool {
-    const index: u32 = @intCast(c.nodes.items.len - 1);
+    const index = core.lastIndex(c);
     const r = c.rects.get(c.node(index).id) orelse return false;
     return c.text.width(text, style) > r.w + 0.5;
 }

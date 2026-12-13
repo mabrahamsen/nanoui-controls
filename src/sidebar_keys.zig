@@ -4,6 +4,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const focus = @import("focus.zig");
 const typing_mod = @import("grid_keys.zig");
 
@@ -11,7 +12,7 @@ const typing_mod = @import("grid_keys.zig");
 /// once.
 fn typing(c: *ui.Context) *typing_mod.Typing {
     ui.key(c, "sidebar-typing");
-    defer c.next_key = null;
+    defer core.endKey(c);
     return c.state(typing_mod.Typing, "sidebar-typing");
 }
 

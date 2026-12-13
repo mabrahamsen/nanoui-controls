@@ -13,7 +13,9 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const focus = @import("focus.zig");
 const breakdown_mod = @import("breakdown.zig");
 const meter_mod = @import("meter.zig");
@@ -141,7 +143,7 @@ pub fn barList(c: *ui.Context, items: []const Item, opts: Options) ?usize {
     defer col.end();
     ui.access.describe(c, col.index, .{ .role = .list, .label = opts.label });
     var clicked: ?usize = null;
-    const text = opts.text_size orelse opts.size.text();
+    const text = opts.text_size orelse design.text(opts.size);
     // Slots and columns only when a row has something for them, so the
     // rest line up.
     var icons = false;
@@ -161,7 +163,7 @@ pub fn barList(c: *ui.Context, items: []const Item, opts: Options) ?usize {
             const in = focus.button(c, row.index, true);
             if (in.hovered) {
                 row = row.bg(t.surface_hover);
-                c.cursor_hand = true;
+                core.hand(c, true);
             }
             if (focus.showRing(c, in.focused)) row = row.border(focus.ring(c)).borderW(focus.ringWidth(c));
             if (in.clicked) {

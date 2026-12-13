@@ -9,6 +9,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const shape_mod = @import("shape.zig");
 const tips = @import("tooltip.zig");
 const focus = @import("focus.zig");
@@ -55,8 +56,8 @@ pub const Options = struct {
 pub fn button(c: *ui.Context, title: []const u8, opts: Options) ui.Interaction {
     const t = theme.tokens(c);
     const k = opts.scale;
-    const size = opts.size.text();
-    const h = opts.size.height() * k;
+    const size = design.text(opts.size);
+    const h = design.height(opts.size) * k;
     var d = ui.div(c).row().itemsCenter().justifyCenter().gap(size * 0.45 * k).control().h(h).rounded(shape_mod.corner(t.radius) * k);
     d = if (opts.fill) d.wFull() else if (title.len == 0) d.w(h) else d.px(size * 0.95 * k);
     const n = c.node(d.index);
@@ -82,16 +83,16 @@ pub fn button(c: *ui.Context, title: []const u8, opts: Options) ui.Interaction {
         };
         if (opts.variant == .default) {
             n.style.border = t.border;
-            n.style.shadow = .{ .color = t.shadow.alpha(0.4), .blur = 2, .y = 1 };
+            n.style.shadow = design.raised.of(t, 1);
         }
         if (focus.showRing(c, it.focused)) {
             n.style.border = focus.ring(c);
             n.style.border_width = focus.ringWidth(c);
         }
         // Disabled and enabled fade into each other.
-        n.style.opacity = ui.motion.number(c, "opacity", if (opts.disabled) focus.dimmed else 1, .{ .tween = .{ .duration = 0.2, .ease = .ease_out } });
+        n.style.opacity = ui.motion.number(c, "opacity", if (opts.disabled) focus.dimmed else 1, .{ .tween = .{ .duration = design.motion.fade, .ease = .ease_out } });
         const scale_to: f32 = if (c.reduced_motion or !live) 1 else if (it.pressed) 0.965 else 1;
-        n.style.scale = if (c.reduced_motion) 1 else ui.motion.number(c, "scale", scale_to, .{ .spring = ui.motion.Spring.bouncy });
+        n.style.scale = if (c.reduced_motion) 1 else ui.motion.number(c, "scale", scale_to, .{ .spring = design.motion.press });
         const fg = if (opts.variant == .primary) t.primary_foreground else t.foreground;
         // Alone, the symbol is centered in the whole square, by its drawn
         // bounds rather than its advance and baseline.

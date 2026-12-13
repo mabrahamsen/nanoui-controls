@@ -10,7 +10,9 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const shape_mod = @import("shape.zig");
 
 /// Which side of what it explains it goes: above, or to the right (a
@@ -53,11 +55,7 @@ pub fn show(c: *ui.Context, trigger: ui.Interaction, text: []const u8, opts: Opt
     const h = c.alloc().create(Hint) catch return;
     h.* = .{ .id = trigger.id, .text = c.alloc().dupe(u8, text) catch return, .anchor = anchor, .placement = opts.placement };
     // nanoui's tooltip, bare: its box is the hint's own, placed by it.
-    c.tooltip.request = .{
-        .at = c.input.mouse,
-        .draw = .{ .ptr = h, .call = draw },
-        .opts = .{ .themed = false, .padding = .{}, .border_width = 0, .radius = 0, .shadows = &.{} },
-    };
+    core.tooltip(c, h, draw);
 }
 
 /// What a hint keeps between frames: when the pointer came to rest.
@@ -91,8 +89,8 @@ fn draw(ptr: *const anyopaque, c: *ui.Context) void {
     }
     const size: ui.Size = .{ .w = width + 2 * pad_x, .h = c.text.lineHeight(s) * lines + 2 * pad_y };
     const at = place(h.anchor, size, c.size, h.placement);
-    const f = ui.motion.present(c, c.print("hint-{x}", .{h.id}), true, .{ .initial = .{ .opacity = 0, .scale = 0.96 }, .transition = .{ .tween = .{ .duration = 0.12 } } }) orelse return;
-    var d = ui.div(c).fixed().offset(at.x, at.y).layer(30).px(pad_x).py(pad_y).rounded(shape_mod.corner(6)).bg(t.foreground).shadow(.{ .color = t.shadow.alpha(0.5), .blur = 8, .y = 2 }).motion(f);
+    const f = ui.motion.present(c, c.print("hint-{x}", .{h.id}), true, .{ .initial = .{ .opacity = 0, .scale = 0.96 }, .transition = .{ .tween = .{ .duration = design.motion.quick } } }) orelse return;
+    var d = ui.div(c).fixed().offset(at.x, at.y).layer(design.layer.tooltip).px(pad_x).py(pad_y).rounded(shape_mod.corner(6)).bg(t.foreground).shadow(design.floating.of(t, 1)).motion(f);
     if (s.wrap) d = d.w(size.w);
     defer d.end();
     // What it says, a screen reader hears from what it is on.

@@ -14,6 +14,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const parts = @import("parts.zig");
 const buttons = @import("buttons.zig");
 const focus = @import("focus.zig");
@@ -95,7 +96,7 @@ pub fn calloutOpen(c: *ui.Context, text: []const u8, opts: Options) ui.Div {
     const t = theme.tokens(c);
     const col = parts.statusColor(t, opts.status, opts.color, .accent);
     const icon = opts.icon orelse parts.statusIcon(opts.status);
-    const size = opts.text_size orelse opts.size.text();
+    const size = opts.text_size orelse design.text(opts.size);
     const said = if (opts.title.len > 0) c.print("{s}. {s}", .{ opts.title, text }) else text;
     if (opts.announce orelse (opts.status == .danger or opts.status == .warning)) parts.announceOnce(c, said);
     // Plain, its own look has no tint, border, padding or corners.

@@ -6,6 +6,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const focus = @import("focus.zig");
 const parts = @import("parts.zig");
 const grid_mod = @import("grid.zig");
@@ -227,8 +228,8 @@ fn draw(g: *Grid, opts: Heading, open_for_caller: bool) ?ui.Div {
             ui.icon(c, icon, .{ .size = 8.5 * k, .weight = .semibold, .color = t.muted });
         } else ui.icon(c, icon, .{ .size = 9.5 * k, .color = t.muted });
     }
-    ui.text(c, opts.title, .{ .size = 13, .weight = .semibold, .truncate = .ellipsis });
-    if (opts.detail.len > 0) ui.text(c, opts.detail, .{ .size = 12, .color = mutedInk(g), .truncate = .ellipsis });
+    ui.text(c, opts.title, .{ .size = design.text(.md) - 1, .weight = .semibold, .truncate = .ellipsis });
+    if (opts.detail.len > 0) ui.text(c, opts.detail, .{ .size = design.text(.md) - 2, .color = mutedInk(g), .truncate = .ellipsis });
     if (!in_cell) return box;
     // The cell is the grid's to end: the caller's content goes in a box of
     // its own in it.

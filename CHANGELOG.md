@@ -2,7 +2,13 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
-## 0.15.0
+## Unreleased
+
+### Changed
+
+- The controls take their design from one place, as they take their colors from the theme: the type scale (the kit's sizes), how long things take to move and how they spring, how high a box stands, the overlays' layers, and how strongly a color is laid on what it marks are each named once, in `design.zig`. Nothing looks or moves differently. The grid's empty and loading text and its group headings, fixed at 13 and 12 points, are a point and two points under the `md` size's text: the same sizes, now following the type scale.
+- What the controls take from nanoui beyond its public calls is in one file, `core.zig`, each reach tested against nanoui. The tab strip reads and sets its sideways scroll through nanoui's public `scrollOffset`.
+
 
 ### Added
 

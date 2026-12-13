@@ -17,6 +17,7 @@ const parts = @import("parts.zig");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const focus = @import("focus.zig");
 const choices_mod = @import("choices.zig");
 const shape_mod = @import("shape.zig");
@@ -53,7 +54,7 @@ pub const Options = struct {
 pub fn segmented(c: *ui.Context, choices: []const Choice, index: *usize, opts: Options) bool {
     const k = opts.scale;
     const t = theme.tokens(c);
-    const size = opts.text_size orelse opts.size.text();
+    const size = opts.text_size orelse design.text(opts.size);
     var group = ui.div(c).row().itemsCenter().gap(2 * k).p(2 * k).rounded(shape_mod.corner(t.radius + 1) * k).bg(opts.background orelse t.background).border(opts.border orelse t.border);
     if (opts.disabled) group = group.opacity(focus.dimmed);
     defer group.end();

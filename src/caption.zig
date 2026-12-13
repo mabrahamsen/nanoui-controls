@@ -14,6 +14,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const parts = @import("parts.zig");
 
 pub const Options = struct {
@@ -50,7 +51,7 @@ pub const Options = struct {
 pub fn caption(c: *ui.Context, text: []const u8, opts: Options) void {
     const t = theme.tokens(c);
     const k = opts.scale;
-    const size = opts.text_size orelse opts.size.text() - 1;
+    const size = opts.text_size orelse design.text(opts.size) - 1;
     const col = opts.color orelse t.muted;
     var box = ui.div(c).row().itemsCenter().gap(6 * k);
     if (opts.cut) box = box.w(0).grow();

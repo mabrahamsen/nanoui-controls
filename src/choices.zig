@@ -6,6 +6,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const loading = @import("loading.zig");
 const tips = @import("tooltip.zig");
 const focus = @import("focus.zig");
@@ -171,7 +172,7 @@ pub const Group = struct {
 };
 
 /// How strong an alerting count's tint of the danger color is.
-pub const alert_tint = 0.14;
+pub const alert_tint = design.wash.alert;
 
 /// What a screen reader says of an option's count: `loading_text` while
 /// it loads, the figure, or nothing; then `alert_text` when it alerts
@@ -212,7 +213,7 @@ pub fn badge(c: *ui.Context, choice: Choice, on: bool, max_count: usize, k: f32)
     if (alert) b = b.border(t.danger.alpha(0.4)) else if (!on) b = b.border(t.border);
     defer b.end();
     if (choice.loading) return loading.spinner(c, .{ .size = 11 * k, .color = if (on) t.primary_foreground else t.primary });
-    ui.text(c, if (n > max_count) c.print("{d}+", .{max_count}) else c.print("{d}", .{n}), .{ .size = theme.Size.xs.text(), .weight = .semibold, .color = ink });
+    ui.text(c, if (n > max_count) c.print("{d}+", .{max_count}) else c.print("{d}", .{n}), .{ .size = design.text(theme.Size.xs), .weight = .semibold, .color = ink });
 }
 
 test "the keys move to the next option that isn't disabled, and stay at an end" {

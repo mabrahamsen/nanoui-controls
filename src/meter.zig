@@ -16,6 +16,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const chart = @import("chart.zig");
 const shape_mod = @import("shape.zig");
 
@@ -91,7 +92,7 @@ pub fn meter(c: *ui.Context, value: f32, opts: Options) void {
     chart.describe(c, r.index, opts.label, said, false, "");
     // An unknown reading lights none at once, as a gauge shows none,
     // rather than falling to empty as if to zero.
-    const tweened = ui.motion.number(c, "meter", v, .{ .tween = .{ .duration = 0.35 } });
+    const tweened = ui.motion.number(c, "meter", v, .{ .tween = .{ .duration = design.motion.settle } });
     const shown = if (known) tweened else 0;
     var run: ?ui.Div = null;
     var zone: usize = 0;
@@ -109,7 +110,7 @@ pub fn meter(c: *ui.Context, value: f32, opts: Options) void {
         if (at <= shown + 1e-6) {
             const col = if (opts.ramp.len > 0) chart.rampColor(opts.ramp, at) else lit;
             seg = seg.bg(col);
-            if (opts.glow > 0) seg = seg.shadow(.{ .color = col.alpha(opts.glow), .blur = 6 * k, .y = 0 });
+            if (opts.glow > 0) seg = seg.shadow(.{ .color = col.alpha(opts.glow), .blur = design.glow_blur * k, .y = 0 });
         } else seg = seg.bg(off);
         seg.end();
     }

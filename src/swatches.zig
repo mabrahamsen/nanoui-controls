@@ -14,7 +14,9 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const tips = @import("tooltip.zig");
 const focus = @import("focus.zig");
 const parts = @import("parts.zig");
@@ -60,7 +62,7 @@ pub const Options = struct {
 pub fn swatches(c: *ui.Context, colors: []const Swatch, selected: *?usize, opts: Options) bool {
     const k = opts.scale;
     const t = theme.tokens(c);
-    const d = @round(opts.size.height() * 0.65) * k;
+    const d = @round(design.height(opts.size) * 0.65) * k;
     // Keyed by the caller's `ui.key`, if it sets one, so the keyboard
     // stays as boxes before it come or go; `c.focusNext` just before names
     // it either way.
@@ -112,7 +114,7 @@ pub fn swatches(c: *ui.Context, colors: []const Swatch, selected: *?usize, opts:
         if (ringed) dot = dot.borderW(2 * k);
         defer dot.end();
         var it = if (opts.disabled) parts.still(c, dot) else dot.interaction();
-        if (opts.disabled) it.clicked = false else if (it.hovered) c.cursor_hand = true;
+        if (opts.disabled) it.clicked = false else if (it.hovered) core.hand(c, true);
         // The swatch the keys are on; a screen reader's press on it is a
         // click.
         const at_keys = own.focused and (chosen or (none and i == 0));

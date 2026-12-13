@@ -97,22 +97,6 @@ pub fn dot(c: *ui.Context, color: ui.Color, diameter: f32, glow: f32) void {
     d.end();
 }
 
-/// Gives box `index`, which nanoui described already, `label` as its
-/// name to a screen reader instead: nanoui keeps a box's first
-/// description, and names its text field by its placeholder. It reads
-/// nanoui's list of described boxes, and goes once the text field takes
-/// a name.
-pub fn rename(c: *ui.Context, index: u32, label: []const u8) void {
-    var i = c.a11y_items.items.len;
-    while (i > 0) {
-        i -= 1;
-        const item = &c.a11y_items.items[i];
-        if (item.node_index != index) continue;
-        item.label = c.alloc().dupe(u8, label) catch label;
-        return;
-    }
-}
-
 /// A dot for each character of `text`, at most 32, for a secret shown
 /// hidden.
 pub fn dots(c: *ui.Context, text: []const u8) []const u8 {

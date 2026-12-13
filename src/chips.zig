@@ -13,6 +13,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const focus = @import("focus.zig");
 const parts = @import("parts.zig");
 const pill_mod = @import("pill.zig");
@@ -74,7 +75,7 @@ pub const InputResult = struct {
 pub fn chipInput(c: *ui.Context, chips: []const []const u8, buffer: *ui.TextBuffer, opts: InputOptions) InputResult {
     const t = theme.tokens(c);
     const k = opts.scale;
-    const style: ui.TextStyle = .{ .size = opts.text_size orelse opts.size.text(), .mono = opts.mono };
+    const style: ui.TextStyle = .{ .size = opts.text_size orelse design.text(opts.size), .mono = opts.mono };
     var result: InputResult = .{};
 
     const pad: f32 = 8;
@@ -206,7 +207,7 @@ fn chip_(c: *ui.Context, v: []const u8, s: ChipLook) bool {
         .text_size = s.style.size,
         .mono = s.style.mono,
         .weight = .regular,
-        .tint_opacity = 0.12,
+        .tint_opacity = design.wash.selected,
         .border_opacity = 0.35,
         .px = chip_px,
         .py = if (s.closes) 0 else py,
@@ -217,7 +218,7 @@ fn chip_(c: *ui.Context, v: []const u8, s: ChipLook) bool {
         // shrinks it to the line, and shown whole in a tooltip.
         .max_width = std.math.inf(f32),
         .scale = k,
-    }, parts.readable(t, s.color, 0.12));
+    }, parts.readable(t, s.color, design.wash.selected));
     defer box.end();
     if (!s.closes) return false;
     // The box that takes the click: the gap before the ×, the × and the
@@ -261,7 +262,7 @@ pub const Options = struct {
 pub fn chip(c: *ui.Context, label: []const u8, on: *bool, opts: Options) bool {
     const k = opts.scale;
     const t = theme.tokens(c);
-    const size = opts.text_size orelse opts.size.text();
+    const size = opts.text_size orelse design.text(opts.size);
     var box = ui.div(c).row().itemsCenter().gap(6 * k).px(10 * k).py(5 * k).roundedFull().border(if (on.*) t.primary else t.border).control();
     if (on.*) box = box.bg(t.primary.alpha(0.1)) else if (!opts.disabled) box = box.hover(t.surface_hover);
     if (opts.disabled) box = box.opacity(focus.dimmed);

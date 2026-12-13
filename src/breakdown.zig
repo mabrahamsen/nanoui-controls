@@ -8,6 +8,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const design = @import("design.zig");
 const chart = @import("chart.zig");
 const shape_mod = @import("shape.zig");
 
@@ -77,7 +78,7 @@ pub fn breakdown(c: *ui.Context, parts: []const chart.Part, opts: Options) void 
         var d = ui.div(c).hFull();
         if (opts.part_radius > 0) d = d.rounded(opts.part_radius * k);
         d = d.bg(p.color);
-        if (opts.glow > 0) d = d.shadow(.{ .color = p.color.alpha(opts.glow), .blur = 6 * k, .y = 0 });
+        if (opts.glow > 0) d = d.shadow(.{ .color = p.color.alpha(opts.glow), .blur = design.glow_blur * k, .y = 0 });
         chart.weighted(d, v).end();
     }
 }
