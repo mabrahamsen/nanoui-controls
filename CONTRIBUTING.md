@@ -22,6 +22,8 @@ Controls follow the conventions of `nanoui.kit`, so any of them could move into 
 - **Tested next to its code** with `ui.Tester`, in `src/<control>_tests.zig` when the tests would make the file long. Files stay under 600 lines.
 - **Drawn in a snapshot test** (`tests/snapshots.zig`), in light and dark, so a change to how it looks shows up in review.
 - **Documented:** doc comments on every public declaration, a page in `docs/` (or a section in its family's page) saying how it is used, its options, its keys and what a screen reader hears, listed in `docs/README.md`, and a row in the README's table of controls.
+- **Examples that compile:** each example in the README and in `docs/` is also in `tests/guide.zig`, between `// guide: <page> <n>` and `// end`, in a namespace that declares what it names; `zig build test` compiles them and fails when a page's example has a line that isn't in its region. A new or changed example changes there too.
+- **Words that read:** a control's words read on what they are drawn on at 4.5 to 1, at rest, under the pointer and pressed, in light and dark (`src/contrast_tests.zig` holds the buttons and the pills to it).
 
 ### Open controls and boxes
 

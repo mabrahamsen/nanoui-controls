@@ -12,6 +12,8 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ### Fixed
 
+- A stat's change ("+8%") reads on its wash: its words take a shade of the status's color that reads at 4.5 to 1, as a pill's do. They were the color itself, a success's green at 1.8 to 1 in the light theme.
+- A primary button under the pointer or pressed moves away from its words, darker under light words and lighter under dark ones: hover lightened it toward white, and white words on an accent that read at 5.4 to 1 fell to 4.4. Its words now read at least as well as at rest.
 - A grid's `selected_key` whose row `max_rows` leaves out stays the app's: no row is selected and nothing is chosen until the user chooses, and it is selected again once its row shows. The selection moved to the last row shown and was reported in `chosen`, so a pane following it switched to another item.
 - A disabled `custom.button` takes no right, middle or secondary click either: it reported them, so a disabled box could open its own menu. The controls' own buttons take none either.
 - A progress bar not knowing how far along it is moves 30 steps a second, asking for each frame, where it drew the window at every refresh of the display: a grid loading with no total among them.

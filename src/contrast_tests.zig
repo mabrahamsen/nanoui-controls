@@ -1,6 +1,6 @@
 //! Tests that the controls' words read on what they are drawn on: a
 //! button's label on its fill at rest, under the pointer and pressed, and
-//! a pill's words on its tint, at 4.5 to 1 or more, in nanoui's light and
+//! a pill's and a tag's words on their tint, at 4.5 to 1 or more, in nanoui's light and
 //! dark themes and in one with an accent of its own. A primary button's
 //! words are the theme's accent text on its accent, so where that pair
 //! reads less (nanoui's own blue and white, 3.65 to 1), they read no worse
@@ -103,11 +103,14 @@ const Pills = struct {
     fn view(_: *Pills, c: *ui.Context) void {
         const root = ui.div(c).column().p(12).gap(6).itemsStart();
         defer root.end();
-        for ([_]theme.Status{ .neutral, .info, .success, .warning, .danger }) |s| pill_mod.pill(c, "RUNNING", .{ .status = s });
+        for ([_]theme.Status{ .neutral, .info, .success, .warning, .danger }) |s| {
+            pill_mod.pill(c, "RUNNING", .{ .status = s });
+            @import("labels.zig").tag(c, "+8%", .{ .status = s });
+        }
     }
 };
 
-test "a pill's words read on its tint at 4.5 to 1, for every status, in light, dark and an accent of the app's" {
+test "a pill's and a tag's words read on their tint at 4.5 to 1, for every status, in light, dark and an accent of the app's" {
     for (themes) |th| {
         var x: Pills = .{};
         var t: ui.Tester = undefined;
