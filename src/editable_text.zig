@@ -115,18 +115,18 @@ pub fn editableText(c: *ui.Context, text: []const u8, buffer: *ui.TextBuffer, op
     if (s.editing) {
         if (opts.disabled or opts.pending) {
             // It can't be edited now: the text goes back.
-            if (inField(c, s)) c.focus = own;
+            if (inField(c, s)) core.focusOn(c, own);
             stop(c, s);
         } else if (inField(c, s) and escaped(c)) {
             c.input.key = null;
             core.takeTyping(c, s.field);
-            c.focus = own;
+            core.focusOn(c, own);
             stop(c, s);
         } else if (pressedOutside(c, own) or (s.had and !inField(c, s))) {
             // Left by a click elsewhere, or the keyboard gone: kept. A
             // button that leaves the keyboard where it was leaves it on
             // the text.
-            if (inField(c, s)) c.focus = own;
+            if (inField(c, s)) core.focusOn(c, own);
             result = commit(c, s, buffer, text, opts);
         }
     }
@@ -143,7 +143,7 @@ pub fn editableText(c: *ui.Context, text: []const u8, buffer: *ui.TextBuffer, op
             if (opts.label.len > 0) core.rename(c, at, opts.label);
         }
         if (r.submitted) {
-            c.focus = own;
+            core.focusOn(c, own);
             result = commit(c, s, buffer, text, opts);
         } else if (s.had and !r.focused) {
             // Tab took the keyboard on: kept, and the keyboard goes on.
@@ -156,11 +156,12 @@ pub fn editableText(c: *ui.Context, text: []const u8, buffer: *ui.TextBuffer, op
     }
 
     const editable = !opts.disabled and !opts.pending;
-    const hand = c.hand_cursor;
-    if (!editable) c.hand_cursor = false;
+    // The hand only over a text that can be edited.
+    const hand = core.handOnClick(c, false);
+    if (editable) _ = core.handOnClick(c, hand);
     // Pending, it keeps the keyboard it has, but doesn't act on it.
     const it = if (opts.disabled) parts.still(c, frame) else focus.button(c, frame.index, true);
-    c.hand_cursor = hand;
+    _ = core.handOnClick(c, hand);
     if (editable and it.hovered) frame = frame.bg(t.surface_hover).border(t.border);
     if (!opts.disabled and focus.showRing(c, it.focused)) frame = frame.border(focus.ring(c)).borderW(focus.ringWidth(c));
     if (editable) tips.show(c, it, opts.edit_text, .{});
@@ -184,7 +185,7 @@ pub fn editableText(c: *ui.Context, text: []const u8, buffer: *ui.TextBuffer, op
         .hint = if (opts.pending) opts.pending_text else if (editable) opts.edit_text else "",
         .enabled = !opts.disabled,
     });
-    const pending_w = if (opts.pending) 6 * k + @ceil(c.text.width(opts.pending_text, .{ .size = style.size, .mono = style.mono })) else 0;
+    const pending_w = if (opts.pending) 6 * k + @ceil(core.textWidth(c, opts.pending_text, .{ .size = style.size, .mono = style.mono })) else 0;
     c.node(outer.index).style.width = widthOf(c, opts, style, if (empty) opts.placeholder else shown, pending_w);
 
     const under = if (s.emptied) fill(c, opts.empty_text, text) else opts.error_text;
@@ -224,7 +225,7 @@ fn commit(c: *ui.Context, s: *State, buffer: *ui.TextBuffer, text: []const u8, o
 
 /// The field has the keyboard.
 fn inField(c: *const ui.Context, s: *const State) bool {
-    return s.field != 0 and c.focus == s.field;
+    return s.field != 0 and core.focused(c) == s.field;
 }
 
 /// Ends the edit, and the text shows at rest in this frame.
@@ -262,7 +263,7 @@ fn widthOf(c: *ui.Context, opts: Options, style: ui.TextStyle, words: []const u8
     if (opts.width != .auto) return surface.scaled(opts.width, opts.scale);
     // The caret's room after the last character.
     const caret: f32 = 2;
-    return .{ .px = @ceil(c.text.width(words, style)) + extra + caret + 2 * pad_x * opts.scale };
+    return .{ .px = @ceil(core.textWidth(c, words, style)) + extra + caret + 2 * pad_x * opts.scale };
 }
 
 /// `pattern` with `{}` standing for `kept`.

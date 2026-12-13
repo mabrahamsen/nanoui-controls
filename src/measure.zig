@@ -22,5 +22,5 @@ pub fn lastSize(c: *ui.Context, index: u32) ?ui.Size {
 pub fn cutOff(c: *ui.Context, text: []const u8, style: ui.TextStyle) bool {
     const index = core.lastIndex(c);
     const r = c.rects.get(c.node(index).id) orelse return false;
-    return c.text.width(text, style) > r.w + 0.5;
+    return core.textWidth(c, text, style) > r.w + 0.5;
 }

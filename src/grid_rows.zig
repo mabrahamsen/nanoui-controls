@@ -5,6 +5,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const focus = @import("focus.zig");
@@ -268,7 +269,7 @@ pub fn fadeFrom(g: *Grid, o: Opening) void {
     const group = o.group orelse return;
     if (g.opts.groups == null or !g.opts.fade_in) return;
     const c = g.c;
-    const u: f32 = if (c.reduced_motion) 1 else @floatCast(std.math.clamp((c.time - o.at) / fade_time, 0, 1));
+    const u: f32 = if (core.reducedMotion(c)) 1 else @floatCast(std.math.clamp((c.time - o.at) / fade_time, 0, 1));
     if (u >= 1) return;
     g.fade_group = group;
     g.fade = ui.motion.Easing.sample(.ease_out, u)[0];

@@ -47,7 +47,7 @@ Controls for [nanoui](https://github.com/justrach/nanoui) apps that nanoui's own
 | Zig | 0.17.1 or later |
 | nanoui | 0.15.0 |
 
-The app must pin the same nanoui release as this library, so both share one copy of nanoui. Otherwise nanoui's types don't match and the build fails.
+The app must pin the same nanoui release as this library, and hand the library its own nanoui module (below), so both share one copy of nanoui. Otherwise nanoui's types don't match and the build fails: with another release, or with the same one made with options of the app's own (`portable`, `webview2`).
 
 ## Installation
 
@@ -62,6 +62,8 @@ Then import its module next to nanoui's in `build.zig`:
 ```zig
 const nanoui = b.dependency("nanoui", .{ .target = target, .optimize = optimize }).module("nanoui");
 const controls = b.dependency("nanoui_controls", .{ .target = target, .optimize = optimize }).module("nanoui_controls");
+// The library uses the app's nanoui, whatever options it was made with.
+controls.addImport("nanoui", nanoui);
 
 const exe = b.addExecutable(.{
     .name = "app",

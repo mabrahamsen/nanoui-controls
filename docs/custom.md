@@ -13,6 +13,6 @@ if (opts.disabled) box = box.opacity(controls.custom.dimmed);
 ```
 
 - `button` makes a box a button that Tab reaches and Enter or Space clicks; with `setFocusRingShows(.keyboard)`, a click on it leaves the keyboard where it was. `showRing`, `ring`, `ringIn` and `ringWidth` draw the ring when and as the controls draw theirs, and `dimmed` is how they dim what is disabled.
-- `take` and `takeIf` give a control a stop for Tab without its box taking the clicks meant for what is in it (rows, a scrollbar); a click passes the keyboard on with `c.focus = own.id`. `keysOf` takes the arrows, Home, End, the page keys, Enter, Escape or Backspace before the app's shortcuts see them, while the control has the keyboard.
+- `take` and `takeIf` give a control a stop for Tab without its box taking the clicks meant for what is in it (rows, a scrollbar); a click passes the keyboard on with `focusOn(c, own.id)`. `keysOf` takes the arrows, Home, End, the page keys, Enter, Escape or Backspace before the app's shortcuts see them, while the control has the keyboard.
 - `lastSize` is a box's size as the last frame laid it out, drawing another frame when it changes, for what is drawn to fit it; `cutOff` says whether the text just drawn was cut short, for a tooltip with the whole of it.
 - `surface` draws a box in the caller's `Surface` over the control's own look (`SurfaceOwn`), as the boxed controls take their `card`; `scaled` applies `scale` to a length in points.

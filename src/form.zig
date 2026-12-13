@@ -264,7 +264,7 @@ pub const Form = struct {
             break :wrapped v.index;
         } else cut: {
             // As wide as the value, or the room left where that is less.
-            const room = ui.div(c).column().w(0).grow().maxW(@ceil(c.text.width(value, style)) + 1);
+            const room = ui.div(c).column().w(0).grow().maxW(@ceil(core.textWidth(c, value, style)) + 1);
             const v = ui.div(c).column().wFull();
             if (opts.selectable) c.node(v.index).style.selectable = true;
             cutValue(c, v, value, style);
@@ -399,8 +399,8 @@ pub const Form = struct {
     /// where that is taller. None when stacked.
     fn firstLine(f: *const Form, style: ui.TextStyle, value: ui.TextStyle) f32 {
         if (f.stacked) return 0;
-        const room = @max(f.rowHeight(), f.c.text.lineHeight(value));
-        return @max(0, @round((room - f.c.text.lineHeight(style)) / 2));
+        const room = @max(f.rowHeight(), core.lineHeight(f.c, value));
+        return @max(0, @round((room - core.lineHeight(f.c, style)) / 2));
     }
 
     /// Moves the label in box `label_box` down to the middle of the value
@@ -410,12 +410,12 @@ pub const Form = struct {
     /// one line: a wrapped one keeps its label by its first line.
     fn followValue(f: *const Form, label_box: u32, rest: u32, value: u32, style: ui.TextStyle) void {
         const c = f.c;
-        const line = c.text.lineHeight(style);
+        const line = core.lineHeight(c, style);
         const v = c.rects.get(c.node(value).id) orelse return;
         if (v.h > line * 1.5) return;
         const h = (measure.lastSize(c, rest) orelse return).h;
         if (h <= @max(f.rowHeight(), line)) return;
-        c.node(label_box).style.padding.top = @round((h - c.text.lineHeight(f.labelStyle())) / 2);
+        c.node(label_box).style.padding.top = @round((h - core.lineHeight(c, f.labelStyle())) / 2);
     }
 
     /// The labels' text: the form's, or a caption's.
@@ -470,8 +470,8 @@ pub const Form = struct {
         if (f.opts.label_width == null) {
             const style = f.labelStyle();
             const size = style.size;
-            var w = @ceil(c.text.width(label_text, style));
-            if (required) w += @ceil(c.text.width("*", .{ .size = size })) + 2 * k;
+            var w = @ceil(core.textWidth(c, label_text, style));
+            if (required) w += @ceil(core.textWidth(c, "*", .{ .size = size })) + 2 * k;
             // The ⓘ's box, and the gap before it.
             if (info) w += infoWidth(size, k) + 2 * k;
             f.widest = @max(f.widest, w);
@@ -489,7 +489,7 @@ pub const Form = struct {
 /// it is given and a row's end can't move it.
 fn endText(c: *ui.Context, text: []const u8, style: ui.TextStyle, at_end: bool, holder: u32, inset: f32) void {
     if (!at_end) return ui.text(c, text, style);
-    var w = @ceil(c.text.width(text, style)) + 1;
+    var w = @ceil(core.textWidth(c, text, style)) + 1;
     if (c.rects.get(c.node(holder).id)) |r| w = @min(w, @max(0, r.w - inset));
     const box = ui.div(c).w(w);
     defer box.end();
@@ -503,7 +503,7 @@ fn cutValue(c: *ui.Context, v: ui.Div, value: []const u8, style: ui.TextStyle) v
     s.truncate = .ellipsis;
     ui.text(c, value, s);
     var it = parts.still(c, v);
-    it.hovered = it.hovered and if (c.rects.get(c.node(v.index).id)) |rect| c.text.width(value, style) > rect.w + 0.5 else false;
+    it.hovered = it.hovered and if (c.rects.get(c.node(v.index).id)) |rect| core.textWidth(c, value, style) > rect.w + 0.5 else false;
     tips.show(c, it, value, .{});
 }
 

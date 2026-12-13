@@ -122,8 +122,8 @@ pub fn swatches(c: *ui.Context, colors: []const Swatch, selected: *?usize, opts:
         if (it.clicked) {
             selected.* = i;
             // Taking the keyboard shows in the ring, drawn again at once.
-            if (c.focus != own.id) c.changed = true;
-            c.focus = own.id;
+            if (core.focused(c) != own.id) c.changed = true;
+            core.focusOn(c, own.id);
         }
         if (opts.tooltips) tips.show(c, it, sw.label, .{});
         ui.access.describe(c, dot.index, .{ .role = .radio_button, .label = sw.label, .hint = opts.label, .selected = chosen, .enabled = !opts.disabled });

@@ -7,7 +7,13 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 ### Changed
 
 - The controls take their design from one place, as they take their colors from the theme: the type scale (the kit's sizes), how long things take to move and how they spring, how high a box stands, the overlays' layers, and how strongly a color is laid on what it marks are each named once, in `design.zig`. Nothing looks or moves differently. The grid's empty and loading text and its group headings, fixed at 13 and 12 points, are a point and two points under the `md` size's text: the same sizes, now following the type scale.
-- What the controls take from nanoui beyond its public calls is in one file, `core.zig`, each reach tested against nanoui. The tab strip reads and sets its sideways scroll through nanoui's public `scrollOffset`.
+- What the controls take from nanoui beyond its public calls is in one file, `core.zig`, each reach tested against nanoui: where the keyboard is and giving it to a box, whether it is in use, measuring text, a box's children, the hand for one box and Reduce Motion among them. The tab strip reads and sets its sideways scroll through nanoui's public `scrollOffset`.
+- Every control reads Reduce Motion the same way, from either of nanoui's two settings for it; a button's press and a grid row's fade read only one before.
+- An app hands the library its own nanoui module (`controls.addImport("nanoui", nanoui)`, in the README), so both share one copy of nanoui whatever options the app makes it with. Without it, an app making nanoui with an option of its own got a second copy, and the build failed.
+
+### Added
+
+- `custom.focusOn`, which gives a custom control's box the keyboard, for a click it passes on.
 
 ### Fixed
 

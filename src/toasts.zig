@@ -371,17 +371,17 @@ const Stops = struct {
         const before = &c.state(struct { id: u64 = 0 }, "toasts-keys").id;
         if (s.closed) |at| {
             const there = core.wasStop(c, before.*);
-            c.focus = if (at < s.n) s.firsts[at] else if (at > 0) s.firsts[at - 1] else if (there) before.* else 0;
+            core.focusOn(c, if (at < s.n) s.firsts[at] else if (at > 0) s.firsts[at - 1] else if (there) before.* else 0);
             c.changed = true;
         }
-        if (c.focus != 0 and std.mem.indexOfScalar(u64, s.all[0..s.all_n], c.focus) == null) before.* = c.focus;
+        if (core.focused(c) != 0 and std.mem.indexOfScalar(u64, s.all[0..s.all_n], core.focused(c)) == null) before.* = core.focused(c);
     }
 };
 
 /// The time `toast` has left as a bar along its foot, `w` wide at full
 /// time; it asks for the frames that move it while its time runs.
 fn timeBar(c: *ui.Context, toast: *const Toast, w: f32, k: f32) void {
-    const still = c.reduced_motion or c.reduce_motion;
+    const still = core.reducedMotion(c);
     const running = toast.ends != null;
     const left: f32 = if (toast.ends) |e| @floatCast(@max(0, e - c.time)) else toast.left;
     // With reduced motion, a second at a time: the whole seconds left.

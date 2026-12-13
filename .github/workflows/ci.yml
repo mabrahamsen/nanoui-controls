@@ -1,5 +1,6 @@
 # Checks the formatting, runs the tests in Debug and ReleaseSafe, and
-# builds the docs and the gallery on macOS, Linux and Windows on every
+# builds the docs, the gallery and an app of its own using the library
+# (tests/consumer, in ReleaseSafe) on macOS, Linux and Windows on every
 # push to main and every pull request. On Windows the tests run in
 # ReleaseSafe only: Zig builds Debug there with LLVM, which is no faster
 # than a release build, and the safety checks are the same. On macOS it
@@ -32,6 +33,9 @@ jobs:
         run: zig build test --summary all
       - run: zig build test -Doptimize=ReleaseSafe --summary all
       - run: zig build docs
+      - name: An app that hands the library its own nanoui
+        working-directory: tests/consumer
+        run: zig build test -Doptimize=ReleaseSafe --summary all
       - run: zig build
       - name: The snapshot tests, and the gallery drawn
         if: runner.os == 'macOS'

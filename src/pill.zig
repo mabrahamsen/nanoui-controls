@@ -12,6 +12,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const tips = @import("tooltip.zig");
@@ -131,7 +132,7 @@ pub fn inked(c: *ui.Context, label: []const u8, opts: Options, given: ?ui.Color)
     ui.access.describe(c, text.index, .{ .role = .static_text, .label = if (opts.value_text.len > 0) opts.value_text else label, .hint = opts.tooltip });
     // Cut short as the last frame laid it out, it shows whole in the
     // tooltip, before what the tooltip says of it.
-    const cut = opts.max_width != null and if (c.rects.get(c.node(text.index).id)) |r| r.w + 0.5 < c.text.width(label, style) else false;
+    const cut = opts.max_width != null and if (c.rects.get(c.node(text.index).id)) |r| r.w + 0.5 < core.textWidth(c, label, style) else false;
     const tip = if (cut and opts.tooltip.len > 0) c.print("{s} — {s}", .{ label, opts.tooltip }) else if (cut) label else opts.tooltip;
     if (tip.len > 0) tips.show(c, parts.still(c, p), tip, .{});
     return p;

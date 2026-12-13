@@ -13,14 +13,10 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const shape_mod = @import("shape.zig");
-
-/// Whether the system asks for less motion.
-fn still(c: *const ui.Context) bool {
-    return c.reduce_motion or c.reduced_motion;
-}
 
 /// How long the spinner's bright dot stays on a dot: round the ring every
 /// 0.8 s.
@@ -48,7 +44,7 @@ pub fn spinner(c: *ui.Context, opts: SpinnerOptions) void {
     // Which dot is brightest, moving clockwise a dot a step; a frame woken
     // a little early counts as on the step it was asked for.
     var head: usize = 0;
-    if (!still(c)) {
+    if (!core.reducedMotion(c)) {
         const steps = @floor(c.time / dot_seconds + 0.01);
         head = @intFromFloat(@mod(steps, n));
         c.frameIn(@floatCast(@max(0.001, (steps + 1) * dot_seconds - c.time)));
@@ -95,7 +91,7 @@ pub fn progress(c: *ui.Context, value: ?f32, opts: ProgressOptions) void {
         _ = c.leaf(.{ .grow = 1 - shown }, .none, null);
         return;
     }
-    if (still(c)) {
+    if (core.reducedMotion(c)) {
         _ = c.leaf(.{ .grow = 0.3 }, .none, null);
         _ = c.leaf(.{ .grow = 0.4, .height = .fill, .radius = opts.height / 2, .background = t.primary }, .none, null);
         _ = c.leaf(.{ .grow = 0.3 }, .none, null);
@@ -119,7 +115,7 @@ pub const SkeletonOptions = struct {
 pub fn skeleton(c: *ui.Context, opts: SkeletonOptions) void {
     const t = theme.tokens(c);
     var st: ui.Style = .{ .width = opts.width, .height = .{ .px = opts.height }, .radius = shape_mod.corner(opts.radius), .background = t.surface_hover.mix(t.border, 0.4) };
-    if (!still(c)) {
+    if (!core.reducedMotion(c)) {
         const phase = @mod(c.time, breathe_seconds) / breathe_seconds;
         st.opacity = @floatCast(1 - 0.55 * (0.5 - 0.5 * @cos(2 * std.math.pi * phase)));
         c.frameIn(@floatCast(breathe_step));

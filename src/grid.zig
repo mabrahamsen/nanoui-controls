@@ -68,6 +68,7 @@ const builtin = @import("builtin");
 const nanoui = @import("nanoui");
 const shape_mod = @import("shape.zig");
 const ui = nanoui.ui;
+const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const keys = @import("grid_keys.zig");
@@ -399,7 +400,7 @@ pub const Grid = struct {
         if (at_keys and g.pressed and g.opts.clickable) it.clicked = true;
         if (it.secondary_clicked) {
             // The menu's keys go to the grid, as a click's do.
-            if (g.own != 0) g.c.focus = g.own;
+            if (g.own != 0) core.focusOn(g.c, g.own);
             if (!g.isSelected(i)) g.pick(i, .only);
         } else if (it.clicked) {
             const in = g.c.input;
@@ -520,8 +521,8 @@ pub const Grid = struct {
         // A press in the grid that left nothing with the keyboard (on a
         // row, a title, the scrollbar) gives the keyboard to the grid.
         const c = g.c;
-        if (g.own != 0 and c.input.pressed and c.focus == 0) if (c.rects.get(c.node(g.box.index).id)) |r| if (r.contains(c.input.mouse)) {
-            c.focus = g.own;
+        if (g.own != 0 and c.input.pressed and core.focused(c) == 0) if (c.rects.get(c.node(g.box.index).id)) |r| if (r.contains(c.input.mouse)) {
+            core.focusOn(c, g.own);
         };
         g.box.end();
         if (g.card) |d| d.end();

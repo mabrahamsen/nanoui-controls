@@ -40,7 +40,7 @@ pub fn nameControl(c: *ui.Context, label_box: u32, text: []const u8, err: []cons
             label.hidden = true;
         }
         it.hint = parts.both(c, err, it.hint);
-        sayError(c, err, c.focus == it.id);
+        sayError(c, err, core.focused(c) == it.id);
         return;
     }
 }

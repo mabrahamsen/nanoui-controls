@@ -53,8 +53,8 @@ pub fn setRingShows(shows: RingShows) void {
 /// A control that has the keyboard (`focused`) shows its ring now.
 pub fn showRing(c: *const ui.Context, focused: bool) bool {
     return focused and switch (ring_shows) {
-        .focused => c.focus_indicated,
-        .keyboard => c.keyboard_modality,
+        .focused => core.focusShown(c),
+        .keyboard => core.keyboardInUse(c),
     };
 }
 
@@ -66,11 +66,11 @@ pub fn showRing(c: *const ui.Context, focused: bool) bool {
 /// `showRing` says.
 pub fn button(c: *ui.Context, index: u32, focusable: bool) ui.Interaction {
     const style = c.node(index).style;
-    const was = c.focus;
+    const was = core.focused(c);
     var it = c.interact(index, .{ .focusable = focusable });
     if (ring_shows == .focused) return it;
-    if (c.input.pressed and was != it.id and c.focus == it.id) {
-        c.focus = was;
+    if (c.input.pressed and was != it.id and core.focused(c) == it.id) {
+        core.focusOn(c, was);
         it.focused = false;
     }
     if (!showRing(c, it.focused)) {
@@ -117,7 +117,7 @@ pub fn keysOf(c: *ui.Context, keys: []const Key) void {
 pub const dimmed = 0.45;
 
 /// A box of no size, made in the open `box`, that takes the keyboard for
-/// it: from Tab, from a click the control passes on (`c.focus = own.id`),
+/// it: from Tab, from a click the control passes on (`core.focusOn(c, own.id)`),
 /// or from `c.focusNext` just before `box` was made, which names `box`
 /// and is moved to it. It has no size, as `box` taking clicks would take
 /// them from what is in it, such as a scrollbar.
@@ -150,8 +150,8 @@ pub fn takeAt(c: *ui.Context, named: u64, wants: bool, at: u64) ui.Interaction {
     kept.id = c.peekId(key);
     ui.key(c, key);
     var own = grab(c, named, wants);
-    if (wants and last != 0 and c.focus == last and last != own.id) {
-        c.focus = own.id;
+    if (wants and last != 0 and core.focused(c) == last and last != own.id) {
+        core.focusOn(c, own.id);
         own.focused = true;
     }
     return own;
@@ -183,7 +183,7 @@ pub fn byKeys(c: *const ui.Context, it: ui.Interaction) bool {
 pub fn stepBack(c: *ui.Context, id: u64) void {
     const ids = core.stops(c);
     const at = std.mem.indexOfScalar(u64, ids, id) orelse return;
-    c.focus = if (at > 0) ids[at - 1] else 0;
+    core.focusOn(c, if (at > 0) ids[at - 1] else 0);
     c.changed = true;
 }
 
@@ -198,8 +198,8 @@ fn grab(c: *ui.Context, named: u64, wants: bool) ui.Interaction {
     // nanoui says a box is focused while the keyboard is on it, until the
     // frame ends, whether it still takes the keyboard or not.
     if (!wants) own.focused = false;
-    if (wants and c.focus == named) {
-        c.focus = own.id;
+    if (wants and core.focused(c) == named) {
+        core.focusOn(c, own.id);
         own.focused = true;
     }
     return own;
