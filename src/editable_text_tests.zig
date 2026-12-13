@@ -542,3 +542,26 @@ test "two side by side keep their own state" {
     try std.testing.expect(t.hasText("Can't be empty: kept “Studio”."));
     try std.testing.expectEqual(try idOf(&t, .button, "Second"), t.ctx.focus);
 }
+
+test "Enter starts an edit even when the tooltip and a new error grow the state store" {
+    var x: Pane = .of("Studio");
+    defer x.buf.deinit();
+    var t: ui.Tester = undefined;
+    try start(&x, &t);
+    defer t.deinit();
+    t.ctx.focus = try idOf(&t, .button, "Name");
+    // Leave one entry for the tooltip. The error then moves the store
+    // before the control records that Enter started an edit.
+    const cap = t.ctx.memory.capacity();
+    const limit = cap * std.hash_map.default_max_load_percentage / 100;
+    var i: usize = 0;
+    while (t.ctx.memory.count() + 1 < limit) : (i += 1) {
+        _ = t.ctx.state(struct { x: u8 = 0 }, t.ctx.print("extra-{d}", .{i}));
+    }
+    x.opts.error_text = "Failed to save";
+    t.ctx.input.key = .enter;
+    try t.hoverText("Studio");
+    try std.testing.expect(t.ctx.memory.capacity() > cap);
+    t.settle(1);
+    try std.testing.expectEqual(@as(usize, 1), try fields(&t));
+}

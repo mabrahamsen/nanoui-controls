@@ -172,3 +172,31 @@ test "a tooltip asked for is drawn once the view is built" {
     t.settle(1);
     try std.testing.expect(t.hasText("drawn after"));
 }
+
+test "state kept in a box is found again after boxes are made in it, and after nanoui's store moves" {
+    const T = struct {
+        before: u32 = 0,
+        after: u32 = 0,
+        fn view(x: *@This(), c: *ui.Context) void {
+            const box = ui.div(c).column();
+            defer box.end();
+            const s = core.stateIn(c, struct { n: u32 = 0 }, "count");
+            s.n += 1;
+            x.before = s.n;
+            // Boxes and state made in the box since.
+            for (0..40) |i| {
+                ui.text(c, "Row", .{});
+                _ = c.state(struct { x: u8 = 0 }, c.print("other-{d}", .{i}));
+            }
+            x.after = core.stateIn(c, struct { n: u32 = 0 }, "count").n;
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 100, .height = 100 });
+    defer t.deinit();
+    t.frame();
+    t.frame();
+    try std.testing.expect(x.before >= 2);
+    try std.testing.expectEqual(x.before, x.after);
+}

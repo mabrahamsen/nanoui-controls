@@ -87,3 +87,15 @@ test "a long message is cut at a character's edge, and one that doesn't fit afte
     t.frame();
     try std.testing.expectEqualStrings("", said(&t));
 }
+
+test "an announcement that has to wait asks an idle window for the next frame" {
+    const long: [300]u8 = @splat(97);
+    var x: Backup = .{ .second = &long };
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Backup.view), .{ .width = 400, .height = 300 });
+    defer t.deinit();
+    t.settle(1);
+    x.failed = true;
+    t.settle(1);
+    try std.testing.expectEqualStrings(long[0..256], said(&t));
+}

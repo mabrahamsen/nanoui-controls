@@ -92,17 +92,21 @@ pub fn editableText(c: *ui.Context, text: []const u8, buffer: *ui.TextBuffer, op
     const t = theme.tokens(c);
     const k = opts.scale;
     const style: ui.TextStyle = .{ .size = opts.text_size orelse design.text(opts.size), .weight = opts.weight, .mono = opts.mono };
-    // Kept under the control's own box's id, so each keeps its own.
-    const s = c.state(State, "editable-text");
+    var outer = ui.div(c).column().gap(2 * k);
+    defer outer.end();
+    // Kept in the control's own box, so each keeps its own: a copy while
+    // it builds, as its tooltip and its error can move nanoui's store of
+    // state, written back before the box ends.
+    var kept = core.stateIn(c, State, "editable-text").*;
+    defer core.stateIn(c, State, "editable-text").* = kept;
+    const s = &kept;
     // The text sent shows while the caller says it is out, and goes once
     // the caller answers.
     if (s.sent and !opts.pending and c.frame > s.sent_at) s.sent = false;
     const shown = if (opts.pending and s.sent) trimmed(buffer.text()) else text;
     var result: ?[]const u8 = null;
 
-    var outer = ui.div(c).column().gap(2 * k);
     if (opts.disabled) outer = outer.opacity(focus.dimmed);
-    defer outer.end();
     // The box the text sits in, at rest and while edited: the button the
     // keyboard comes back to.
     var frame = ui.div(c).row().wFull().itemsCenter().gap(6 * k).px(pad_x * k).py(pad_y * k).rounded(shape_mod.corner(t.radius) * k);

@@ -5,7 +5,7 @@
 An icon and text that wraps, in a box tinted in the icon's color, in the flow of a page. The kit's `alert` with its title optional, the text in the theme's text color, and the icon, tint and padding the caller's to set.
 
 ```zig
-controls.callout(c, "That folder doesn't exist.", .{ .status = .warning });
+_ = controls.callout(c, "That folder doesn't exist.", .{ .status = .warning });
 if (controls.callout(c, "The disk is full.", .{ .status = .danger, .closable = true })) dismissed = true;
 ```
 
