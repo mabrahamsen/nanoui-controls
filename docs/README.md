@@ -37,6 +37,6 @@ A page for each control, or family of controls, and for what they all share: how
 - [commandPalette](command_palette.md)
 - [Charts](charts.md), and what they share: [trend](charts.md#trend), [line](charts.md#line), [bars](charts.md#bars), [breakdown](charts.md#breakdown), [donut](charts.md#donut), [barList](charts.md#barlist), [meter](charts.md#meter), [gauge](charts.md#gauge), [stat](charts.md#stat) and [legend](charts.md#legend)
 
-## The example
+## The gallery
 
-- [The gallery](example.md): what each of its views shows.
+- [The gallery](gallery.md): what each of its views shows.

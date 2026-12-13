@@ -10,6 +10,7 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ### Changed
 
+- The gallery of the controls runs with `zig build gallery`, which was `zig build example`.
 - The controls draw their own buttons, tooltips, spinners, progress bars, sketched rows, tags and key caps, in the kit's look, and take the theme's colors themselves, as the kit's do; they call none of the kit's controls. They look as before, box for box, in light and dark, and their buttons take the keyboard and are named as before. What changes:
   - A spinner and the rows a grid sketches while it loads move on the GPU: the window draws its last frame again turned or faded instead of building the view each frame. Under Reduce Motion both hold still.
   - A tooltip waits for the pointer to rest without drawing a frame each refresh meanwhile, and is drawn over everything once the view is built, so showing one doesn't change the boxes after it. It goes at once when the pointer leaves, where the kit's faded out. A screen reader doesn't hear it as an element of its own: what it says is the name or value of what it is on.

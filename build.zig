@@ -56,9 +56,9 @@ pub fn build(b: *std.Build) void {
     });
     b.step("docs", "Build the API docs into zig-out/docs").dependOn(&install_docs.step);
 
-    // The example, a gallery of the controls: `zig build` builds it,
-    // `zig build example` runs it.
-    const example = b.addExecutable(.{
+    // The gallery of the controls: `zig build` builds it, `zig build
+    // gallery` runs it.
+    const gallery = b.addExecutable(.{
         .name = "gallery",
         .root_module = b.createModule(.{
             .root_source_file = b.path("examples/gallery/main.zig"),
@@ -70,6 +70,6 @@ pub fn build(b: *std.Build) void {
             },
         }),
     });
-    b.installArtifact(example);
-    b.step("example", "Run the example, a gallery of the controls").dependOn(&b.addRunArtifact(example).step);
+    b.installArtifact(gallery);
+    b.step("gallery", "Run the gallery of the controls").dependOn(&b.addRunArtifact(gallery).step);
 }

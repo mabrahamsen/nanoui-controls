@@ -1,6 +1,6 @@
 [nanoui-controls](../README.md) › [Docs](README.md)
 
-# Example
+# Gallery
 
 [`examples/gallery`](../examples/gallery/main.zig) is a window whose `sidebar` picks a view for each kind of control: Grid, and under it Grouped (pull requests in groups that fold, their headings tagged with how many fail or drawn the gallery's own way, as cards or rows of two lines, reloading with sketched rows), Form, Sidebar (the sidebar's own options in a form, which the sidebar takes as they change: size, tint, background, gap, scale, icons only, counts loading, choosing on Enter and fixed branches), and in a Charts group, a live Monitor (its alerts in a pill) and Every chart, each chart once with fixed figures, the gauges in a flow, a branch with the charts of histories and of parts under it. A `splitter` resizes the sidebar, which shows only its icons when dragged narrow; a right-click on a row opens a menu; its counts load for a moment at launch. Status is a backup service at a glance ([`status.zig`](../examples/gallery/status.zig)): a header, pills, compact readings written by `format`, the server's name to rename in place (the server takes a moment to answer, and refuses a name with a "/" in it), callouts to close and bring back, panels side by side and one that folds, a password in an input box, and a notice while its server is stopped or connecting. Choices is a backup's history to filter ([`choices.zig`](../examples/gallery/choices.zig)): a search box, a segmented range, a tab strip with counts, chips on and off, times of day typed as chips, and buttons that raise toasts, one with an Undo. ⌘K (Ctrl+K off the Mac) opens a command palette ([`palette.zig`](../examples/gallery/palette.zig)) that goes to any view, or folds Charts, narrows the sidebar (`⌘\`) or loads the counts again, by name. The controls ring only while the keyboard is in use.
 
@@ -9,5 +9,5 @@
 - **Charts** is a system monitor whose readings change four times a second ([`charts.zig`](../examples/gallery/charts.zig)): stats with their trends at the top, the CPU's load as a trend with a line at half, a meter, and bars up and down for how it changed; network traffic as a line chart, its scale in ticks that rise with it, to point at or step through with the keys; memory as a donut and a breakdown with a legend that runs on to new lines; disk use as a list of bars by folder to click; the fan as a glowing level; and the heat ramp as a strip. Pause it, switch the ramp, the glow and the fade, and set the meter's segments.
 
 ```sh
-zig build example
+zig build gallery
 ```
