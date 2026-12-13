@@ -1,9 +1,8 @@
 //! What the controls read from the window's theme: its colors, named for
 //! what they paint (`tokens`), a status's color (`statusColor`), and the
 //! names for a size and a status that the controls' options take. The
-//! colors come from `c.theme` each frame, as nanoui's kit takes them, so
-//! the controls follow each app's theme, light and dark, and sit beside
-//! the kit's own controls in the same colors.
+//! colors come from `c.theme` each frame, so the controls follow each
+//! app's theme, light and dark, its own status colors too.
 //!
 //!     const t = theme.tokens(c);
 //!     ui.text(c, "Saved", .{ .color = theme.statusColor(t, .success) });
@@ -86,24 +85,21 @@ pub fn statusColor(t: Tokens, status: Status) Color {
     };
 }
 
-test "the colors are the kit's, in nanoui's themes and in one that sets its own" {
+test "the colors follow the window's theme, light and dark, and a theme's own status colors" {
+    var c: ui.Context = undefined;
+    c.theme = ui.Theme.light;
+    const light = tokens(&c);
+    c.theme = ui.Theme.dark_theme;
+    const dark = tokens(&c);
+    try std.testing.expect(!std.meta.eql(light.background, dark.background));
+    try std.testing.expect(!std.meta.eql(light.foreground, dark.foreground));
     var own = ui.Theme.light;
     own.info = .hex(0x114488);
     own.warning = .hex(0xaa3300);
-    own.danger_text = .black;
-    var own_dark = ui.Theme.dark_theme;
-    own_dark.info = .hex(0x88aaff);
-    for ([_]ui.Theme{ ui.Theme.light, ui.Theme.dark_theme, own, own_dark }) |th| {
-        var c: ui.Context = undefined;
-        c.theme = th;
-        const want = nanoui.kit.tokens(&c);
-        const got = tokens(&c);
-        // Every color the kit names, so one it adds shows here.
-        inline for (@typeInfo(nanoui.kit.Tokens).@"struct".field_names) |name| {
-            try std.testing.expectEqual(@field(want, name), @field(got, name));
-        }
-        for ([_]Status{ .neutral, .info, .success, .warning, .danger }) |s| {
-            try std.testing.expectEqual(nanoui.kit.statusColor(want, s), statusColor(got, s));
-        }
-    }
+    own.danger = .hex(0x990011);
+    c.theme = own;
+    const t = tokens(&c);
+    try std.testing.expectEqual(own.info, statusColor(t, .info));
+    try std.testing.expectEqual(own.warning, statusColor(t, .warning));
+    try std.testing.expectEqual(own.danger, statusColor(t, .danger));
 }

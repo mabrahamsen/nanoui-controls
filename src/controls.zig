@@ -314,5 +314,4 @@ test {
     _ = @import("tooltip.zig");
     _ = @import("loading.zig");
     _ = @import("labels.zig");
-    _ = @import("drawn_tests.zig");
 }

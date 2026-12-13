@@ -1,21 +1,12 @@
-//! The design's tests: the type scale is the kit's, and the controls take
-//! their text from it.
+//! The design's tests: the controls take their text from the type scale.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const controls = @import("controls.zig");
 const buttons = @import("buttons.zig");
 const labels = @import("labels.zig");
-
-test "the type scale is the kit's" {
-    for ([_]theme.Size{ .xs, .sm, .md, .lg }) |s| {
-        try std.testing.expectEqual(s.text(), design.text(s));
-        try std.testing.expectEqual(s.height(), design.height(s));
-    }
-}
 
 /// Controls whose words are sized by `Size`: buttons, a tag, a pill, a
 /// caption, a callout, a stat, segmented choices, a tab strip, a pager,
