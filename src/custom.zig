@@ -24,8 +24,9 @@ const surface_mod = @import("surface.zig");
 
 /// How `button` takes the pointer and the keyboard.
 pub const ButtonOptions = struct {
-    /// Takes no click and no key, and Tab passes it by; it is still
-    /// hovered, for a tooltip, without the hand. Describe it to a screen
+    /// Takes no activation of any kind (a click, a double, right, middle
+    /// or secondary one, a press, a key, a screen reader's press), and Tab
+    /// passes it by; it is still hovered, for a tooltip, without the hand. Describe it to a screen
     /// reader with `.enabled = false`.
     disabled: bool = false,
     /// Whether Tab reaches it. Off, a click still clicks it, as the
@@ -43,13 +44,10 @@ pub fn button(c: *ui.Context, index: u32, opts: ButtonOptions) ui.Interaction {
     const hand = core.handOnClick(c, false);
     defer _ = core.handOnClick(c, hand);
     const was = core.focused(c);
-    var it = c.interact(index, .{});
+    const it = c.interact(index, .{});
     core.focusOn(c, was);
-    it.clicked = false;
-    it.double_clicked = false;
-    it.pressed = false;
-    it.focused = false;
-    return it;
+    // Hovered, for a hint; no press or click of any kind.
+    return .{ .id = it.id, .rect = it.rect, .hovered = it.hovered, .pressed = false, .clicked = false, .focused = false };
 }
 /// A box of no size in the open `box` that takes the keyboard for it, for
 /// a control whose own box mustn't take clicks from what is in it (rows,

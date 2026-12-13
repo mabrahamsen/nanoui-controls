@@ -4,6 +4,11 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ## Unreleased
 
+### Fixed
+
+- A grid's `selected_key` whose row `max_rows` leaves out stays the app's: no row is selected and nothing is chosen until the user chooses, and it is selected again once its row shows. The selection moved to the last row shown and was reported in `chosen`, so a pane following it switched to another item.
+- A disabled `custom.button` takes no right, middle or secondary click either: it reported them, so a disabled box could open its own menu.
+
 ### Changed
 
 - The controls' look is their own: their buttons, tooltips, spinners, progress bars, tags and key caps, and the type scale and colors they take, are no longer tested against nanoui's kit. Nothing looks different; a later change to the kit's look no longer follows here, nor ours there.

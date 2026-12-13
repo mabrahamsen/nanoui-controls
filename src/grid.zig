@@ -159,11 +159,17 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
     const by = select.byKey(c, &opts);
     const followed = select.followKeys(c, opts);
     if (opts.keys == null) rows.follow(c, opts);
-    // A selection past the rows shown moves back to the last of them.
+    // A selection past the rows shown moves back to the last of them. A
+    // caller's key there stays the caller's: no row is selected while it
+    // is hidden, and nothing is chosen.
     const shown = lay_mod.rowsShown(opts);
     if (opts.selected) |s| if (s.*) |i| if (i >= shown) {
-        s.* = if (shown > 0) shown - 1 else null;
-        c.changed = true;
+        if (opts.selected_key != null) {
+            s.* = null;
+        } else {
+            s.* = if (shown > 0) shown - 1 else null;
+            c.changed = true;
+        }
     };
     // Copied in here and written back by `end`.
     const kept = lay_mod.state(c, Kept).*;

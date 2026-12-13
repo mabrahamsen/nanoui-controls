@@ -270,3 +270,77 @@ test "a heading's key keeps the heading chosen as the groups move, and a fold ch
     try std.testing.expectEqual(@as(?usize, 0), o.row);
     try std.testing.expectEqual(@as(usize, 1), o.chosen);
 }
+
+/// Three rows keyed A, B and C, at most `max` shown, C selected.
+const Few = struct {
+    names: []const []const u8 = &.{ "A", "B", "C" },
+    key: ?[]const u8 = "C",
+    max: ?usize = null,
+    /// The row highlighted, and the last key `chosen` gave.
+    row: ?usize = null,
+    chosen: ?[]const u8 = null,
+
+    fn view(f: *Few, c: *ui.Context) void {
+        const root = ui.div(c).column().w(300);
+        defer root.end();
+        var g = grid(c, &columns, .{ .count = f.names.len, .keys = f.names, .selected_key = &f.key, .max_rows = f.max });
+        while (g.next()) |row| {
+            g.cell();
+            ui.text(c, f.names[row.index], .{});
+        }
+        f.row = for (0..f.names.len) |i| {
+            if (g.isSelected(i)) break i;
+        } else null;
+        g.end();
+        if (g.chosen) |k| {
+            f.chosen = k;
+            f.key = k;
+        }
+    }
+};
+
+test "a key that max_rows hides stays the caller's, none selected, until the user chooses" {
+    var f: Few = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&f, Few.view), .{ .width = 300, .height = 300 });
+    defer t.deinit();
+    t.settle(1);
+    try std.testing.expectEqual(@as(?usize, 2), f.row);
+    // Limited to two rows: none highlighted, nothing chosen, C kept.
+    f.max = 2;
+    t.settle(1);
+    try std.testing.expectEqual(@as(?usize, null), f.row);
+    try std.testing.expectEqual(@as(?[]const u8, null), f.chosen);
+    try std.testing.expectEqualStrings("C", f.key.?);
+    // Idle, it settles: one build a frame, no frame asked for.
+    t.frame();
+    try std.testing.expectEqual(@as(u32, 1), t.ctx.stats.passes);
+    try std.testing.expectEqual(@as(?f32, null), t.ctx.frame_in);
+    // The limit gone: C again, and nothing chosen.
+    f.max = null;
+    t.settle(1);
+    try std.testing.expectEqual(@as(?usize, 2), f.row);
+    try std.testing.expectEqual(@as(?[]const u8, null), f.chosen);
+    // Reordered with C first while limited to two: C, nothing chosen.
+    f.max = 2;
+    f.names = &.{ "C", "A", "B" };
+    t.settle(1);
+    try std.testing.expectEqual(@as(?usize, 0), f.row);
+    try std.testing.expectEqual(@as(?[]const u8, null), f.chosen);
+    try std.testing.expectEqualStrings("C", f.key.?);
+}
+
+test "a click while the key is hidden chooses the row clicked" {
+    var f: Few = .{ .max = 2 };
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&f, Few.view), .{ .width = 300, .height = 300 });
+    defer t.deinit();
+    t.settle(1);
+    try std.testing.expectEqual(@as(?usize, null), f.row);
+    const r = t.findText("B").?;
+    t.click(r.x + 2, r.y + r.h / 2);
+    t.settle(1);
+    try std.testing.expectEqualStrings("B", f.chosen.?);
+    try std.testing.expectEqual(@as(?usize, 1), f.row);
+    try std.testing.expectEqualStrings("B", f.key.?);
+}
