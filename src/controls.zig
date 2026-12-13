@@ -243,6 +243,28 @@ pub const CommandPalette = command_palette_mod.CommandPalette;
 pub const CommandPaletteItem = command_palette_mod.Item;
 pub const CommandPaletteOptions = command_palette_mod.Options;
 
+const buttons_mod = @import("buttons.zig");
+/// The controls' own buttons, for an action in an open control or beside
+/// them: reached by Tab, named for a screen reader, in their look.
+pub const button = buttons_mod.button;
+pub const iconButton = buttons_mod.iconButton;
+pub const ButtonOptions = buttons_mod.Options;
+pub const ButtonVariant = buttons_mod.Variant;
+const tooltip_mod = @import("tooltip.zig");
+/// Words that explain what a box is or why it can't be used now, shown
+/// beside it on hover and heard by a screen reader.
+pub const hint = tooltip_mod.hint;
+pub const HintOptions = tooltip_mod.Options;
+const loading_mod = @import("loading.zig");
+/// What shows while something is awaited, each moving in steps on frames
+/// it asks for, and still under Reduce Motion.
+pub const spinner = loading_mod.spinner;
+pub const SpinnerOptions = loading_mod.SpinnerOptions;
+pub const progress = loading_mod.progress;
+pub const ProgressOptions = loading_mod.ProgressOptions;
+pub const placeholder = loading_mod.placeholder;
+pub const PlaceholderOptions = loading_mod.PlaceholderOptions;
+
 /// Figures as people read them: sizes, rates, counts, clocks, spans of
 /// time and paths (`format.zig`).
 pub const format = @import("format.zig");
@@ -310,8 +332,9 @@ test {
     _ = editable_text_mod;
     _ = command_palette_mod;
     _ = @import("parts.zig");
-    _ = @import("buttons.zig");
-    _ = @import("tooltip.zig");
-    _ = @import("loading.zig");
+    _ = tooltip_mod;
+    _ = loading_mod;
+    _ = buttons_mod;
+    _ = @import("retry_tests.zig");
     _ = @import("labels.zig");
 }

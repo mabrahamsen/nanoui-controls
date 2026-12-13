@@ -1,15 +1,15 @@
 //! What shows while something is awaited: a spinner, a progress bar and a
 //! placeholder that breathes where content will be, in the controls' look.
-//! The spinner and the placeholder move in steps, each asking for the
-//! frame its next step is drawn in (`frameIn`): a spinner 10 frames a
-//! second, a placeholder 24, where the kit's draw a frame at every
+//! Each moves in steps, asking for the frame its next step is drawn in
+//! (`frameIn`): a spinner 10 frames a second, a progress bar not yet
+//! known 30, a placeholder 24, where the kit's draw a frame at every
 //! refresh of the display. A window waits for such a frame on every
 //! platform, whatever else asks for one later. Under Reduce Motion nothing
-//! moves, and they ask for no frames. Not a control of its own.
+//! moves, and they ask for no frames.
 //!
-//!     loading.spinner(c, .{ .size = 14, .color = t.primary });
-//!     loading.progress(c, null, .{ .height = 3 });
-//!     loading.skeleton(c, .{ .height = 12 });
+//!     controls.spinner(c, .{ .size = 14, .label = "Loading runs" });
+//!     controls.progress(c, null, .{ .height = 3, .label = "Downloading" });
+//!     controls.placeholder(c, .{ .height = 12 });
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
@@ -32,6 +32,9 @@ pub const SpinnerOptions = struct {
     size: f32 = 16,
     /// Null takes the theme's muted text.
     color: ?ui.Color = null,
+    /// What a screen reader hears it as, a progress indicator ("Loading
+    /// runs"); empty leaves it out, for one beside words that say so.
+    label: []const u8 = "",
 };
 
 /// Eight dots in a ring, one bright and those behind it fading, the bright
@@ -40,6 +43,7 @@ pub fn spinner(c: *ui.Context, opts: SpinnerOptions) void {
     const col = opts.color orelse theme.tokens(c).muted;
     const box = ui.div(c).w(opts.size).h(opts.size);
     defer box.end();
+    if (opts.label.len > 0) ui.access.describe(c, box.index, .{ .role = .progress_indicator, .label = opts.label });
     const n = 8;
     // Which dot is brightest, moving clockwise a dot a step; a frame woken
     // a little early counts as on the step it was asked for.
@@ -71,7 +75,13 @@ pub const ProgressOptions = struct {
     /// Its thickness, in points.
     height: f32 = 6,
     width: ui.Length = .fill,
+    /// What a screen reader hears it as, a progress indicator with how far
+    /// along it is ("Downloading, 40%"); empty leaves it out.
+    label: []const u8 = "",
 };
+
+/// How often a progress bar not yet known moves a step, in seconds.
+pub const sweep_step: f64 = 1.0 / 30.0;
 
 /// A bar `value` (0 to 1) full in the theme's accent, easing there; null,
 /// a part of it running back and forth (it isn't known how far along it
@@ -85,6 +95,7 @@ pub fn progress(c: *ui.Context, value: ?f32, opts: ProgressOptions) void {
     c.node(track.index).style.width = if (opts.width == .auto) .{ .px = preferred } else opts.width;
     defer track.end();
     const fraction: ?f32 = if (value) |v| if (std.math.isNan(v)) null else std.math.clamp(v, 0, 1) else null;
+    if (opts.label.len > 0) ui.access.describe(c, track.index, .{ .role = .progress_indicator, .label = opts.label, .value = if (fraction) |v| c.print("{d:.0}%", .{v * 100}) else "" });
     if (fraction) |v| {
         const shown = ui.motion.number(c, "progress", v, .{ .tween = .{ .duration = design.motion.settle } });
         _ = c.leaf(.{ .grow = shown, .height = .fill, .radius = opts.height / 2, .background = t.primary }, .none, null);
@@ -98,13 +109,16 @@ pub fn progress(c: *ui.Context, value: ?f32, opts: ProgressOptions) void {
         return;
     }
     const w = (track.interaction().rect orelse ui.Rect{ .x = 0, .y = 0, .w = preferred, .h = 0 }).w;
-    const u: f32 = @floatCast(@mod(c.time * 0.8, 1));
+    // In steps, each asking for the frame the next is drawn in; a frame
+    // woken a little early counts as on the step it was asked for.
+    const steps = @floor(c.time / sweep_step + 0.01);
+    const u: f32 = @floatCast(@mod(steps * sweep_step * 0.8, 1));
     const e = ui.motion.Easing.sample(.ease_in_out, u)[0];
     _ = c.leaf(.{ .absolute = true, .offset = .{ .x = -0.4 * w + 1.4 * w * e, .y = 0 }, .width = .{ .px = w * 0.4 }, .height = .fill, .radius = opts.height / 2, .background = t.primary }, .none, null);
-    c.animationFrame();
+    c.frameIn(@floatCast(@max(0.001, (steps + 1) * sweep_step - c.time)));
 }
 
-pub const SkeletonOptions = struct {
+pub const PlaceholderOptions = struct {
     width: ui.Length = .fill,
     height: f32 = 14,
     radius: f32 = 6,
@@ -112,7 +126,7 @@ pub const SkeletonOptions = struct {
 
 /// A placeholder where content will be, fading to 45% and back every
 /// 1.6 s.
-pub fn skeleton(c: *ui.Context, opts: SkeletonOptions) void {
+pub fn placeholder(c: *ui.Context, opts: PlaceholderOptions) void {
     const t = theme.tokens(c);
     var st: ui.Style = .{ .width = opts.width, .height = .{ .px = opts.height }, .radius = shape_mod.corner(opts.radius), .background = t.surface_hover.mix(t.border, 0.4) };
     if (!core.reducedMotion(c)) {

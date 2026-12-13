@@ -4,10 +4,17 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ## Unreleased
 
+### Added
+
+- `button` and `iconButton`, the controls' own buttons, public: for an action in an open control or beside the controls, reached by Tab and named for a screen reader, in the controls' look. An icon button needs a `label` or a `tooltip`. Their `tab_stop` option, which was `focusable`, keeps the name `custom.button` has.
+- `hint`, words that explain what a box is or why it can't be used now: shown on hover, and heard by a screen reader before the pointer comes, with no box of its own.
+- `spinner`, `progress` and `placeholder`, public, with a `label` a screen reader hears as a progress indicator on the spinner and the bar.
+
 ### Fixed
 
 - A grid's `selected_key` whose row `max_rows` leaves out stays the app's: no row is selected and nothing is chosen until the user chooses, and it is selected again once its row shows. The selection moved to the last row shown and was reported in `chosen`, so a pane following it switched to another item.
-- A disabled `custom.button` takes no right, middle or secondary click either: it reported them, so a disabled box could open its own menu.
+- A disabled `custom.button` takes no right, middle or secondary click either: it reported them, so a disabled box could open its own menu. The controls' own buttons take none either.
+- A progress bar not knowing how far along it is moves 30 steps a second, asking for each frame, where it drew the window at every refresh of the display: a grid loading with no total among them.
 
 ### Changed
 

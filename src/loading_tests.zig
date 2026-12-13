@@ -8,7 +8,7 @@ const Page = struct {
         const root = ui.div(c).column().p(8).gap(8);
         defer root.end();
         loading.spinner(c, .{ .size = 14 });
-        loading.skeleton(c, .{ .height = 12 });
+        loading.placeholder(c, .{ .height = 12 });
     }
 };
 
@@ -113,7 +113,7 @@ test "under Reduce Motion a spinner and a placeholder hold still, and leave the 
     try std.testing.expectEqual(@as(f32, 0), d.head);
     try std.testing.expectEqual(@as(f32, 1), d.placeholder);
 }
-test "a bar not knowing how far along it is runs while shown, and stands lit in its middle under Reduce Motion" {
+test "a bar not knowing how far along it is moves 30 steps a second alone in an idle window, and stands lit in its middle under Reduce Motion" {
     const T = struct {
         fn view(_: *@This(), c: *ui.Context) void {
             loading.progress(c, null, .{ .width = .{ .px = 100 } });
@@ -123,9 +123,38 @@ test "a bar not knowing how far along it is runs while shown, and stands lit in 
     var t: ui.Tester = undefined;
     try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 200, .height = 40 });
     defer t.deinit();
-    t.frame();
-    try std.testing.expect(t.ctx.animating);
-    t.ctx.reduce_motion = true;
     t.settle(1);
+    // Not every refresh: the frame its next step is drawn in.
     try std.testing.expect(!t.ctx.animating);
+    try std.testing.expect(t.ctx.frame_in != null and t.ctx.frame_in.? <= loading.sweep_step + 0.001);
+    t.ctx.reduce_motion = true;
+    t.ctx.reduced_motion = true;
+    t.settle(1);
+    try std.testing.expect(!t.ctx.animating and t.ctx.frame_in == null);
+}
+
+test "a spinner and a bar with a label are heard as progress indicators, the bar with how far along" {
+    const T = struct {
+        fn view(_: *@This(), c: *ui.Context) void {
+            const col = ui.div(c).column().gap(4);
+            defer col.end();
+            loading.spinner(c, .{ .label = "Loading runs" });
+            loading.progress(c, 0.4, .{ .width = .{ .px = 100 }, .label = "Downloading" });
+            loading.spinner(c, .{});
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 200, .height = 80 });
+    defer t.deinit();
+    t.settle(1);
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    var list: std.ArrayList(ui.access.Element) = .empty;
+    try ui.access.tree(&t.ctx, arena.allocator(), &list);
+    try std.testing.expectEqual(@as(usize, 2), list.items.len);
+    try std.testing.expectEqual(ui.access.Role.progress_indicator, list.items[0].role);
+    try std.testing.expectEqualStrings("Loading runs", list.items[0].label);
+    try std.testing.expectEqualStrings("Downloading", list.items[1].label);
+    try std.testing.expectEqualStrings("40%", list.items[1].value);
 }

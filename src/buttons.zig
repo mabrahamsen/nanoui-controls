@@ -40,8 +40,9 @@ pub const Options = struct {
     /// a toast's.
     keep_keyboard: bool = false,
     /// Reached by Tab. False where the control around it takes the
-    /// keyboard and moves through its buttons itself (a pager's).
-    focusable: bool = true,
+    /// keyboard and moves through its buttons itself (a pager's); a click
+    /// still clicks it.
+    tab_stop: bool = true,
     /// Said to a screen reader to be the one chosen (a pager's page).
     selected: bool = false,
     /// As wide as the box it is in, its words centered with no padding
@@ -63,7 +64,7 @@ pub fn button(c: *ui.Context, title: []const u8, opts: Options) ui.Interaction {
     d = if (opts.fill) d.wFull() else if (title.len == 0) d.w(h) else d.px(size * 0.95 * k);
     const n = c.node(d.index);
     const was = core.focused(c);
-    var it = if (opts.disabled) d.interaction() else focus.button(c, d.index, opts.focusable);
+    var it = if (opts.disabled) d.interaction() else focus.button(c, d.index, opts.tab_stop);
     if (opts.keep_keyboard and c.input.pressed and was != it.id and core.focused(c) == it.id) {
         core.focusOn(c, was);
         it.focused = false;
@@ -101,17 +102,17 @@ pub fn button(c: *ui.Context, title: []const u8, opts: Options) ui.Interaction {
         if (title.len > 0) ui.text(c, title, .{ .size = size, .weight = .medium, .color = fg });
     }
     if (opts.tooltip.len > 0) tips.show(c, it, opts.tooltip, .{});
-    if (opts.disabled) {
-        it.clicked = false;
-        it.pressed = false;
-    }
+    // Disabled: hovered, for its tooltip, and no activation of any kind.
+    if (opts.disabled) it = .{ .id = it.id, .rect = it.rect, .hovered = it.hovered, .pressed = false, .clicked = false, .focused = false };
     if (it.clicked) c.changed = true;
     return it;
 }
 
-/// A square button showing only `icon`, ghost unless it says. Name it
-/// with `label` or a `tooltip`.
+/// A square button showing only `icon`, ghost unless it says, named by
+/// its `label` or else its `tooltip`: one of them is needed, as a screen
+/// reader would otherwise hear the symbol's name.
 pub fn iconButton(c: *ui.Context, icon: []const u8, opts: Options) ui.Interaction {
+    if (opts.label.len == 0 and opts.tooltip.len == 0) @panic("iconButton: name it with `label` or `tooltip`");
     var o = opts;
     o.icon = icon;
     if (o.variant == .default) o.variant = .ghost;
