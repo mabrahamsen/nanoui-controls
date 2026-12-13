@@ -1,6 +1,7 @@
 //! The command palette's tests at its edges: an input method composing
-//! across a frame with no input, nothing to choose, two items alike, and
-//! the lit item leaving the end of the list.
+//! across a frame with no input, nothing to choose, two items alike, the
+//! lit item leaving the end of the list, items known by their ids, the
+//! lit item gone as Return is pressed, and text zoomed with a scale.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
@@ -8,6 +9,7 @@ const palette_mod = @import("command_palette.zig");
 const commandPalette = palette_mod.commandPalette;
 const CommandPalette = palette_mod.CommandPalette;
 const Item = palette_mod.Item;
+const design = @import("design.zig");
 const testing = std.testing;
 
 /// The palette, open, over `items`; what it chose.
@@ -136,4 +138,167 @@ test "the lit item leaving the end of the list lights the last that can be chose
     try expectOptions(&t, "Grid,[Form],Delete everything");
     try testing.expect(t.shortcut(.{ .key = ui.Shortcut.enter }));
     try testing.expectEqual(@as(?usize, 1), x.chosen);
+}
+
+test "of two items alike known by their ids, the lit one is followed as the list is ordered again, and chosen" {
+    var items = [_]Item{
+        .{ .title = "Inspect", .detail = "Lamp", .group = "Actions", .id = 1 },
+        .{ .title = "Inspect", .detail = "Lamp", .group = "Actions", .id = 2 },
+    };
+    var x: App = .{ .items = &items };
+    defer x.palette.deinit();
+    var t: ui.Tester = undefined;
+    try open(&t, &x);
+    defer t.deinit();
+    _ = t.shortcut(.{ .key = ui.Shortcut.down });
+    try expectOptions(&t, "Inspect,[Inspect]");
+    std.mem.swap(Item, &items[0], &items[1]);
+    t.frame();
+    try expectOptions(&t, "[Inspect],Inspect");
+    try testing.expect(t.shortcut(.{ .key = ui.Shortcut.enter }));
+    try testing.expectEqual(@as(?usize, 0), x.chosen);
+    try testing.expectEqual(@as(?u64, 2), items[x.chosen.?].id);
+}
+
+test "without ids, two items alike are told apart by their order" {
+    var items = [_]Item{
+        .{ .title = "Inspect", .detail = "Lamp", .group = "Actions", .keywords = "first" },
+        .{ .title = "Inspect", .detail = "Lamp", .group = "Actions", .keywords = "second" },
+    };
+    var x: App = .{ .items = &items };
+    defer x.palette.deinit();
+    var t: ui.Tester = undefined;
+    try open(&t, &x);
+    defer t.deinit();
+    _ = t.shortcut(.{ .key = ui.Shortcut.down });
+    std.mem.swap(Item, &items[0], &items[1]);
+    t.frame();
+    try expectOptions(&t, "Inspect,[Inspect]");
+    try testing.expect(t.shortcut(.{ .key = ui.Shortcut.enter }));
+    try testing.expectEqualStrings("first", items[x.chosen.?].keywords);
+}
+
+test "an item known by its id stays lit as its detail changes and it moves" {
+    var items = [_]Item{
+        .{ .title = "Lights", .detail = "3 on", .id = 10 },
+        .{ .title = "Heating", .detail = "21°", .id = 20 },
+        .{ .title = "Locks", .detail = "All locked", .id = 30 },
+    };
+    var x: App = .{ .items = &items };
+    defer x.palette.deinit();
+    var t: ui.Tester = undefined;
+    try open(&t, &x);
+    defer t.deinit();
+    try expectOptions(&t, "[Lights],Heating,Locks");
+    items[0].detail = "4 on";
+    std.mem.swap(Item, &items[0], &items[2]);
+    t.frame();
+    try expectOptions(&t, "Locks,Heating,[Lights]");
+    try testing.expect(t.shortcut(.{ .key = ui.Shortcut.enter }));
+    try testing.expectEqual(@as(?usize, 2), x.chosen);
+}
+
+test "the lit item gone, disabled or meaning something else as Return is pressed: Return chooses nothing, and the next chooses what is lit" {
+    const Change = enum { gone, disabled, other_id };
+    for ([_]Change{ .gone, .disabled, .other_id }) |change| {
+        var items = [_]Item{
+            .{ .title = "Grid", .id = 1 },
+            .{ .title = "Turn on", .detail = "Lamp", .id = 2 },
+            .{ .title = "Charts", .id = 3 },
+        };
+        var x: App = .{ .items = &items };
+        defer x.palette.deinit();
+        var t: ui.Tester = undefined;
+        try open(&t, &x);
+        defer t.deinit();
+        _ = t.shortcut(.{ .key = ui.Shortcut.down });
+        try expectOptions(&t, "Grid,[Turn on],Charts");
+        switch (change) {
+            .gone => {
+                items[1] = items[2];
+                x.items = items[0..2];
+            },
+            .disabled => items[1].disabled = true,
+            .other_id => items[1] = .{ .title = "Turn off", .detail = "Lamp", .id = 4 },
+        }
+        // In the frame Return comes in.
+        try testing.expect(t.shortcut(.{ .key = ui.Shortcut.enter }));
+        try testing.expect(x.chosen == null);
+        try testing.expect(x.palette.open);
+        try expectOptions(&t, switch (change) {
+            .gone => "Grid,[Charts]",
+            .disabled => "Grid,Turn on,[Charts]",
+            .other_id => "Grid,[Turn off],Charts",
+        });
+        try testing.expect(t.shortcut(.{ .key = ui.Shortcut.enter }));
+        try testing.expectEqual(@as(?usize, if (change == .gone or change == .other_id) 1 else 2), x.chosen);
+    }
+}
+
+/// The palette over 40 items, in an app zoomed by `zoom` that passes
+/// `scale`.
+const Zoomed = struct {
+    palette: CommandPalette = .{},
+    items: [40]Item = undefined,
+    names: [40][12]u8 = undefined,
+    zoom: f32,
+    scale: f32,
+
+    fn view(x: *Zoomed, c: *ui.Context) void {
+        c.setZoom(x.zoom);
+        const root = ui.div(c).column().sizeFull();
+        defer root.end();
+        _ = commandPalette(c, &x.palette, &x.items, .{ .scale = x.scale, .placeholder = "Go to" });
+    }
+};
+
+/// What a text node `text` asks for, and where it is drawn.
+fn textAt(t: *ui.Tester, text: []const u8) ?struct { size: f32, rect: ui.Rect } {
+    for (t.ctx.nodes.items) |n| switch (n.content) {
+        .text => |x| if (std.mem.eql(u8, x.str, text)) return .{ .size = x.style.size, .rect = t.findText(text).? },
+        else => {},
+    };
+    return null;
+}
+
+test "the text grows with zoom, once, and its size isn't scaled; the lit row stays in view" {
+    const Case = struct { zoom: f32, scale: f32 };
+    const cases = [_]Case{ .{ .zoom = 1, .scale = 1 }, .{ .zoom = 1.5, .scale = 1 }, .{ .zoom = 1, .scale = 1.5 }, .{ .zoom = 1.5, .scale = 1.5 } };
+    var heights: [cases.len]f32 = undefined;
+    for (cases, &heights) |case, *height| {
+        var x: Zoomed = .{ .zoom = case.zoom, .scale = case.scale };
+        for (&x.items, &x.names, 0..) |*item, *name, i| item.* = .{ .title = std.fmt.bufPrint(name, "Item {d}", .{i}) catch unreachable, .group = "Items", .detail = "Detail" };
+        defer x.palette.deinit();
+        var t: ui.Tester = undefined;
+        try t.init(testing.allocator, .init(&x, Zoomed.view), .{ .width = 900, .height = 900 });
+        defer t.deinit();
+        x.palette.show();
+        t.settle(1);
+        const title = textAt(&t, "Item 0").?;
+        try testing.expectEqual(design.text(.md), title.size);
+        try testing.expectEqual(design.text(.md) - 2.5, textAt(&t, "Items").?.size);
+        try testing.expectEqual(design.text(.md) - 1.5, textAt(&t, "Detail").?.size);
+        try testing.expectEqual(design.text(.md) - 2.5, textAt(&t, "to choose").?.size);
+        height.* = title.rect.h;
+        // Paged to the end of the list, the lit row is inside the list.
+        for (0..8) |_| _ = t.shortcut(.{ .key = ui.Shortcut.down });
+        _ = t.key(.page_down);
+        _ = t.key(.page_down);
+        t.settle(1);
+        var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+        defer arena.deinit();
+        var list: std.ArrayList(ui.access.Element) = .empty;
+        try ui.access.tree(&t.ctx, arena.allocator(), &list);
+        var box: ?ui.Rect = null;
+        var lit: ?ui.Rect = null;
+        for (list.items) |e| {
+            if (e.role == .listbox) box = e.rect;
+            if (e.role == .option and e.selected) lit = e.rect;
+        }
+        try testing.expect(lit.?.y >= box.?.y and lit.?.y + lit.?.h <= box.?.y + box.?.h + 0.5);
+    }
+    // Zoomed by 1.5, the text is half as tall again; the scale doesn't add to it.
+    try testing.expectApproxEqAbs(heights[0] * 1.5, heights[1], 1.5);
+    try testing.expectApproxEqAbs(heights[0], heights[2], 0.5);
+    try testing.expectApproxEqAbs(heights[1], heights[3], 0.5);
 }

@@ -105,6 +105,13 @@ pub const Item = struct {
     keywords: []const u8 = "",
     /// Listed, dimmed, but not chosen: the keys pass it.
     disabled: bool = false,
+    /// What it does, its target and its operation, the same each frame
+    /// it does the same: the highlight follows it as the list is built
+    /// again, and goes when it means something else ("Turn on" become
+    /// "Turn off"). Null takes its group, title and detail, and items
+    /// alike are told apart by their order, for items that don't change.
+    /// Two items with one id are a panic in a debug build.
+    id: ?u64 = null,
 };
 
 pub const Options = struct {
@@ -139,6 +146,8 @@ pub const Options = struct {
     move_text: []const u8 = "to move",
     choose_text: []const u8 = "to choose",
     close_text: []const u8 = "to close",
+    /// Multiplies the palette's lengths, for an app that zooms its layout
+    /// along with `c.setZoom`, which zooms text, as the grid's does.
     scale: f32 = 1,
 };
 
@@ -222,7 +231,7 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
         // The keyboard stays in the query while it is open.
         if (live and (palette.query.last_id == 0 or core.focused(c) != palette.query.last_id)) palette.query.focus();
         const at = core.nextIndex(c);
-        _ = ui.textField(c, &palette.query, .{ .placeholder = opts.placeholder, .width = .fill, .size = (text + 1) * k, .bare = true });
+        _ = ui.textField(c, &palette.query, .{ .placeholder = opts.placeholder, .width = .fill, .size = text + 1, .bare = true });
         if (core.made(c, at) and opts.label.len > 0) core.rename(c, at, opts.label);
         if (live) _ = palette.composition.end(c, &palette.query);
     }
@@ -237,10 +246,13 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
     const ids = c.alloc().alloc(picker.Id, listed.rows.len) catch return null;
     const choosable = c.alloc().alloc(picker.Id, listed.rows.len) catch return null;
     var n_choosable: usize = 0;
+    if (std.debug.runtime_safety) checkIds(c, items);
     for (ids, listed.rows, 0..) |*id, i, r| {
         id.* = idOf(items[i]);
         // Two items alike are told apart by their order.
-        while (std.mem.indexOfScalar(picker.Id, ids[0..r], id.*) != null) id.* +%= 1;
+        if (items[i].id == null) while (std.mem.indexOfScalar(picker.Id, ids[0..r], id.*) != null) {
+            id.* +%= 1;
+        };
         if (!items[i].disabled) {
             choosable[n_choosable] = id.*;
             n_choosable += 1;
@@ -248,7 +260,10 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
     }
     const ok = choosable[0..n_choosable];
     if (fresh) palette.active = null;
-    _ = picker.reconcile(&palette.active, ok, if (fresh) .first else .{ .position = palette.place });
+    // The highlighted item gone or disabled as Enter is pressed: Enter is
+    // taken, and the highlight it moved to shows before the next one acts.
+    const lost = picker.reconcile(&palette.active, ok, if (fresh) .first else .{ .position = palette.place }) and !fresh;
+    if (lost) c.changed = true;
 
     var chosen: ?usize = null;
     var moved = false;
@@ -257,7 +272,7 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
             _ = picker.step(&palette.active, ok, if (i == .next) .next else .previous, .wrap);
             moved = true;
         },
-        .activate => if (palette.active) |id| {
+        .activate => if (!lost) if (palette.active) |id| {
             chosen = listed.rows[std.mem.indexOfScalar(picker.Id, ids, id).?];
         },
         .dismiss => palette.open = false,
@@ -287,7 +302,7 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
             const empty = ui.div(c).row().wFull().justifyCenter().py(18 * k);
             defer empty.end();
             parts.announceOnce(c, opts.empty_text);
-            ui.text(c, opts.empty_text, .{ .size = text * k, .color = t.muted });
+            ui.text(c, opts.empty_text, .{ .size = text, .color = t.muted });
         }
     } else {
         var content: f32 = 0;
@@ -339,7 +354,7 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
             // Before its row is laid out, the room the panel leaves it.
             const words_w = w - 2 * pad - 20 * k - if (item.icon.len > 0) (text + 14) * k else 0;
             words(c, item, listed.words, words_w, text, k, ink);
-            if (listed.typed and item.group.len > 0) ui.text(c, item.group, .{ .size = (text - 1.5) * k, .color = t.muted });
+            if (listed.typed and item.group.len > 0) ui.text(c, item.group, .{ .size = text - 1.5, .color = t.muted });
             if (item.key) |s| labels.keys(c, keyText(c, s));
             if (!live or item.disabled) continue;
             if (it.hovered and pointer_moved and !on) {
@@ -352,7 +367,7 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
         if (listed.more > 0) {
             const more = ui.div(c).row().wFull().h(more_h).itemsCenter().px(10 * k);
             defer more.end();
-            ui.text(c, moreText(c, opts.more_text, listed.more), .{ .size = (text - 1.5) * k, .color = t.muted });
+            ui.text(c, moreText(c, opts.more_text, listed.more), .{ .size = text - 1.5, .color = t.muted });
         }
         box.end();
         if (live) ui.access.controls(c, palette.query.last_id, box_id);
@@ -413,9 +428,10 @@ fn startsGroup(items: []const Item, rows: []const usize, r: usize) bool {
     return r == 0 or !std.mem.eql(u8, items[rows[r - 1]].group, group);
 }
 
-/// An item's id, from its texts: the same item has it however the list
-/// is filtered or ordered.
+/// An item's id, from its `id` or else its texts: the same item has it
+/// however the list is filtered or ordered.
 fn idOf(item: Item) picker.Id {
+    if (item.id) |id| return std.hash.Wyhash.hash(0x636d6469, std.mem.asBytes(&id));
     var h = std.hash.Wyhash.init(0x636d64);
     h.update(item.group);
     h.update("\x00");
@@ -425,11 +441,20 @@ fn idOf(item: Item) picker.Id {
     return h.final();
 }
 
+/// Panics when two items have one `id`.
+fn checkIds(c: *ui.Context, items: []const Item) void {
+    var seen: std.AutoHashMapUnmanaged(u64, usize) = .empty;
+    for (items, 0..) |item, i| if (item.id) |id| {
+        const was = seen.fetchPut(c.alloc(), id, i) catch return;
+        if (was) |w| std.debug.panic("commandPalette: items {d} and {d} have the id {d}", .{ w.value, i, id });
+    };
+}
+
 /// A group's heading over its rows.
 fn heading(c: *ui.Context, title: []const u8, h: f32, text: f32, k: f32) void {
     const box = ui.div(c).row().wFull().h(h).itemsEnd().px(10 * k).pb(5 * k);
     defer box.end();
-    ui.text(c, title, .{ .size = (text - 2.5) * k, .weight = .semibold, .color = theme.tokens(c).muted });
+    ui.text(c, title, .{ .size = text - 2.5, .weight = .semibold, .color = theme.tokens(c).muted });
     ui.access.describe(c, box.index, .{ .role = .static_text, .label = title, .header = true });
 }
 
@@ -439,8 +464,8 @@ fn heading(c: *ui.Context, title: []const u8, h: f32, text: f32, k: f32) void {
 /// row is laid out.
 fn words(c: *ui.Context, item: Item, typed: []const []const u8, room_w: f32, text: f32, k: f32, ink: ui.Color) void {
     const t = theme.tokens(c);
-    const title_style: ui.TextStyle = .{ .size = text * k, .color = t.foreground, .truncate = .ellipsis };
-    const detail_style: ui.TextStyle = .{ .size = (text - 1.5) * k, .color = t.muted, .truncate = .ellipsis };
+    const title_style: ui.TextStyle = .{ .size = text, .color = t.foreground, .truncate = .ellipsis };
+    const detail_style: ui.TextStyle = .{ .size = text - 1.5, .color = t.muted, .truncate = .ellipsis };
     const gap = 8 * k;
     const room = ui.div(c).row().w(0).grow().itemsCenter().gap(gap);
     defer room.end();
@@ -474,8 +499,10 @@ fn lit(c: *ui.Context, title: []const u8, typed: []const []const u8, ink: ui.Col
     var i: usize = 0;
     while (i < title.len) {
         const n = std.unicode.utf8ByteSequenceLength(title[i]) catch 1;
-        const end = @min(i + n, title.len);
+        var end = @min(i + n, title.len);
         if (on[i]) {
+            // A letter lit with the marks written after it.
+            end = match.pastMarks(title, end);
             const last = if (spans.items.len > 0) &spans.items[spans.items.len - 1] else null;
             if (last != null and last.?.end == i) last.?.end = @intCast(end) else spans.append(a, .{ .start = @intCast(i), .end = @intCast(end), .color = ink, .weight = .semibold }) catch break;
         }
@@ -495,7 +522,7 @@ fn hint(c: *ui.Context, keys: []const []const u8, what: []const u8, text: f32, k
     const box = ui.div(c).row().itemsCenter().gap(6 * k);
     defer box.end();
     for (keys) |key| labels.keys(c, key);
-    ui.text(c, what, .{ .size = (text - 2.5) * k, .color = theme.tokens(c).muted });
+    ui.text(c, what, .{ .size = text - 2.5, .color = theme.tokens(c).muted });
 }
 
 /// `format` with `{}` as `n`.

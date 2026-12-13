@@ -33,10 +33,16 @@ A `CommandPaletteItem` is:
 - `key`, a `ui.Shortcut` that does the same, shown as keycaps written as the platform writes keys: "⌘R" on a Mac, "Ctrl+R" elsewhere, ⌘ written as Ctrl as nanoui reads it there. The palette shows the key; the app still handles it.
 - `keywords`, other words that find it, not shown ("sign in log on").
 - `disabled`: listed and dimmed, but the keys pass it and a click doesn't choose it.
+- `id`, what it does: its target and its operation, a number the same each frame it does the same. The highlight follows the item by it as the items are built again, so Enter runs the command that was lit, wherever it moved; a command that comes to mean something else ("Turn on" become "Turn off") takes another id, and the highlight leaves it. Two items with one id are a panic in a debug build. Without an id an item is known by its group, title and detail, and items alike by their order: enough for a menu that doesn't change, but a live list reordered under two items alike, or a detail that counts, moves the highlight to another command.
+
+```zig
+const id = (@as(u64, device.id) << 1) | @intFromBool(!device.on);
+try list.append(c.alloc(), .{ .title = if (device.on) "Turn off" else "Turn on", .detail = device.name, .group = "Devices", .id = id });
+```
 
 ## Finding
 
-Each word typed must match somewhere in an item: loosely in its title ("lgn" finds "login": its letters in order, not necessarily together), or whole in its keywords, its group or its detail, ranked in that order. Case is set aside, in Latin, Greek and Cyrillic, and so are a Latin letter's marks ("kjokken" finds "Kjøkken"). A title's match scores higher where its letters run together and start words, and lower the later it starts; the best come first, items alike in the caller's order. The letters a title matched are drawn semibold in the accent, in a shade that reads on the panel.
+Each word typed must match somewhere in an item: loosely in its title ("lgn" finds "login": its letters in order, not necessarily together), or whole in its keywords, its group or its detail, ranked in that order. Case is set aside, in Latin, Greek and Cyrillic, and so are a Latin letter's marks ("kjokken" finds "Kjøkken"), written in one character with the letter (é) or after it (e and U+0301, as some keyboards and pasted text give it); a letter found is lit with its marks. A title's match scores higher where its letters run together and start words, and lower the later it starts; the best come first, items alike in the caller's order. The letters a title matched are drawn semibold in the accent, in a shade that reads on the panel.
 
 Spaces alone are nothing typed. With nothing typed, the items are listed in the caller's order under their groups' headings, each group together where its first item is.
 
@@ -45,7 +51,7 @@ At most `max_results` (100) are listed, the rest counted under the list in `more
 ## Keys
 
 - **Up** and **Down** move the highlight, passing disabled items, round from one end to the other; **Page Up** and **Page Down** move it by `max_rows` less one. **⌃N** and **⌃P** move it as the Mac's text system sends them.
-- **Enter** chooses the highlighted item; letters and Return in one frame choose from what those letters find.
+- **Enter** chooses the highlighted item; letters and Return in one frame choose from what those letters find. Where the highlighted item goes, is disabled or takes another `id` in the frame Enter comes, Enter chooses nothing, and the next Enter chooses the item the highlight moved to, once it shows.
 - **Escape** closes it.
 - **Tab** and **Shift-Tab** stay in the query, and the keyboard is kept in it while the palette is open, so nothing behind the dimming takes keys.
 - While an input method composes, Return, Escape, Up and Down are its own.
@@ -60,6 +66,7 @@ Moving over a row highlights it, and a click chooses it. A click outside, on the
 
 - `card` is the panel's [`Surface`](surface.md): the theme's popover fill and border, corners a little rounder than the theme's, a shadow, 560 points wide, and narrower in a narrow window. A width in points is multiplied by `scale`.
 - `size` sets the text: the title's, as the kit's controls at that size, the query's a point larger, the detail's and the groups' smaller; the rows' height follows it.
+- `scale` multiplies its lengths (the panel, rows, padding, icons) for an app that zooms its layout along with `c.setZoom`, which zooms the text; the text isn't multiplied by it again.
 - `max_rows` (8): the rows shown before the list scrolls; fewer when the window is short.
 - The footer shows the keys as nanoui's keycaps, with `move_text`, `choose_text` and `close_text`; all three empty leave it out.
 - It fades and scales in and out, as the kit's dialogs do; with Reduce Motion it appears and goes at once. It is drawn over popovers and the kit's dialogs, and under toasts and tooltips.
