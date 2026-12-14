@@ -1584,9 +1584,50 @@ test "controls in a square shape without glows, light and dark" {
     try expectView("shape-square-dark", .init(&x, Squared.view), .{ .height = 400, .dark = true });
 }
 
+/// Every capsule in a shape whose capsules take its corners, as an
+/// instrument's panel draws them: pills, a tag drawn as a pill, filter
+/// chips, a count in a segmented control and a tab strip, and a progress
+/// bar's track. A dot and a chip's ✕ stay round.
+const Capsules = struct {
+    range: usize = 1,
+    tab: usize = 0,
+    on: bool = true,
+    off: bool = false,
+
+    fn view(x: *Capsules, c: *ui.Context) void {
+        const root = ui.div(c).column().sizeFull().p(10).gap(10);
+        defer root.end();
+        _ = controls.segmented(c, &.{ .{ .label = "Day" }, .{ .label = "Week", .count = 12 }, .{ .label = "Month" } }, &x.range, .{ .label = "Range" });
+        _ = controls.tabStrip(c, &.{ .{ .label = "Reviews", .count = 3 }, .{ .label = "Failed", .count = 2, .alert = true } }, &x.tab, .{});
+        {
+            const row = ui.div(c).row().gap(8).itemsCenter();
+            defer row.end();
+            controls.pill(c, "LIVE", .{ .status = .success, .lead = .{ .dot = .{} } });
+            controls.pill(c, "3 FAILING", .{ .status = .danger });
+            controls.pill(c, "P", .{ .shape = .box });
+        }
+        {
+            const row = ui.div(c).row().gap(8).itemsCenter();
+            defer row.end();
+            _ = controls.chip(c, "Errors", &x.on, .{});
+            _ = controls.chip(c, "Warnings", &x.off, .{});
+        }
+        controls.stat(c, "Requests", "12,480", .{ .change = "+8%", .change_status = .success, .size = .sm });
+        controls.progress(c, 0.6, .{ .width = .{ .px = 240 } });
+    }
+};
+
+test "capsules in the shape's corners, at an instrument panel's corners, light and dark" {
+    defer controls.setShape(.{});
+    controls.setShape(.{ .corner = 0.35, .glow = 1.4, .capsule = .corners });
+    var x: Capsules = .{};
+    try expectView("shape-capsules", .init(&x, Capsules.view), .{ .height = 330 });
+    try expectView("shape-capsules-dark", .init(&x, Capsules.view), .{ .height = 330, .dark = true });
+}
+
 /// The controls' own buttons, tags and tooltips, and the controls they
-/// are in, as an app in another design draws them: square, without
-/// glows, in another accent. A corner or color that doesn't follow shows.
+/// are in, as an app in another design draws them: square, capsules
+/// too, without glows or shadows, in another accent. A corner or color that doesn't follow shows.
 const Redesigned = struct {
     page: usize = 3,
     secret: ui.TextBuffer = .{},
@@ -1594,6 +1635,8 @@ const Redesigned = struct {
     list: controls.Toasts = .{},
 
     fn view(x: *Redesigned, c: *ui.Context) void {
+        // Flat, as a theme makes it: every shadow is in its shadow color.
+        c.theme.shadow = c.theme.shadow.alpha(0);
         if (x.list.n == 0) _ = x.list.show("Restored 120 files.", .{ .status = .success, .action = "Undo", .seconds = 0 });
         const root = ui.div(c).column().sizeFull().p(10).gap(10);
         defer root.end();
@@ -1609,9 +1652,9 @@ const Redesigned = struct {
     }
 };
 
-test "the controls' own buttons, tags and tooltips in another design: square, unglowing, another accent, light and dark" {
+test "the controls' own buttons, tags and tooltips in another design: square, unglowing, flat, another accent, light and dark" {
     defer controls.setShape(.{});
-    controls.setShape(.{ .corner = 0, .glow = 0 });
+    controls.setShape(.{ .corner = 0, .glow = 0, .capsule = .corners });
     const green: ui.Color = .hex(0x1f9d6b);
     for ([_]bool{ false, true }) |dark| {
         var x: Redesigned = .{};

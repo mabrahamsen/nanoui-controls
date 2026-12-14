@@ -30,7 +30,7 @@ pub fn tag(c: *ui.Context, label: []const u8, opts: TagOptions) void {
     // pill's; the wash keeps the color.
     const ink = if (neutral) col else parts.readable(t, col, wash);
     const size = design.text(opts.size) - 1;
-    const box = ui.div(c).row().gap(4).itemsCenter().px(size * 0.6).py(size * 0.18).rounded(if (opts.pill) 99 else shape_mod.corner(5)).bg(col.alpha(wash));
+    const box = ui.div(c).row().gap(4).itemsCenter().px(size * 0.6).py(size * 0.18).rounded(if (opts.pill and shape_mod.shape().capsule == .round) 99 else shape_mod.corner(5)).bg(col.alpha(wash));
     defer box.end();
     ui.text(c, label, .{ .size = size, .weight = .medium, .color = ink });
 }

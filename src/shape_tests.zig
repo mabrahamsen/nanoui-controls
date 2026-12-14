@@ -147,3 +147,39 @@ test "the buttons, tags, key caps, placeholders and tooltips the controls draw f
     for ([_]f32{ 8, 5, 4, 6 }) |want| try std.testing.expect(!hasRadius(&t, want));
     try std.testing.expect(hasRadius(&t, 99));
 }
+
+const Capsules = struct {
+    on: bool = true,
+    fn view(x: *Capsules, c: *ui.Context) void {
+        const root = ui.div(c).column().w(300).gap(8);
+        defer root.end();
+        pill_mod.pill(c, "LIVE", .{ .lead = .{ .dot = .{} } });
+        _ = @import("chips.zig").chip(c, "Errors", &x.on, .{});
+        @import("labels.zig").tag(c, "+8%", .{ .pill = true });
+        @import("loading.zig").progress(c, 0.5, .{ .width = .{ .px = 100 } });
+    }
+};
+
+test "capsules are round until the shape's capsules take its corners, and a dot stays round" {
+    defer shape.setShape(.{});
+    var x: Capsules = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Capsules.view), .{ .width = 400, .height = 300 });
+    defer t.deinit();
+    t.settle(1);
+    // The pill, the chip, the track: fully round; the tag at its 99.
+    try std.testing.expect(hasRadius(&t, 1e4));
+    try std.testing.expect(hasRadius(&t, 99));
+    try std.testing.expect(hasRadius(&t, 3));
+    shape.setShape(.{ .corner = 0.5, .capsule = .corners });
+    t.settle(1);
+    // The pill's and the tag's 5, the chip's radius of 8 and the track's 2,
+    // each at half; the dot still round, and no tag at 99.
+    for ([_]f32{ 2.5, 4, 1 }) |want| try std.testing.expect(hasRadius(&t, want));
+    try std.testing.expect(!hasRadius(&t, 99));
+    var round: usize = 0;
+    for (t.ctx.nodes.items) |n| if (n.style.radius == 1e4) {
+        round += 1;
+    };
+    try std.testing.expectEqual(@as(usize, 1), round);
+}

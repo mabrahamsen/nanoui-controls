@@ -19,6 +19,16 @@ Calls that change, before and after:
 - The command palette chooses with its own keys (`command_palette_keys.zig`), not `kit.picker`'s: Up and Down move the highlight round the list, Page Up and Page Down a page, Return chooses and Escape closes, and an input method composing keeps them, as before.
 - The tests, the snapshots, the guide's examples and the gallery use the controls' own buttons, pills and colors and nanoui's slider, not the kit's; the gallery draws its own file menu.
 
+### Added
+
+- `Shape.capsule`, how a capsule's ends are drawn: `.round`, as before, or `.corners`, the corners a box of its size takes in the shape. A square theme's pills, filter chips, counts in a segmented control, a tab strip and the sidebar, a tag drawn as a pill (a stat's change) and a progress bar are square with its cards; a dot, a swatch and a chip's ✕ stay round.
+- `controls.custom.corner`, `glow` and `capsule`: a control of the app's own takes the app's shape as the controls do.
+- The gallery steps through five looks with ⌘⇧L or the palette: the standard one, Square, Instrument, Paper and High contrast, each set with `setShape` and the window theme's colors and shadow color.
+
+### Docs
+
+- A flat theme: the controls' shadows are in the window theme's shadow color, so a theme makes them clear, or fainter, with its alpha (`docs/shape.md`). The shape is one for every window; an app with windows in different themes sets it with each window's theme.
+
 ## 0.18.0
 
 Calls that change, before and after:

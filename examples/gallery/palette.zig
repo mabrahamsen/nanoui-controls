@@ -1,7 +1,7 @@
 //! The gallery's command palette: ⌘K (Ctrl+K off the Mac) lists its
 //! views to go to, under "Go to", and a few actions: fold or open the
 //! Charts group, narrow or widen the sidebar (also ⌘\), load the counts
-//! again, and switch to another look and back (also ⌘⇧L). "More to
+//! again, and switch to another look (⌘⇧L steps to the next). "More to
 //! come" is listed but can't be chosen yet. The items are built only
 //! while the palette is shown, each paired by its index with what it
 //! does.
@@ -9,6 +9,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const controls = @import("nanoui_controls");
 const ui = nanoui.ui;
+const look_mod = @import("look.zig");
 
 /// What an item does: shows a view, by the sidebar's key, or acts.
 pub const Command = union(enum) {
@@ -16,7 +17,7 @@ pub const Command = union(enum) {
     fold_charts,
     narrow_sidebar,
     reload_counts,
-    switch_look,
+    look: look_mod.Look,
     none,
 };
 
@@ -38,7 +39,7 @@ const views = [_]struct { key: []const u8, title: []const u8, icon: []const u8, 
 };
 
 /// The most items listed.
-pub const max = views.len + 5;
+pub const max = views.len + 4 + std.enums.values(look_mod.Look).len - 1;
 
 /// The palette's items, and what each does, by the same index.
 pub const List = struct {
@@ -54,15 +55,20 @@ pub const List = struct {
 };
 
 /// The items as the gallery stands: the Charts group folded or open, the
-/// sidebar narrow or wide.
-pub fn list(out: *List, charts_open: bool, narrow: bool, other_look: bool) []const controls.CommandPaletteItem {
+/// sidebar narrow or wide, and the looks it isn't in, the next with its
+/// key.
+pub fn list(out: *List, charts_open: bool, narrow: bool, look: look_mod.Look) []const controls.CommandPaletteItem {
     out.n = 0;
     for (views) |v| out.add(.{ .title = v.title, .detail = v.detail, .group = "Go to", .icon = v.icon, .keywords = v.keywords }, .{ .show = v.key });
     out.add(.{ .title = "More to come", .group = "Go to", .icon = "sparkles", .disabled = true }, .none);
     out.add(.{ .title = if (charts_open) "Fold Charts" else "Open Charts", .group = "Sidebar", .icon = if (charts_open) "chevron.up" else "chevron.down" }, .fold_charts);
     out.add(.{ .title = if (narrow) "Widen the sidebar" else "Narrow the sidebar", .group = "Sidebar", .icon = "sidebar.left", .key = narrow_key, .keywords = "icons" }, .narrow_sidebar);
     out.add(.{ .title = "Load the counts again", .group = "Sidebar", .icon = "arrow.clockwise", .keywords = "reload refresh" }, .reload_counts);
-    out.add(.{ .title = if (other_look) "The standard look" else "Another look", .group = "Look", .icon = "paintbrush", .key = @import("look.zig").key, .keywords = "theme design shape square accent" }, .switch_look);
+    var other = look.next();
+    while (other != look) : (other = other.next()) {
+        const first = other == look.next();
+        out.add(.{ .title = other.name(), .group = "Look", .icon = "paintbrush", .key = if (first) look_mod.key else null, .keywords = "theme design shape square accent flat contrast" }, .{ .look = other });
+    }
     return out.items[0..out.n];
 }
 

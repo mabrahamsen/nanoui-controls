@@ -460,10 +460,14 @@ const Pill1 = struct {
 };
 
 const Shape1 = struct {
+    const ui = @import("nanoui").ui;
     const controls = @import("nanoui_controls");
-    fn setUp() void {
+    fn setUp(c: *ui.Context) void {
         // guide: docs/shape.md 1
-        controls.setShape(.{ .corner = 0.35, .glow = 1.4 });
+        controls.setShape(.{ .corner = 0.35, .glow = 1.4, .capsule = .corners });
+        // end
+        // guide: docs/shape.md 2
+        c.theme.shadow = c.theme.shadow.alpha(0);
         // end
     }
 };

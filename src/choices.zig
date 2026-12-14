@@ -7,6 +7,7 @@ const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const core = @import("core.zig");
 const theme = @import("theme.zig");
+const shape_mod = @import("shape.zig");
 const design = @import("design.zig");
 const loading = @import("loading.zig");
 const tips = @import("tooltip.zig");
@@ -246,7 +247,7 @@ pub fn badge(c: *ui.Context, choice: Choice, on: bool, max_count: usize, k: f32)
     const fill = if (alert) t.surface.mix(t.danger, alert_tint) else if (on) parts.readableFill(t.primary, t.primary_foreground) else t.surface_hover;
     // The alerting figure on the badge's own fill, which is opaque.
     const ink = if (alert) parts.readableOn(t, t.danger, &.{fill}) else if (on) t.primary_foreground else t.muted;
-    var b = ui.div(c).row().itemsCenter().justifyCenter().minW(badge_min_w * k).px(badge_px * k).py(1 * k).roundedFull().bg(fill);
+    var b = shape_mod.capsule(ui.div(c).row().itemsCenter().justifyCenter().minW(badge_min_w * k).px(badge_px * k).py(1 * k), shape_mod.corner(5) * k).bg(fill);
     if (alert) b = b.border(t.danger.alpha(0.4)) else if (!on) b = b.border(t.border);
     defer b.end();
     if (choice.loading) return loading.spinner(c, .{ .size = badge_spinner * k, .color = if (on) t.primary_foreground else t.primary });
