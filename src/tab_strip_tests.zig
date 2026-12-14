@@ -439,3 +439,27 @@ test "a tab strip keeps no pointer into nanoui's state while what it draws adds 
     defer t.deinit();
     for (0..600) |_| t.frame();
 }
+
+test "the chosen tab is scrolled into view again as a strip that overflows narrows" {
+    const T = struct {
+        index: usize = 7,
+        fn view(x: *@This(), c: *ui.Context) void {
+            const root = ui.div(c).column().wFull().p(8);
+            defer root.end();
+            _ = strip_mod.tabStrip(c, &Many.tabs, &x.index, .{});
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 400, .height = 100 });
+    defer t.deinit();
+    t.settle(1);
+    for (0..5) |_| t.frame();
+    try std.testing.expectEqual(@as(usize, 2), chevrons(&t));
+    try std.testing.expect(t.findText("Billing").?.x < 400);
+    t.resize(240, 100);
+    t.settle(1);
+    for (0..5) |_| t.frame();
+    const b = t.findText("Billing").?;
+    try std.testing.expect(b.x + b.w <= 240);
+}
