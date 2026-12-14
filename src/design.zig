@@ -3,8 +3,8 @@
 //! named once for what it is, so the design changes in one place. The
 //! type scale, how long things take to move, how high a box stands,
 //! which layer an overlay is on, and how strongly a color is laid on.
-//! Their values are the controls' own look (they began as the kit's); a
-//! value a control uses once and only there stays in the control. Not a control of its own.
+//! Their values are the controls' own look; a value a control uses once
+//! and only there stays in the control. Not a control of its own.
 //!
 //!     ui.text(c, label, .{ .size = design.text(opts.size) - 1 });
 //!     d = d.shadow(design.toast.of(t, k));
@@ -79,8 +79,8 @@ pub const dialog: Elevation = .{ .opacity = 1, .blur = 40, .y = 16 };
 /// How far a glow (a lit bar, a meter's segment) spreads, in points.
 pub const glow_blur: f32 = 6;
 
-/// The layers the overlays are drawn on, over the page: between the kit's
-/// popovers (20) and its tooltips (30), the toasts under the tooltips.
+/// The layers the overlays are drawn on, over the page: between popovers
+/// (20) and the tooltips (30), the toasts under the tooltips.
 pub const layer = struct {
     /// What dims the window under the command palette.
     pub const dim: u8 = 22;

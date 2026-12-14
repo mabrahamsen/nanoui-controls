@@ -16,8 +16,8 @@ const parts = @import("parts.zig");
 const shape_mod = @import("shape.zig");
 
 pub const Options = struct {
-    /// The tint, its border and the icon's color, as the kit's statuses;
-    /// neutral takes the theme's accent.
+    /// The tint, its border and the icon's color; neutral takes the
+    /// theme's accent.
     status: theme.Status = .neutral,
     /// The color, over the status's.
     color: ?ui.Color = null,

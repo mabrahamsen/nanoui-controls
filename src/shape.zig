@@ -1,7 +1,7 @@
 //! The app's shape: how round the controls' corners are and how strongly
 //! what glows in them glows, set once for every control, as a theme sets
 //! their colors. It scales what a control chooses itself: a corner fixed
-//! in it or taken from the kit's radius, and a glow fixed in it or an
+//! in it or taken from the tokens' `radius`, and a glow fixed in it or an
 //! option left to its default. A number the caller gives draws as given.
 //! Shapes that are round by what they are (a dot, a capsule, a count's
 //! badge) stay round, and a shadow under a box is not a glow.

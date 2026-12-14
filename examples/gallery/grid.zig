@@ -22,7 +22,7 @@ const builtin = @import("builtin");
 const nanoui = @import("nanoui");
 const controls = @import("nanoui_controls");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const menu = @import("menu.zig");
 
 const File = struct {
     name: []const u8,
@@ -92,8 +92,7 @@ pub const Browser = struct {
     selected: ?usize = null,
     scroll_to: ?usize = null,
     /// The selection's menu, open where it was right-clicked.
-    menu_open: bool = false,
-    menu_at: ?ui.Rect = null,
+    menu: menu.Menu = .{},
     /// What the last action did, said under the grid.
     note: []const u8 = "",
     note_buf: [160]u8 = undefined,
@@ -104,7 +103,7 @@ pub const Browser = struct {
     reset: bool = false,
 
     pub fn view(b: *Browser, c: *ui.Context) void {
-        const t = kit.tokens(c);
+        const t = controls.custom.tokens(c);
         const page = ui.div(c).column().wFull().hFull().p(16).gap(12);
         defer page.end();
         {
@@ -130,8 +129,8 @@ pub const Browser = struct {
             _ = ui.toggle(c, "Sideways", &b.sideways);
             _ = ui.toggle(c, "Lines", &b.lines);
             ui.spacer(c);
-            if (kit.button(c, "Fit columns", .{ .size = .sm }).clicked) b.fit = true;
-            if (kit.button(c, "Reset widths", .{ .size = .sm }).clicked) b.reset = true;
+            if (controls.button(c, "Fit columns", .{ .size = .sm }).clicked) b.fit = true;
+            if (controls.button(c, "Reset widths", .{ .size = .sm }).clicked) b.reset = true;
         }
 
         const hidden = [columns.len]bool{ false, !b.show_kind, false, false, !b.sideways, !b.sideways };
@@ -202,8 +201,7 @@ pub const Browser = struct {
             if (row.clicked) b.note = "";
             if (row.secondary_clicked) {
                 b.note = "";
-                b.menu_open = true;
-                b.menu_at = .{ .x = c.input.mouse.x, .y = c.input.mouse.y, .w = 1, .h = 1 };
+                b.menu.show(c);
             }
             // Dragged out of the window: the selected files' names.
             if (row.drag_started) g.dragOut(b.selectedNames(c));
@@ -232,12 +230,14 @@ pub const Browser = struct {
         var marked: usize = 0;
         for (b.marked[0..b.shown_len]) |on| marked += @intFromBool(on);
         const mac = builtin.os.tag.isDarwin();
-        if (kit.menu(c, "file-menu", &b.menu_open, b.menu_at, &.{
+        // Escape is the grid's while it has the keyboard.
+        if (g.escaped) b.menu.close(c);
+        if (b.menu.draw(c, "file-menu", &.{
             .{ .label = if (marked > 1) c.print("Open {d} files", .{marked}) else "Open", .icon = "doc", .shortcut = "↩" },
             .{ .label = "Select all", .shortcut = if (mac) "⌘A" else "Ctrl+A" },
             .{ .separator = true },
             .{ .label = if (marked > 1) c.print("Delete {d} files", .{marked}) else "Delete", .icon = "trash", .danger = true },
-        }, .{})) |item| switch (item) {
+        })) |item| switch (item) {
             0 => b.openSelection(marked),
             1 => @memset(b.marked[0..b.shown_len], true),
             3 => b.deleteSelection(marked),

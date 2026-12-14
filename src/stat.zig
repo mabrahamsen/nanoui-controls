@@ -1,5 +1,5 @@
 //! A stat: a figure to read at a glance, in a tile. Its label, the figure
-//! large, how it changed (a kit tag in the color of its status), and a
+//! large, how it changed (a tag in the color of its status), and a
 //! trend of its history under it. A dashboard's row of them says how
 //! things stand.
 //!
@@ -32,8 +32,7 @@ pub const Options = struct {
     /// How it changed ("+8%", "−2 since yesterday"), in a tag beside the
     /// figure; empty shows none.
     change: []const u8 = "",
-    /// The change's color: success for good news, danger for bad, as the
-    /// kit's statuses.
+    /// The change's color: success for good news, danger for bad.
     change_status: theme.Status = .neutral,
     /// Readings to draw as a trend under the figure, oldest first from
     /// `history_head`; empty draws none.
@@ -57,9 +56,9 @@ pub const Options = struct {
     /// The figure's color, over `value_status`'s, used as given; null
     /// takes the status's, or the theme's text.
     value_color: ?ui.Color = null,
-    /// The figure's size, as the kit's: `.md` draws it at twice the kit's
-    /// text at that size. At `.xs` without a `card`, it is a compact
-    /// reading: the label a caption, and the figure a point over the kit's
+    /// The figure's size: `.md` draws it at twice the type scale's text
+    /// at that size. At `.xs` without a `card`, it is a compact
+    /// reading: the label a caption, and the figure a point over the scale's
     /// text, for readings packed in rows ("FILES 312 · SIZE 4.2 GB").
     size: theme.Size = .md,
     /// The figure's size in points, over `size`'s; the label and the
@@ -142,7 +141,7 @@ fn open(c: *ui.Context, opts: Options, clickable: bool) ui.Div {
     return box;
 }
 
-/// A compact reading: a caption over a figure a point over the kit's text.
+/// A compact reading: a caption over a figure a point over the scale's text.
 fn compact(opts: Options) bool {
     return opts.size == .xs and opts.card == null;
 }

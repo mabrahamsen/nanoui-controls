@@ -84,7 +84,7 @@ pub const Options = struct {
     bar_height: ui.Length = .{ .px = 6 },
     /// Between the rows, in points before `scale`.
     gap: f32 = 2,
-    /// The text's size, as the kit's.
+    /// The text's size on the type scale.
     size: theme.Size = .sm,
     /// The labels' size in points, over `size`'s, as `pill` takes it: the
     /// figures, details, badges and icons follow it.
@@ -100,7 +100,7 @@ pub const Options = struct {
     /// Colors from an empty bar to a full one: each bar takes the color
     /// at its level, as a meter's segments do. A row's own color wins.
     ramp: []const ui.Color = &.{},
-    /// Where no bar is; null takes the kit's progress track.
+    /// Where no bar is; null takes the track of the controls' progress bar.
     track: ?ui.Color = null,
     /// The opacity of a glow around each bar, in its color; 0 draws none.
     glow: f32 = 0,

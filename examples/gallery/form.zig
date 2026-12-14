@@ -1,4 +1,4 @@
-//! The gallery's form: a settings pane of the kit's controls in rows, a
+//! The gallery's form: a settings pane of controls in rows, a
 //! row of swatches to pick a color from, and properties to read. Leave
 //! the name empty to see an error in place of its hint; rest on the ⓘ by
 //! "Keep latest" for more; switch off backups to dim the rows that
@@ -14,13 +14,13 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const controls = @import("nanoui_controls");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const stepper = @import("stepper.zig").stepper;
 
 pub const Settings = struct {
     name: ui.TextBuffer = .{},
     color: ?usize = 3,
     keep: f64 = 10,
-    every: ?usize = 1,
+    every: usize = 1,
     notify: bool = true,
     backups: bool = true,
     labels_at_end: bool = false,
@@ -28,11 +28,13 @@ pub const Settings = struct {
     cards: bool = true,
     controls_at_end: bool = true,
     advanced: bool = false,
-    compression: ?usize = 1,
+    compression: usize = 1,
     limit: f64 = 0,
     opened: usize = 0,
     deleted: usize = 0,
 
+    const periods = [_]controls.Choice{ .{ .label = "Hour" }, .{ .label = "Day" }, .{ .label = "Week" } };
+    const compressions = [_]controls.Choice{ .{ .label = "None" }, .{ .label = "Fast" }, .{ .label = "Small" } };
     const colors = [_]controls.Swatch{
         .{ .color = .hex(0xef4444), .label = "Red" },
         .{ .color = .hex(0xf59e0b), .label = "Amber" },
@@ -78,12 +80,12 @@ pub const Settings = struct {
         const off = !s.backups;
         {
             const r = f.row("Keep latest", .{ .hint = "Snapshots to keep, newest first.", .info = "Older snapshots are deleted after each backup, once this many newer ones are kept.", .disabled = off });
-            _ = kit.numberInput(c, &s.keep, .{ .min = 1, .max = 100, .width = 120 });
+            _ = stepper(c, &s.keep, .{ .min = 1, .max = 100, .label = "Keep latest", .disabled = off });
             r.end();
         }
         {
             const r = f.row("Every", .{ .disabled = off });
-            _ = kit.select(c, "every", &.{ "Hour", "Day", "Week" }, &s.every, .{ .width = 120, .disabled = off });
+            _ = controls.segmented(c, &periods, &s.every, .{ .label = "Every", .disabled = off });
             r.end();
         }
         {
@@ -95,12 +97,12 @@ pub const Settings = struct {
         if (f.foldingHeading("Advanced", &s.advanced, .{ .description = "Rarely needed: how snapshots are packed and sent." })) {
             {
                 const r = f.row("Compression", .{});
-                _ = kit.select(c, "compression", &.{ "None", "Fast", "Small" }, &s.compression, .{ .width = 120 });
+                _ = controls.segmented(c, &compressions, &s.compression, .{ .label = "Compression" });
                 r.end();
             }
             {
                 const r = f.row("Upload limit", .{ .hint = "In MB/s; 0 for none." });
-                _ = kit.numberInput(c, &s.limit, .{ .min = 0, .max = 1000, .step = 5, .width = 120 });
+                _ = stepper(c, &s.limit, .{ .min = 0, .max = 1000, .step = 5, .label = "Upload limit" });
                 r.end();
             }
         }
@@ -113,7 +115,7 @@ pub const Settings = struct {
         f.heading("Danger zone", .{ .status = .danger, .description = "These can't be undone." });
         {
             const r = f.row("Snapshots", .{ .hint = if (s.deleted > 0) c.print("Deleted {d} times; there were none to delete.", .{s.deleted}) else "" });
-            if (kit.button(c, "Delete all", .{ .variant = .danger, .size = .sm }).clicked) s.deleted += 1;
+            if (controls.button(c, "Delete all", .{ .variant = .danger, .size = .sm }).clicked) s.deleted += 1;
             r.end();
         }
         f.end();

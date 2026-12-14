@@ -1,7 +1,8 @@
 //! A tab strip: tabs that read as tabs, each a name with a count in a
 //! badge, the chosen one in full text with an accent bar under it, all on
-//! a rule. The kit's `tabs`, with the keyboard (one stop for Tab, the
-//! arrows choosing), counts, a spinner while a count loads, and an alert.
+//! a rule. It takes the keyboard (one stop for Tab, the arrows
+//! choosing), and shows counts, a spinner while a count loads, and an
+//! alert.
 //!
 //!     const tabs = [_]controls.Choice{
 //!         .{ .label = "Reviews", .count = 3 },
@@ -29,8 +30,8 @@ const shape_mod = @import("shape.zig");
 const Choice = choices_mod.Choice;
 
 pub const Options = struct {
-    /// The names' size, as the kit's; `text_size` in points, over it. The
-    /// badges' text is the kit's at `.xs`.
+    /// The names' size on the type scale; `text_size` in points, over it.
+    /// The badges' text is the scale's at `.xs`.
     size: theme.Size = .sm,
     text_size: ?f32 = null,
     /// A count past it shows as "999+".

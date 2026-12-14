@@ -34,7 +34,7 @@ test "a shape scales the corners the controls choose themselves, and leaves the 
     try t.init(std.testing.allocator, .init(&x, Boxes.view), .{ .width = 400, .height = 300 });
     defer t.deinit();
     t.settle(1);
-    // The segmented group and a segment from the kit's radius of 8, a
+    // The segmented group and a segment from the theme's radius of 8, a
     // panel at it, and the caller's 12.
     for ([_]f32{ 9, 7, 8, 12 }) |r| try std.testing.expect(hasRadius(&t, r));
     shape.setShape(.{ .corner = 0.5 });
@@ -136,7 +136,7 @@ test "the buttons, tags, key caps, placeholders and tooltips the controls draw f
     t.moveTo(30, box_y + 10);
     t.settle(1);
     try std.testing.expect(t.hasText("Saved"));
-    // The button from the kit's radius of 8, the tag's 5, a cap's 4, the
+    // The button from the theme's radius of 8, the tag's 5, a cap's 4, the
     // placeholder's and the tooltip's 6.
     for ([_]f32{ 8, 5, 4, 6, 99 }) |want| try std.testing.expect(hasRadius(&t, want));
     shape.setShape(.{ .corner = 2 });

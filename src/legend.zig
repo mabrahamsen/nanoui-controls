@@ -27,9 +27,9 @@ pub const Options = struct {
     gap: f32 = 14,
     /// Between the lines, in points before `scale`.
     row_gap: f32 = 4,
-    /// The labels' size, as the kit's; the swatches go with it.
+    /// The labels' size on the type scale; the swatches go with it.
     size: theme.Size = .xs,
-    /// The labels' size in points, over `size`, for one between the kit's
+    /// The labels' size in points, over `size`, for one between the scale's
     /// steps; the swatches go with it.
     text_size: ?f32 = null,
     /// Labels in the monospaced font, so figures line up.

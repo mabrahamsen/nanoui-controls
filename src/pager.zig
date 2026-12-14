@@ -5,9 +5,9 @@
 //! has the keyboard (a click on it, or Tab), Left and Right do too, and
 //! Home and End go to the first and last page.
 //!
-//! It is made of buttons, as `kit.pagination` is, and adds to it the
-//! keyboard, a name for each button a screen reader says, and how
-//! many pages around the current one are numbered. It keeps its width
+//! It is made of the controls' buttons, with the keyboard, a name for
+//! each button a screen reader says, and how many pages around the
+//! current one are numbered. It keeps its width
 //! from page to page, so the arrows stay under the pointer: it always
 //! shows as many numbers and ellipses, each as wide as the widest number.
 //!
@@ -28,7 +28,7 @@ pub const Options = struct {
     /// How many pages either side of the current one are numbered, besides
     /// the first and the last; the rest are an ellipsis.
     around: usize = 1,
-    /// The buttons' size, as the kit's.
+    /// The buttons' size, as `button` takes it.
     size: theme.Size = .sm,
     /// What a screen reader calls the arrows, and a page's number after
     /// `page_text` ("Page 3").

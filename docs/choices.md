@@ -28,7 +28,7 @@ const w = controls.segmentedWidth(c, &ranges, .{ .label = "Range" });
 if (x + w > room) newRow();
 ```
 
-- `size` or `text_size`, `background` and `border`, `px` and `py`, `max_count` (past it, "999+"), `disabled` and `scale`. Its corners follow the kit's radius and the app's shape.
+- `size` or `text_size`, `background` and `border`, `px` and `py`, `max_count` (past it, "999+"), `disabled` and `scale`. Its corners follow the tokens' `radius` and the app's shape.
 
 ## cardChoice
 
@@ -50,7 +50,7 @@ if (cc.end()) save();
 
 ## tabStrip
 
-Tabs on a rule, each a name with a count in a badge, the chosen one in full text with an accent bar under it: the kit's `tabs` with the keyboard and counts. It takes `Choice`s, as `segmented` does, and its keys and clicks are the same.
+Tabs on a rule, each a name with a count in a badge, the chosen one in full text with an accent bar under it. It takes `Choice`s, as `segmented` does, and its keys and clicks are the same.
 
 ```zig
 const tabs = [_]controls.Choice{ .{ .label = "Reviews", .count = 3 }, .{ .label = "Failed", .count = 1, .alert = true }, .{ .label = "Work", .loading = true } };

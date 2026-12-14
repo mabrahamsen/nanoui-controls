@@ -5,7 +5,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
-const kit = nanoui.kit;
+const buttons = @import("buttons.zig");
 const notice_mod = @import("notice.zig");
 const Options = notice_mod.Options;
 
@@ -19,7 +19,7 @@ const Pane = struct {
         defer root.end();
         if (x.open) {
             const n = notice_mod.noticeOpen(c, x.opts);
-            if (kit.button(c, "Start", .{ .variant = .primary }).clicked) x.started += 1;
+            if (buttons.button(c, "Start", .{ .variant = .primary }).clicked) x.started += 1;
             n.end();
         } else notice_mod.notice(c, x.opts);
     }

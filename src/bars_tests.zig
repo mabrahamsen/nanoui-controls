@@ -9,7 +9,6 @@ const bars = bars_mod.bars;
 const Part = bars_mod.Part;
 const Color = ui.Color;
 
-const kit = nanoui.kit;
 const chart = @import("chart.zig");
 const line = @import("line.zig").line;
 const shared = @import("chart_tests.zig");

@@ -52,7 +52,7 @@ pub const InputOptions = struct {
     /// The parent's width by default; a width in points is multiplied by
     /// `scale`.
     width: ui.Length = .fill,
-    /// The text's size, as the kit's; `text_size` in points, over it.
+    /// The text's size on the type scale; `text_size` in points, over it.
     size: theme.Size = .sm,
     text_size: ?f32 = null,
     mono: bool = false,
@@ -253,7 +253,7 @@ pub const Options = struct {
     /// A dot of this color before the label, for a filter by color or a
     /// preset.
     swatch: ?ui.Color = null,
-    /// The label's size, as the kit's; `text_size` in points, over it.
+    /// The label's size on the type scale; `text_size` in points, over it.
     size: theme.Size = .sm,
     text_size: ?f32 = null,
     /// What a screen reader says it is, on and off.

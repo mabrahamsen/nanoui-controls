@@ -6,14 +6,13 @@
 //! type, such as an enum of its screens, or a tagged union for a page
 //! under a screen.
 //!
-//! It moves as the kit does: the selection slides from row to row as
-//! `kit.tabs`' marker does, a row eases into a wash under the pointer, and
-//! a group opens to its rows' height and closes back as `kit.collapsible`
-//! does. It takes the keyboard as the grid does, from a click or Tab:
-//! Up and Down move between rows, branches and group headings, Home and
-//! End go to the ends, Left folds a group or branch and Right opens it,
-//! and Enter or Space chooses. The keys choose a row as they reach it, or, with
-//! `choose_on_enter`, only on Enter or Space. A screen reader hears the
+//! It moves: the selection slides from row to row, a row eases into a
+//! wash under the pointer, and a group opens to its rows' height and
+//! closes back. It takes the keyboard as the grid does, from a click or
+//! Tab: Up and Down move between rows, branches and group headings, Home
+//! and End go to the ends, Left folds a group or branch and Right opens
+//! it, and Enter or Space chooses. The keys choose a row as they reach
+//! it, or, with `choose_on_enter`, only on Enter or Space. A screen reader hears the
 //! row at the keys as the keyboard comes and as they move.
 //!
 //!     var sb = controls.sidebar(c, "nav", selected, .{});
@@ -61,7 +60,7 @@ const keyHash = state_mod.keyHash;
 const keyRow = state_mod.keyRow;
 
 pub const Options = struct {
-    /// The rows' height and text, as the kit's controls at this size.
+    /// The rows' height and text on the type scale.
     size: theme.Size = .sm,
     /// The selection's tint; null takes the theme's accent.
     color: ?ui.Color = null,
@@ -214,8 +213,8 @@ pub fn SidebarOf(comptime Key: type) type {
         /// It has the keyboard.
         focused: bool,
         /// The key of a row right-clicked (or Control-clicked on the Mac) this
-        /// frame, as `end` returns: open a menu for it, such as the kit's. It
-        /// doesn't choose the row.
+        /// frame, as `end` returns: open a menu for it. It doesn't choose
+        /// the row.
         secondary_clicked: ?Key = null,
 
         // The rest is the sidebar's own.

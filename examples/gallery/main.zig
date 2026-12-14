@@ -29,7 +29,7 @@ const builtin = @import("builtin");
 const nanoui = @import("nanoui");
 const controls = @import("nanoui_controls");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const menu = @import("menu.zig");
 const grid = @import("grid.zig");
 const charts = @import("charts.zig");
 const form = @import("form.zig");
@@ -49,10 +49,9 @@ const Gallery = struct {
     /// The sidebar's width as the splitter set it; below `narrow` it shows
     /// only its icons, `icons_width` wide.
     side_width: f32 = 210,
-    /// The row a right-click opened the menu for, and where.
-    menu_open: bool = false,
+    /// The row a right-click opened the menu for, and the menu.
     menu_key: []const u8 = "",
-    menu_at: ?ui.Rect = null,
+    menu: menu.Menu = .{},
     browser: grid.Browser,
     monitor: charts.Monitor,
     settings: form.Settings,
@@ -76,7 +75,7 @@ const Gallery = struct {
     fn view(g: *Gallery, c: *ui.Context) void {
         if (c.shortcut(look_mod.key)) g.run(.switch_look);
         look_mod.apply(c, g.look);
-        const t = kit.tokens(c);
+        const t = controls.custom.tokens(c);
         const root = ui.div(c).row().sizeFull();
         defer root.end();
         // First, so its keys are its own while it is open; it is drawn
@@ -119,18 +118,17 @@ const Gallery = struct {
             if (sb.end()) |key| g.shown = key;
             if (sb.secondary_clicked) |key| {
                 g.menu_key = key;
-                g.menu_open = true;
-                g.menu_at = .{ .x = c.input.mouse.x, .y = c.input.mouse.y, .w = 1, .h = 1 };
+                g.menu.show(c);
             }
         }
         // Narrowed to icons, the splitter still takes the width the drag
         // gives, so dragging back out widens it again.
         _ = controls.splitter(c, &g.side_width, .{ .min = 60, .max = 360, .label = "Sidebar width" });
-        if (kit.menu(c, "sidebar-menu", &g.menu_open, g.menu_at, &.{
+        if (g.menu.draw(c, "sidebar-menu", &.{
             .{ .label = "Show", .icon = "arrow.right" },
             .{ .separator = true },
             .{ .label = if (g.charts_open) "Fold Charts" else "Open Charts" },
-        }, .{})) |choice| switch (choice) {
+        })) |choice| switch (choice) {
             0 => g.shown = g.menu_key,
             2 => g.charts_open = !g.charts_open,
             else => {},

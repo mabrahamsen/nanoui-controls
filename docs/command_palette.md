@@ -65,11 +65,11 @@ Moving over a row highlights it, and a click chooses it. A click outside, on the
 ## The look
 
 - `card` is the panel's [`Surface`](surface.md): the theme's popover fill and border, corners a little rounder than the theme's, a shadow, 560 points wide, and narrower in a narrow window. A width in points is multiplied by `scale`.
-- `size` sets the text: the title's, as the kit's controls at that size, the query's a point larger, the detail's and the groups' smaller; the rows' height follows it.
+- `size` sets the text: the title's, on the type scale at that size, the query's a point larger, the detail's and the groups' smaller; the rows' height follows it.
 - `scale` multiplies its lengths (the panel, rows, padding, icons) for an app that zooms its layout along with `c.setZoom`, which zooms the text; the text isn't multiplied by it again.
 - `max_rows` (8): the rows shown before the list scrolls; fewer when the window is short.
 - The footer shows the keys as nanoui's keycaps, with `move_text`, `choose_text` and `close_text`; all three empty leave it out.
-- It fades and scales in and out, as the kit's dialogs do; with Reduce Motion it appears and goes at once. It is drawn over popovers and the kit's dialogs, and under toasts and tooltips.
+- It fades and scales in and out; with Reduce Motion it appears and goes at once. It is drawn over popovers, and under toasts and tooltips.
 
 ## A screen reader
 

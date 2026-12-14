@@ -41,7 +41,7 @@ pub const Options = struct {
     /// A Paste button.
     paste: bool = false,
     mono: bool = false,
-    /// The text's size, as the kit's; `text_size` in points, over it.
+    /// The text's size on the type scale; `text_size` in points, over it.
     size: theme.Size = .md,
     text_size: ?f32 = null,
     /// The frame's, the icon's and the caret's color while the field has

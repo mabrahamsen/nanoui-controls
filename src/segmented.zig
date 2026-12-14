@@ -27,7 +27,7 @@ const Choice = choices_mod.Choice;
 pub const Options = struct {
     /// What the group is, said by a screen reader after each option.
     label: []const u8 = "",
-    /// The labels' size, as the kit's; `text_size` in points, over it.
+    /// The labels' size on the type scale; `text_size` in points, over it.
     size: theme.Size = .sm,
     text_size: ?f32 = null,
     /// The group's fill and border; null takes the theme's background and

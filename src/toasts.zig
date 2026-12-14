@@ -14,9 +14,9 @@
 //!     ...
 //!     if (controls.toasts(c, &s.toasts, .{})) |hit| if (hit.tag == show_files) s.showInFinder();
 //!
-//! The kit's `Toaster` allocates and has no action; these keep up to
-//! `max` in fixed buffers, with an action, a tag and a payload to tell
-//! them apart, and the same message shown twice shown once.
+//! They allocate nothing: they keep up to `max` in fixed buffers, with
+//! an action, a tag and a payload to tell them apart, and the same
+//! message shown twice shown once.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
@@ -39,8 +39,8 @@ pub const max_action = 32;
 
 /// What `Toasts.show` takes.
 pub const Show = struct {
-    /// Its icon's and its edge's color, as the kit's statuses; neutral has
-    /// no icon, and the border's edge.
+    /// Its icon's and its edge's color; neutral has no icon, and the
+    /// border's edge.
     status: theme.Status = .neutral,
     /// A line above the text, in its weight ("Backup failed").
     title: []const u8 = "",
@@ -176,14 +176,14 @@ pub const Options = struct {
     /// narrows the toasts to fit.
     width: f32 = 340,
     margin: f32 = 16,
-    /// The text's size: the kit's text at `size` and half a point;
+    /// The text's size: the type scale's at `size` and half a point;
     /// `text_size` in points, over it. The title is the text's size, in
     /// its weight.
     size: theme.Size = .sm,
     text_size: ?f32 = null,
     /// The close button's tooltip, and its name to a screen reader.
     close_text: []const u8 = "Close",
-    /// Over popovers, under tooltips (the kit layers them 20 and 30).
+    /// Over popovers (layer 20), under tooltips (30).
     layer: u8 = design.layer.toasts,
     scale: f32 = 1,
 };

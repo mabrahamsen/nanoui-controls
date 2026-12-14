@@ -2,6 +2,23 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## Unreleased
+
+The controls are built on nanoui's core (`nanoui.ui`) alone: nothing of `nanoui.kit` is left in them.
+
+Calls that change, before and after:
+
+| Before | After |
+|---|---|
+| `controls.Size`, nanoui's `kit.Size`, with `text()` and `height()` | `controls.Size`, the controls' own, `xs` to `lg`; its text and height from `design` |
+| `controls.Status`, nanoui's `kit.Status` | `controls.Status`, the controls' own, `neutral` to `danger` |
+
+### Changed
+
+- `Size` and `Status` are the controls' own types, with the same names and values, so `.sm` and `.danger` are written as before. A value of the kit's types no longer passes for them.
+- The command palette chooses with its own keys (`command_palette_keys.zig`), not `kit.picker`'s: Up and Down move the highlight round the list, Page Up and Page Down a page, Return chooses and Escape closes, and an input method composing keeps them, as before.
+- The tests, the snapshots, the guide's examples and the gallery use the controls' own buttons, pills and colors and nanoui's slider, not the kit's; the gallery draws its own file menu.
+
 ## 0.18.0
 
 Calls that change, before and after:

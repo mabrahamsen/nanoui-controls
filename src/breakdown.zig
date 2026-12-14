@@ -2,7 +2,7 @@
 //! left. A total by kind, as memory in use, with what is left empty; a
 //! whole by source, as traffic by app (`whole`); or one part as a level
 //! against a maximum, as a fan's speed. The parts ease to new values, as
-//! the kit's progress bar does.
+//! the controls' progress bar does.
 //!
 //!     controls.breakdown(c, &.{ .{ .value = app, .color = cyan }, .{ .value = wired, .color = violet } }, .{ .label = "Memory", .value_text = "15 of 24 GB" });
 const std = @import("std");
@@ -22,7 +22,7 @@ pub const Options = struct {
     /// Between the parts; null keeps a hairline of one point at any scale,
     /// and 0 none.
     gap: ?f32 = null,
-    /// Where no part is; null takes the track of the kit's progress bar.
+    /// Where no part is; null takes the track of the controls' progress bar.
     track: ?ui.Color = null,
     /// The parts are the whole: each takes its share of their sum, and
     /// none of the bar is left. Otherwise each is `value` of the bar (0 to

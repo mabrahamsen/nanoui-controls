@@ -278,16 +278,15 @@ const Flow1 = struct {
 
 const Form1 = struct {
     const ui = @import("nanoui").ui;
-    const kit = @import("nanoui").kit;
     const controls = @import("nanoui_controls");
     fn frame(c: *ui.Context, host: []const u8) void {
-        var keep: f64 = 10;
+        var keep: f32 = 10;
         // guide: docs/form.md 1
         var f = controls.form(c, .{ .row_lines = true });
         f.heading("Snapshots", .{ .description = "How often, and how many to keep." });
         {
             const r = f.row("Keep latest", .{ .hint = "Snapshots to keep, newest first." });
-            _ = kit.numberInput(c, &keep, .{});
+            _ = ui.slider(c, &keep, .{ .max = 30 });
             r.end();
         }
         f.property("Hostname", host, .{ .mono = true });
@@ -408,14 +407,13 @@ const Keyboard = struct {
 
 const Notice1 = struct {
     const ui = @import("nanoui").ui;
-    const kit = @import("nanoui").kit;
     const controls = @import("nanoui_controls");
     fn start() void {}
     fn frame(c: *ui.Context) void {
         // guide: docs/notice.md 1
         controls.notice(c, .{ .icon = "tray", .title = "No snapshots yet", .description = "They show here once the first backup runs." });
         const n = controls.noticeOpen(c, .{ .icon = "network", .title = "Server stopped", .status = .warning });
-        if (kit.button(c, "Start", .{ .variant = .primary }).clicked) start();
+        if (controls.button(c, "Start", .{ .variant = .primary }).clicked) start();
         n.end();
         // end
     }
@@ -575,13 +573,12 @@ const Swatches1 = struct {
 
 const Theme1 = struct {
     const ui = @import("nanoui").ui;
-    const kit = @import("nanoui").kit;
     const controls = @import("nanoui_controls");
     fn frame(c: *ui.Context) void {
         // guide: docs/theme.md 1
-        const size: controls.Size = .sm; // the kit's own Size
+        const size: controls.Size = .sm;
         controls.pill(c, "LIVE", .{ .status = .success, .size = size });
-        _ = kit.button(c, "Restart", .{ .size = size });
+        _ = controls.button(c, "Restart", .{ .size = size });
         // end
     }
 };

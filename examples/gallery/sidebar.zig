@@ -8,11 +8,11 @@
 const nanoui = @import("nanoui");
 const controls = @import("nanoui_controls");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const stepper = @import("stepper.zig").stepper;
 
 pub const Tuning = struct {
     /// Into `sizes`.
-    size: ?usize = 1,
+    size: usize = 1,
     /// Into the tints `view` offers, the first the theme's accent.
     tint: ?usize = 0,
     background: bool = false,
@@ -26,8 +26,13 @@ pub const Tuning = struct {
     /// The counts show spinners, as while an app asks for them.
     loading: bool = false,
 
-    const sizes = [_]kit.Size{ .xs, .sm, .md, .lg };
-    const size_names = [_][]const u8{ "Extra small", "Small", "Medium", "Large" };
+    const sizes = [_]controls.Size{ .xs, .sm, .md, .lg };
+    const size_choices = [_]controls.Choice{
+        .{ .label = "XS", .tooltip = "Extra small" },
+        .{ .label = "S", .tooltip = "Small" },
+        .{ .label = "M", .tooltip = "Medium" },
+        .{ .label = "L", .tooltip = "Large" },
+    };
     const tints = [_]controls.Swatch{
         .{ .color = .hex(0x000000), .label = "Accent" },
         .{ .color = .hex(0xef4444), .label = "Red" },
@@ -39,10 +44,10 @@ pub const Tuning = struct {
     /// The sidebar's options as set here; `narrowed` when the splitter has
     /// made it too narrow for its labels.
     pub fn options(s: *const Tuning, c: *ui.Context, narrowed: bool) controls.SidebarOptions {
-        const t = kit.tokens(c);
+        const t = controls.custom.tokens(c);
         const tint = s.tint orelse 0;
         return .{
-            .size = sizes[s.size orelse 1],
+            .size = sizes[s.size],
             .color = if (tint == 0) null else tints[tint].color,
             .background = if (s.background) t.foreground.alpha(0.04) else null,
             .gap = @floatCast(s.gap),
@@ -61,15 +66,15 @@ pub const Tuning = struct {
         var f = controls.form(c, .{ .row_lines = true, .grouped = true, .control_align = .end, .size = .sm, .stack_below = 420 });
         f.heading("Look", .{ .description = "The sidebar at the left takes these as they change." });
         {
-            const r = f.row("Size", .{ .hint = "As the kit's controls at this size." });
-            _ = kit.select(c, "sidebar-size", &size_names, &s.size, .{ .width = 140 });
+            const r = f.row("Size", .{ .hint = c.print("{s}, as the controls at this size.", .{size_choices[s.size].tooltip}) });
+            _ = controls.segmented(c, &size_choices, &s.size, .{ .label = "Size" });
             r.end();
         }
         {
             // The first swatch is the theme's accent, as the sidebar takes
             // it without a tint of its own.
             var offered = tints;
-            offered[0].color = kit.tokens(c).primary;
+            offered[0].color = controls.custom.tokens(c).primary;
             const r = f.row("Tint", .{ .hint = tints[s.tint orelse 0].label });
             _ = controls.swatches(c, &offered, &s.tint, .{ .size = .sm });
             r.end();
@@ -81,12 +86,12 @@ pub const Tuning = struct {
         }
         {
             const r = f.row("Gap", .{ .hint = "Between the rows, in points." });
-            _ = kit.numberInput(c, &s.gap, .{ .min = 0, .max = 12, .width = 120 });
+            _ = stepper(c, &s.gap, .{ .min = 0, .max = 12, .label = "Gap" });
             r.end();
         }
         {
             const r = f.row("Scale", .{ .hint = "Its lengths, for an app that zooms its layout." });
-            _ = kit.numberInput(c, &s.scale, .{ .min = 0.75, .max = 1.5, .step = 0.25, .width = 120 });
+            _ = stepper(c, &s.scale, .{ .min = 0.75, .max = 1.5, .step = 0.25, .label = "Scale" });
             r.end();
         }
         {
@@ -117,7 +122,7 @@ pub const Tuning = struct {
         }
         {
             const r = f.row("Defaults", .{});
-            if (kit.button(c, "Reset", .{ .size = .sm }).clicked) s.* = .{};
+            if (controls.button(c, "Reset", .{ .size = .sm }).clicked) s.* = .{};
             r.end();
         }
         f.end();

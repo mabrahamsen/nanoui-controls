@@ -13,7 +13,6 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const controls = @import("nanoui_controls");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
 const format = controls.format;
 
 pub const Backups = struct {
@@ -41,7 +40,7 @@ pub const Backups = struct {
     refusal: []const u8 = "",
 
     pub fn view(b: *Backups, c: *ui.Context) void {
-        const t = kit.tokens(c);
+        const t = controls.custom.tokens(c);
         const scroll = ui.div(c).column().sizeFull().scrollY();
         defer scroll.end();
         const page = ui.div(c).column().wFull().p(16).gap(12);
@@ -65,7 +64,7 @@ pub const Backups = struct {
                 .stopped => "Start server",
                 .connecting => "Connecting…",
             };
-            if (kit.button(c, label, .{ .size = .sm, .disabled = b.server == .connecting }).clicked) b.toggle(c);
+            if (controls.button(c, label, .{ .size = .sm, .disabled = b.server == .connecting }).clicked) b.toggle(c);
         }
         if (b.server != .running) {
             const n = controls.noticeOpen(c, .{
@@ -77,7 +76,7 @@ pub const Backups = struct {
                 .announce = true,
             });
             defer n.end();
-            if (b.server == .stopped and kit.button(c, "Start server", .{ .variant = .primary, .size = .sm }).clicked) b.toggle(c);
+            if (b.server == .stopped and controls.button(c, "Start server", .{ .variant = .primary, .size = .sm }).clicked) b.toggle(c);
             return;
         }
         {
@@ -107,7 +106,7 @@ pub const Backups = struct {
         _ = controls.callout(c, "Snapshots are kept for 30 days, then pruned.", .{});
         if (b.warning) {
             if (controls.callout(c, "~/Projects/old-site doesn't exist any more, so it is skipped.", .{ .status = .warning, .title = "Missing folder", .closable = true })) b.warning = false;
-        } else if (kit.button(c, "Show the warning", .{ .size = .sm, .variant = .ghost }).clicked) b.warning = true;
+        } else if (controls.button(c, "Show the warning", .{ .size = .sm, .variant = .ghost }).clicked) b.warning = true;
         {
             const row = ui.div(c).row().wFull().gap(12).itemsStart();
             defer row.end();
@@ -121,7 +120,7 @@ pub const Backups = struct {
                 const p = controls.panel(c, .{ .title = "DANGER ZONE", .status = .danger, .card = .{ .width = .fill } });
                 defer p.end();
                 ui.text(c, "Deleting the repository can't be undone.", .{ .size = 12, .wrap = true, .color = t.muted });
-                _ = kit.button(c, "Delete…", .{ .size = .sm, .variant = .danger });
+                _ = controls.button(c, "Delete…", .{ .size = .sm, .variant = .danger });
             }
         }
         {
@@ -135,7 +134,7 @@ pub const Backups = struct {
                 controls.pill(c, "FAST", .{ .status = .info });
                 h.end();
                 var r = controls.calloutOpen(c, "Changing it starts a new repository.", .{ .status = .info, .plain = true });
-                _ = kit.button(c, "Learn more", .{ .size = .xs, .variant = .ghost });
+                _ = controls.button(c, "Learn more", .{ .size = .xs, .variant = .ghost });
                 _ = r.end();
             }
         }

@@ -25,7 +25,7 @@ const shape_mod = @import("shape.zig");
 pub const Options = struct {
     /// What a screen reader calls it; empty, the text names it.
     label: []const u8 = "",
-    /// The text's size, as the kit's; `text_size` in points, over it.
+    /// The text's size on the type scale; `text_size` in points, over it.
     size: theme.Size = .md,
     text_size: ?f32 = null,
     /// The text's weight, at rest and while edited.
@@ -62,7 +62,7 @@ pub const Options = struct {
 /// The room around the text across, in points before `scale`.
 const pad_x: f32 = 10;
 /// The room around it down, before `scale`, over nanoui's bare field's
-/// own (`field_pad_y`): a kit's field's room with the two.
+/// own (`field_pad_y`): 7 points down with the two.
 const pad_y: f32 = 5;
 /// nanoui's bare text field's padding down, which it doesn't scale: the
 /// text at rest has it too, so it sits where the field's text will.

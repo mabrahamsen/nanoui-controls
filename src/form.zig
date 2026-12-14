@@ -1,13 +1,12 @@
 //! A form: rows with a label beside a control or a value, the labels in
 //! one column, so what follows them lines up row under row. For a
-//! settings pane or an inspector; the kit's `field` puts its label above
-//! the control, which suits a dialog of a few fields.
+//! settings pane or an inspector of many rows.
 //!
 //!     var f = controls.form(c, .{ .row_lines = true });
 //!     f.heading("Snapshots", .{ .description = "How often, and how many to keep." });
 //!     {
 //!         const r = f.row("Keep latest", .{ .hint = "Snapshots to keep, newest first." });
-//!         _ = kit.numberInput(c, &keep, .{});
+//!         _ = ui.slider(c, &keep, .{ .max = 30 });
 //!         r.end();
 //!     }
 //!     f.property("Hostname", host, .{ .mono = true });
@@ -39,11 +38,11 @@ pub const Align = enum { start, end };
 pub const LabelStyle = enum { plain, caption };
 
 pub const Options = struct {
-    /// The labels' size, and every row at least the height of the kit's
-    /// controls at it, so selects, inputs and toggles keep one rhythm.
+    /// The labels' size, and every row at least a control's height at it
+    /// on the type scale, so selects, inputs and toggles keep one rhythm.
     size: theme.Size = .md,
     /// The least height of a row beside its label, in points before
-    /// `scale`; null takes the kit's controls' height at `size`. 0 lets a
+    /// `scale`; null takes a control's height at `size`. 0 lets a
     /// row be as tall as what it holds, for a pane of facts with no
     /// controls to keep in rhythm.
     min_row_height: ?f32 = null,
@@ -87,8 +86,8 @@ pub const Options = struct {
     /// headings and notes keep in line with the labels by its `px`.
     card: Surface = .{},
     /// Below this width, in points before `scale`, the labels go above
-    /// what they name, as the kit's field has them, for a form in a narrow
-    /// pane; null keeps them beside it at any width.
+    /// what they name, for a form in a narrow pane; null keeps them beside
+    /// it at any width.
     stack_below: ?f32 = null,
     /// What a screen reader says of a folding heading, open or not.
     expanded_text: []const u8 = "expanded",
@@ -100,11 +99,11 @@ pub const Options = struct {
 
 pub const RowOptions = struct {
     /// Under the control, muted; `err` takes its place, in the theme's
-    /// danger color, as the kit's field has them.
+    /// danger color.
     hint: []const u8 = "",
     err: []const u8 = "",
-    /// A "*" after the label, in the theme's danger color, as the kit's
-    /// field marks one that must be filled in.
+    /// A "*" after the label, in the theme's danger color, for a control
+    /// that must be filled in.
     required: bool = false,
     /// The label at the top of the row, beside a control taller than a
     /// line; otherwise they are centered on each other.
@@ -113,15 +112,15 @@ pub const RowOptions = struct {
     /// and to a screen reader as the label's hint.
     info: []const u8 = "",
     /// The label and the hint dimmed, beside a control the caller
-    /// disables, as the kit's controls dim.
+    /// disables.
     disabled: bool = false,
 };
 
 pub const HeadingOptions = struct {
     /// What the rows under it are for, muted under the title, wrapping.
     description: []const u8 = "",
-    /// The title's color, and its card's border, as the kit's statuses:
-    /// danger for a section of what can't be undone.
+    /// The title's color, and its card's border: danger for a section of
+    /// what can't be undone.
     status: theme.Status = .neutral,
 };
 

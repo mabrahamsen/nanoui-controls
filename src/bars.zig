@@ -99,8 +99,8 @@ pub const Options = struct {
     /// unless a slot is current: then its tooltip.
     value_text: []const u8 = "",
     /// Multiplies the chart's lengths, for an app that zooms its layout
-    /// along with `c.setZoom`, which zooms text. The kit sizes its
-    /// controls with a `theme.Size`, but has no sizes for a chart.
+    /// along with `c.setZoom`, which zooms text. It takes no
+    /// `theme.Size`: the type scale has no sizes for a chart.
     scale: f32 = 1,
 };
 

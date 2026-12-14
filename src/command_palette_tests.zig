@@ -8,7 +8,6 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
 const buttons = @import("buttons.zig");
 const palette_mod = @import("command_palette.zig");
 const commandPalette = palette_mod.commandPalette;

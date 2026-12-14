@@ -1,12 +1,12 @@
 //! A notice: a panel with a large icon, a title and a description,
 //! centered: what a pane shows in place of its content when it is empty,
-//! stopped or waiting. The kit's `empty`, in a panel, with a status, a
-//! spinner while loading, and room for a button.
+//! stopped or waiting, with a status, a spinner while loading, and room
+//! for a button.
 //!
 //!     controls.notice(c, .{ .icon = "tray", .title = "No snapshots yet", .description = "They show here once the first backup runs." });
 //!
 //!     const n = controls.noticeOpen(c, .{ .icon = "power", .title = "Server stopped", .status = .warning });
-//!     if (kit.button(c, "Start", .{ .variant = .primary }).clicked) start();
+//!     if (controls.button(c, "Start", .{ .variant = .primary }).clicked) start();
 //!     n.end();
 const std = @import("std");
 const nanoui = @import("nanoui");
@@ -34,15 +34,15 @@ pub const Options = struct {
     /// A sentence or two, centered, wrapped into lines of about one
     /// length.
     description: []const u8 = "",
-    /// The title's and the icon's color, as the kit's statuses; neutral
-    /// takes the theme's accent and an info icon.
+    /// The title's and the icon's color; neutral takes the theme's accent
+    /// and an info icon.
     status: theme.Status = .neutral,
     /// The title's and the icon's color, over the status's.
     color: ?ui.Color = null,
     /// The icon's color, over `color`.
     icon_color: ?ui.Color = null,
-    /// The title's and the description's size, as the kit's: its text at
-    /// that size; `text_size` in points, over it.
+    /// The title's and the description's size on the type scale;
+    /// `text_size` in points, over it.
     size: theme.Size = .sm,
     text_size: ?f32 = null,
     /// The icon's size, in points before `scale`.

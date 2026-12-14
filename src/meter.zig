@@ -5,7 +5,7 @@
 //! gaps, it is a strip of colors in steps, for the gradients nanoui can't
 //! fill, such as under a slider.
 //!
-//! It eases to a new value, as the kit's progress bar does. Without gaps,
+//! It eases to a new value, as the controls' progress bar does. Without gaps,
 //! a `radius` rounds the strip's ends only. With `zones`, its segments
 //! fall into runs with a wider gap between them, each labelled under it:
 //! a scale in bands.
@@ -47,7 +47,7 @@ pub const Options = struct {
     /// segment takes the color at its place, such as a heat or strength
     /// ramp. Takes over from `color`.
     ramp: []const ui.Color = &.{},
-    /// An unlit segment's color; null takes the track of the kit's
+    /// An unlit segment's color; null takes the track of the controls'
     /// progress bar.
     track: ?ui.Color = null,
     /// The opacity of a glow around each lit segment, in its color; 0

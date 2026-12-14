@@ -33,7 +33,7 @@ pub const Options = struct {
     /// Every lit tick's color, without a ramp; null takes the theme's
     /// accent.
     color: ?ui.Color = null,
-    /// Unlit ticks; null takes the track of the kit's progress bar.
+    /// Unlit ticks; null takes the track of the controls' progress bar.
     track: ?ui.Color = null,
     /// The opacity of a glow behind each lit tick, in its color, 0 for
     /// none; null takes 0.16 in the app's shape (`setShape`).

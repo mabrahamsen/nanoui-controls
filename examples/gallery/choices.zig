@@ -11,7 +11,6 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const controls = @import("nanoui_controls");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
 
 const Range = enum { today, week, month, year };
 
@@ -36,7 +35,7 @@ pub const History = struct {
     const plan_notes = [_][]const u8{ "Every hour, for 7 days", "Every day, for 30 days", "Every week, for 52 weeks" };
 
     pub fn view(h: *History, c: *ui.Context) void {
-        const t = kit.tokens(c);
+        const t = controls.custom.tokens(c);
         const page = ui.div(c).column().wFull().hFull().p(16).gap(14);
         defer page.end();
         const runs: usize = switch (h.range) {
@@ -57,7 +56,7 @@ pub const History = struct {
             .{ .label = "Failed", .count = runs / 14, .alert = true },
             .{ .label = "Running", .loading = true },
         }, &h.tab, .{ .label = "Runs" });
-        _ = kit.button(c, "Export", .{ .size = .xs, .variant = .ghost });
+        _ = controls.button(c, "Export", .{ .size = .xs, .variant = .ghost });
         _ = strip.end();
         {
             const row = ui.div(c).row().gap(6);
@@ -98,9 +97,9 @@ pub const History = struct {
         {
             const row = ui.div(c).row().gap(8);
             defer row.end();
-            if (kit.button(c, "Delete a run", .{ .size = .sm }).clicked) _ = h.toasts.show("Moved a run to the Trash.", .{ .action = "Undo", .tag = undo_tag });
-            if (kit.button(c, "Back up now", .{ .size = .sm }).clicked) _ = h.toasts.show("The repository is locked by another client.", .{ .status = .danger, .title = "Backup failed", .seconds = 0 });
-            if (kit.button(c, "Save", .{ .size = .sm }).clicked) _ = h.toasts.show("Saved.", .{ .status = .success });
+            if (controls.button(c, "Delete a run", .{ .size = .sm }).clicked) _ = h.toasts.show("Moved a run to the Trash.", .{ .action = "Undo", .tag = undo_tag });
+            if (controls.button(c, "Back up now", .{ .size = .sm }).clicked) _ = h.toasts.show("The repository is locked by another client.", .{ .status = .danger, .title = "Backup failed", .seconds = 0 });
+            if (controls.button(c, "Save", .{ .size = .sm }).clicked) _ = h.toasts.show("Saved.", .{ .status = .success });
         }
         if (h.undone > 0) ui.text(c, c.print("Undone {d} time{s}.", .{ h.undone, if (h.undone == 1) "" else "s" }), .{ .size = 12, .color = t.muted });
         if (controls.toasts(c, &h.toasts, .{})) |hit| if (hit.tag == undo_tag) {

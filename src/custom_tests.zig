@@ -5,7 +5,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const buttons = @import("buttons.zig");
 const controls = @import("controls.zig");
 const custom = controls.custom;
 
@@ -24,7 +24,7 @@ const Tile = struct {
     fn view(x: *Tile, c: *ui.Context) void {
         const root = ui.div(c).column().w(240).p(8).gap(8);
         defer root.end();
-        _ = kit.button(c, "Before", .{});
+        _ = buttons.button(c, "Before", .{});
         var box = custom.surface(c, x.card, .{ .fill = custom.tokens(c).surface, .px = 10, .py = 8, .width = .{ .px = 120 } });
         defer box.end();
         x.box = box.index;

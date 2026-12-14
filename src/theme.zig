@@ -11,14 +11,13 @@ const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const Color = ui.Color;
 
-/// A control's size, as the kit names its own: its text and its height
-/// (`text()`, `height()`). The kit's type, so an app sizes the kit's
-/// controls and these with one value.
-pub const Size = nanoui.kit.Size;
+/// A control's size, `xs` to `lg`: its text and its height on the type
+/// scale (`design.text`, `design.height`).
+pub const Size = enum { xs, sm, md, lg };
 
-/// How something stands: neutral, info, success, warning or danger. The
-/// kit's type, as `Size` is.
-pub const Status = nanoui.kit.Status;
+/// How something stands: neutral, info, success, warning or danger, each
+/// with its color (`statusColor`) and icon.
+pub const Status = enum { neutral, info, success, warning, danger };
 
 /// The theme's colors, named for what they paint.
 pub const Tokens = struct {

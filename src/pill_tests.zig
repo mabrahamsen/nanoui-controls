@@ -4,7 +4,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
-const kit = nanoui.kit;
+const buttons = @import("buttons.zig");
 const pill_mod = @import("pill.zig");
 const parts = @import("parts.zig");
 const pill = pill_mod.pill;
@@ -148,7 +148,7 @@ test "an open pill holds a button after its label, which is clicked and reached"
             const row = ui.div(c).row().p(8);
             defer row.end();
             const p = pillOpen(c, "BREACHES?", .{ .tooltip = "Checks the password" });
-            if (kit.button(c, "Check", .{ .size = .xs, .variant = .ghost }).clicked) x.clicked += 1;
+            if (buttons.button(c, "Check", .{ .size = .xs, .variant = .ghost }).clicked) x.clicked += 1;
             p.end();
         }
     };

@@ -4,6 +4,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const chart = @import("chart.zig");
 const shared = @import("chart_tests.zig");
 const heights = shared.heights;
@@ -188,7 +189,7 @@ test "a stat's figure takes a status in the shade that reads, value_color over i
     try std.testing.expect(!std.meta.eql(tk.success, style.color.?));
     try std.testing.expect(parts.contrast(style.color.?, tk.background) >= parts.text_contrast);
     // The label keeps its size.
-    try std.testing.expectEqual(theme.Size.xs.text() - 1, textStyle(&t, "Thermal").size);
+    try std.testing.expectEqual(design.text(.xs) - 1, textStyle(&t, "Thermal").size);
     x.color = tk.success;
     t.settle(1);
     try std.testing.expectEqual(tk.success, textStyle(&t, "Degraded").color.?);
