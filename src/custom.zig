@@ -19,6 +19,7 @@ const theme = @import("theme.zig");
 const design = @import("design.zig");
 const measure = @import("measure.zig");
 const surface_mod = @import("surface.zig");
+const shape_mod = @import("shape.zig");
 
 // The keyboard and its ring.
 
@@ -83,6 +84,14 @@ pub const Tokens = theme.Tokens;
 /// The text size of a `Size` on the controls' type scale, in points, as
 /// their text is sized.
 pub const textSize = design.text;
+/// A corner your control chooses itself, in the app's shape (`setShape`),
+/// as the controls' corners are: `corner(t.radius) * scale`.
+pub const corner = shape_mod.corner;
+/// A glow's opacity your control chooses itself, in the app's shape.
+pub const glow = shape_mod.glow;
+/// A box as a capsule, its ends round or in the shape's corners as the
+/// app's capsules are: `capsule(div, corner(5) * scale)`.
+pub const capsule = shape_mod.capsule;
 
 // Measuring.
 

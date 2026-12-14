@@ -5,6 +5,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const shape_mod = @import("shape.zig");
 const design = @import("design.zig");
 const loading = @import("loading.zig");
 const parts = @import("parts.zig");
@@ -32,7 +33,7 @@ pub fn count(c: *ui.Context, opts: Item, text: f32, k: f32, color: ui.Color) voi
     }
     const n = opts.count orelse return;
     if (opts.count_style == .pill) {
-        const p = ui.div(c).h(@round(text * 1.25) * k).px(@round(text * 0.45) * k).roundedFull().bg(color).center();
+        const p = shape_mod.capsule(ui.div(c).h(@round(text * 1.25) * k).px(@round(text * 0.45) * k), shape_mod.corner(5) * k).bg(color).center();
         defer p.end();
         ui.textf(c, .{ .size = text - 2, .weight = .semibold, .color = pillInk(theme.tokens(c), opts, color) }, "{d}", .{n});
     } else ui.textf(c, .{ .size = text - 2, .mono = true, .color = color }, "{d}", .{n});

@@ -272,9 +272,12 @@ const focus_mod = @import("focus.zig");
 pub const FocusRingShows = focus_mod.RingShows;
 pub const setFocusRingShows = focus_mod.setRingShows;
 const shape_mod = @import("shape.zig");
-/// How round the controls' own corners are and how strongly their own
-/// glows glow, set for every control as a theme sets their colors.
+/// How round the controls' own corners are, how strongly their own glows
+/// glow and how a capsule's ends are drawn, set for every control as a
+/// theme sets their colors.
 pub const Shape = shape_mod.Shape;
+/// A capsule's ends: round, or in the shape's corners.
+pub const ShapeCapsule = shape_mod.Capsule;
 pub const setShape = shape_mod.setShape;
 pub const shape = shape_mod.shape;
 

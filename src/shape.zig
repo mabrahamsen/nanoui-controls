@@ -3,10 +3,27 @@
 //! their colors. It scales what a control chooses itself: a corner fixed
 //! in it or taken from the tokens' `radius`, and a glow fixed in it or an
 //! option left to its default. A number the caller gives draws as given.
-//! Shapes that are round by what they are (a dot, a capsule, a count's
-//! badge) stay round, and a shadow under a box is not a glow.
+//! A capsule's ends (a pill, a chip, a count) are round, or take the
+//! shape's corners (`capsule`); what is round by what it is (a dot, a
+//! swatch, a knob) stays round. A shadow under a box is not a glow: it is
+//! in the window theme's shadow color, which a flat theme makes clear.
 //!
-//!     controls.setShape(.{ .corner = 0.35, .glow = 1.4 });
+//! The shape is the app's, one for every window, where the colors are
+//! each window's (`c.theme`): an app whose windows have different themes
+//! sets it with each window's theme, as it draws that window.
+//!
+//!     controls.setShape(.{ .corner = 0.35, .glow = 1.4, .capsule = .corners });
+const nanoui = @import("nanoui");
+const ui = nanoui.ui;
+
+/// How a capsule's ends are drawn.
+pub const Capsule = enum {
+    /// Fully round, whatever the corners.
+    round,
+    /// The corners a box of its size takes in the shape: square where
+    /// `corner` is 0.
+    corners,
+};
 
 /// How round and how glowing the controls are, over their own look.
 pub const Shape = struct {
@@ -15,6 +32,9 @@ pub const Shape = struct {
     corner: f32 = 1,
     /// The glows the controls choose themselves, times this: 0 is none.
     glow: f32 = 1,
+    /// A capsule's ends: a pill's, a filter chip's, a count's, a tag
+    /// drawn as a pill and a progress bar's track.
+    capsule: Capsule = .round,
 };
 
 /// The app's, set with `setShape`.
@@ -41,6 +61,16 @@ pub fn corner(r: f32) f32 {
 /// app's shape.
 pub fn glow(g: f32) f32 {
     return @max(0, g * current.glow);
+}
+
+/// `d` as a capsule: its ends fully round, or, where the shape's capsules
+/// take its corners, corners of `r`, a corner already in the shape
+/// (`corner`) or given.
+pub fn capsule(d: ui.Div, r: f32) ui.Div {
+    return switch (current.capsule) {
+        .round => d.roundedFull(),
+        .corners => d.rounded(@max(0, r)),
+    };
 }
 
 const std = @import("std");

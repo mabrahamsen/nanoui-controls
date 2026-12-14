@@ -273,7 +273,7 @@ pub fn chip(c: *ui.Context, label: []const u8, on: *bool, opts: Options) bool {
     const k = opts.scale;
     const t = theme.tokens(c);
     const size = opts.text_size orelse design.text(opts.size);
-    var box = ui.div(c).row().itemsCenter().gap(6 * k).px(10 * k).py(5 * k).roundedFull().border(if (on.*) t.primary else t.border).control();
+    var box = shape_mod.capsule(ui.div(c).row().itemsCenter().gap(6 * k).px(10 * k).py(5 * k), shape_mod.corner(t.radius) * k).border(if (on.*) t.primary else t.border).control();
     if (on.*) box = box.bg(t.primary.alpha(0.1)) else if (!opts.disabled) box = box.hover(t.surface_hover);
     if (opts.disabled) box = box.opacity(focus.dimmed);
     const hit = if (opts.disabled) parts.still(c, box) else focus.button(c, box.index, true);

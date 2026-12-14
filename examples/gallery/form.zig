@@ -15,6 +15,7 @@ const nanoui = @import("nanoui");
 const controls = @import("nanoui_controls");
 const ui = nanoui.ui;
 const stepper = @import("stepper.zig").stepper;
+const page = @import("page.zig");
 
 pub const Settings = struct {
     name: ui.TextBuffer = .{},
@@ -44,20 +45,25 @@ pub const Settings = struct {
         .{ .color = .hex(0xec4899), .label = "Pink" },
     };
 
+    /// Frees what it owns: the name field's text.
+    pub fn deinit(s: *Settings) void {
+        s.name.deinit();
+    }
+
     pub fn view(s: *Settings, c: *ui.Context) void {
-        const scroll = ui.div(c).column().sizeFull().scrollY();
-        defer scroll.end();
-        const root = ui.div(c).column().wFull().maxW(560).p(16).gap(12);
-        defer root.end();
-        ui.text(c, "Form and swatches", .{ .size = 16, .weight = .semibold });
+        const p = page.open(c, "Form", "A settings pane: controls in rows under headings, with hints, an error, a section that folds and a danger zone.");
+        defer p.end();
         {
-            const row = ui.div(c).row().gap(16);
+            const row = page.row(c);
             defer row.end();
             _ = ui.checkbox(c, "Labels by their controls", &s.labels_at_end);
             _ = ui.checkbox(c, "Lines between rows", &s.lines);
             _ = ui.checkbox(c, "Sections as cards", &s.cards);
             _ = ui.checkbox(c, "Controls at the end", &s.controls_at_end);
         }
+        // No wider than a settings pane is.
+        const pane = ui.div(c).column().wFull().maxW(620);
+        defer pane.end();
         var f = controls.form(c, .{ .label_align = if (s.labels_at_end) .end else .start, .row_lines = s.lines, .grouped = s.cards, .control_align = if (s.controls_at_end) .end else .start, .size = .sm, .stack_below = 420 });
         f.heading("Account", .{ .description = "How you appear to others on this computer." });
         {

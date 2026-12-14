@@ -90,7 +90,9 @@ pub const sweep_step: f64 = 1.0 / 30.0;
 /// is), or under Reduce Motion lit in its middle.
 pub fn progress(c: *ui.Context, value: ?f32, opts: ProgressOptions) void {
     const t = theme.tokens(c);
-    const track = ui.div(c).row().h(opts.height).roundedFull().bg(t.surface_hover.mix(t.border, design.wash.track)).clip();
+    // The track's ends and the fill's: round, or the shape's corners.
+    const ends: f32 = if (shape_mod.shape().capsule == .round) opts.height / 2 else shape_mod.corner(2);
+    const track = shape_mod.capsule(ui.div(c).row().h(opts.height), ends).bg(t.surface_hover.mix(t.border, design.wash.track)).clip();
     // The parts in it have no width of their own: a bar as wide as it
     // likes is 200 points, whatever its value.
     const preferred = 200;
@@ -101,13 +103,13 @@ pub fn progress(c: *ui.Context, value: ?f32, opts: ProgressOptions) void {
     if (opts.label.len > 0) ui.access.describe(c, track.index, .{ .role = .progress_indicator, .label = opts.label, .value = if (fraction) |v| c.print("{d:.0}%", .{v * 100}) else "" });
     if (fraction) |v| {
         const shown = ui.motion.number(c, "progress", v, .{ .tween = .{ .duration = design.motion.settle } });
-        _ = c.leaf(.{ .grow = shown, .height = .fill, .radius = opts.height / 2, .background = fill }, .none, null);
+        _ = c.leaf(.{ .grow = shown, .height = .fill, .radius = ends, .background = fill }, .none, null);
         _ = c.leaf(.{ .grow = 1 - shown }, .none, null);
         return;
     }
     if (core.reducedMotion(c)) {
         _ = c.leaf(.{ .grow = 0.3 }, .none, null);
-        _ = c.leaf(.{ .grow = 0.4, .height = .fill, .radius = opts.height / 2, .background = fill }, .none, null);
+        _ = c.leaf(.{ .grow = 0.4, .height = .fill, .radius = ends, .background = fill }, .none, null);
         _ = c.leaf(.{ .grow = 0.3 }, .none, null);
         return;
     }
@@ -117,7 +119,7 @@ pub fn progress(c: *ui.Context, value: ?f32, opts: ProgressOptions) void {
     const steps = @floor(c.time / sweep_step + 0.01);
     const u: f32 = @floatCast(@mod(steps * sweep_step * 0.8, 1));
     const e = ui.motion.Easing.sample(.ease_in_out, u)[0];
-    _ = c.leaf(.{ .absolute = true, .offset = .{ .x = -0.4 * w + 1.4 * w * e, .y = 0 }, .width = .{ .px = w * 0.4 }, .height = .fill, .radius = opts.height / 2, .background = fill }, .none, null);
+    _ = c.leaf(.{ .absolute = true, .offset = .{ .x = -0.4 * w + 1.4 * w * e, .y = 0 }, .width = .{ .px = w * 0.4 }, .height = .fill, .radius = ends, .background = fill }, .none, null);
     c.frameIn(@floatCast(@max(0.001, (steps + 1) * sweep_step - c.time)));
 }
 

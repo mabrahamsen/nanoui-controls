@@ -9,6 +9,7 @@ const nanoui = @import("nanoui");
 const controls = @import("nanoui_controls");
 const ui = nanoui.ui;
 const stepper = @import("stepper.zig").stepper;
+const page = @import("page.zig");
 
 pub const Tuning = struct {
     /// Into `sizes`.
@@ -41,6 +42,9 @@ pub const Tuning = struct {
         .{ .color = .hex(0xa855f7), .label = "Purple" },
     };
 
+    /// Frees what it owns: nothing.
+    pub fn deinit(_: *Tuning) void {}
+
     /// The sidebar's options as set here; `narrowed` when the splitter has
     /// made it too narrow for its labels.
     pub fn options(s: *const Tuning, c: *ui.Context, narrowed: bool) controls.SidebarOptions {
@@ -58,11 +62,11 @@ pub const Tuning = struct {
     }
 
     pub fn view(s: *Tuning, c: *ui.Context) void {
-        const scroll = ui.div(c).column().sizeFull().scrollY();
-        defer scroll.end();
-        const root = ui.div(c).column().wFull().maxW(560).p(16).gap(12);
-        defer root.end();
-        ui.text(c, "Sidebar", .{ .size = 16, .weight = .semibold });
+        const p = page.open(c, "Sidebar", "The sidebar's options, to try on the gallery's own: its size, tint and gap, its counts, and how the keys choose.");
+        defer p.end();
+        // No wider than a settings pane is.
+        const pane = ui.div(c).column().wFull().maxW(620);
+        defer pane.end();
         var f = controls.form(c, .{ .row_lines = true, .grouped = true, .control_align = .end, .size = .sm, .stack_below = 420 });
         f.heading("Look", .{ .description = "The sidebar at the left takes these as they change." });
         {

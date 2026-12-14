@@ -32,7 +32,8 @@ pub const Lead = union(enum) {
 };
 
 pub const Shape = enum {
-    /// Fully rounded ends: a status.
+    /// Fully rounded ends, or the app's shape's corners where its
+    /// capsules take them (`setShape`): a status.
     capsule,
     /// Corners of `radius`, and at least square: a badge.
     box,
@@ -110,7 +111,7 @@ pub fn inked(c: *ui.Context, label: []const u8, opts: Options, given: ?ui.Color)
     const l = lengths(opts);
     var p = ui.div(c).row().gap(l.gap * k).px(l.px * k).py(l.py * k).bg(col.alpha(opts.tint_opacity)).border(col.alpha(opts.border_opacity));
     p = switch (opts.shape) {
-        .capsule => p.itemsCenter().roundedFull(),
+        .capsule => shape_mod.capsule(p.itemsCenter(), l.radius * k),
         .box => p.center().rounded(l.radius * k),
     };
     if (opts.height) |h| {

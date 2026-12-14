@@ -1,16 +1,19 @@
-//! The gallery's choices pane: a backup's history to filter, by words in
-//! a search box (its ✕ clears it) and by more. A segmented
-//! group picks the range (its counts change with it), a tab strip what
-//! kind of run, chips that turn on and off narrow it, and a field of
-//! chips holds the times of day it runs (type "9:00," or paste several;
-//! one that isn't a time shows in red), and cards choose how long to keep
-//! its snapshots. The buttons raise toasts in the
-//! corner: one with "Undo", one that fails, and the same one twice, which
-//! shows once.
+//! The gallery's Choices view: a backup's runs to filter, then each kind
+//! of choice on its own. Words in the search box narrow the runs (its ✕
+//! clears it), a segmented group picks the range (the tabs' counts change
+//! with it), chips that turn on and off narrow them further, and a tab
+//! strip, open for an Export button at its end, picks what kind of run;
+//! the runs under them follow each. A plain tab strip picks what a run's
+//! details show, a segmented group with icons how the snapshots are
+//! listed (one option not offered yet, its reason in a tooltip), cards
+//! how long to keep the snapshots, and swatches a label's color, which
+//! the label beside them takes.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const controls = @import("nanoui_controls");
 const ui = nanoui.ui;
+const page = @import("page.zig");
+const format = controls.format;
 
 const Range = enum { today, week, month, year };
 
@@ -19,75 +22,145 @@ pub const History = struct {
     tab: usize = 0,
     search: ui.TextBuffer = .{},
     mine: bool = false,
-    large: bool = true,
-    /// The times of day, kept here: what the field gives is the frame's.
-    times: [8][16]u8 = undefined,
-    lens: [8]u8 = undefined,
-    n: usize = 0,
-    started: bool = false,
-    field: ui.TextBuffer = .{},
-    toasts: controls.Toasts = .{},
-    undone: usize = 0,
+    large: bool = false,
+    detail: usize = 0,
+    listing: usize = 0,
     plan: usize = 1,
+    color: ?usize = 2,
 
-    const undo_tag = 1;
+    const Kind = enum { done, failed, running };
+    const Run = struct { when: []const u8, folder: []const u8, kind: Kind, bytes: u64, mine: bool };
+    /// The latest runs, newest first.
+    const runs = [_]Run{
+        .{ .when = "Today, 9:00", .folder = "~/Documents", .kind = .running, .bytes = 1_240_000_000, .mine = true },
+        .{ .when = "Today, 3:00", .folder = "~/Projects", .kind = .done, .bytes = 2_410_000_000, .mine = false },
+        .{ .when = "Yesterday, 21:30", .folder = "~/Documents", .kind = .failed, .bytes = 0, .mine = true },
+        .{ .when = "Yesterday, 9:00", .folder = "~/Pictures", .kind = .done, .bytes = 640_000_000, .mine = true },
+        .{ .when = "Monday, 21:30", .folder = "~/Projects", .kind = .done, .bytes = 3_120_000_000, .mine = false },
+    };
     const plans = [_][]const u8{ "A week", "A month", "A year" };
     const plan_notes = [_][]const u8{ "Every hour, for 7 days", "Every day, for 30 days", "Every week, for 52 weeks" };
+    const detail_tabs = [_]controls.Choice{ .{ .label = "Summary" }, .{ .label = "Files", .count = 312 }, .{ .label = "Log" } };
+    const detail_text = [_][]const u8{
+        "312 files, 1.2 GB, from ~/Documents to the office server.",
+        "The files this run sent: 298 changed, 14 new.",
+        "9:00:02 Started. 9:00:04 Counted 312 files. 9:00:31 Sending…",
+    };
+    const listings = [_]controls.Choice{
+        .{ .label = "List", .icon = "list.bullet" },
+        .{ .label = "Calendar", .icon = "calendar" },
+        .{ .label = "Timeline", .icon = "chart.bar.xaxis", .disabled = true, .tooltip = "Needs a newer server" },
+    };
+    const colors = [_]controls.Swatch{
+        .{ .color = .hex(0x3b82f6), .label = "Blue" },
+        .{ .color = .hex(0x10b981), .label = "Green" },
+        .{ .color = .hex(0x8b5cf6), .label = "Violet" },
+        .{ .color = .hex(0xf59e0b), .label = "Amber" },
+        .{ .color = .hex(0xef4444), .label = "Red" },
+        .{ .color = .hex(0x64748b), .label = "Slate" },
+    };
 
     pub fn view(h: *History, c: *ui.Context) void {
+        const p = page.open(c, "Choices", "One of a few, and on or off: a backup's runs to filter.");
+        defer p.end();
+        h.filter(c);
+        h.details(c);
+        h.choices(c);
+    }
+
+    pub fn deinit(h: *History) void {
+        h.search.deinit();
+    }
+
+    /// The runs, and what narrows them.
+    fn filter(h: *History, c: *ui.Context) void {
         const t = controls.custom.tokens(c);
-        const page = ui.div(c).column().wFull().hFull().p(16).gap(14);
-        defer page.end();
-        const runs: usize = switch (h.range) {
+        const s = page.section(c, "Filter the runs", "A search, a range, chips on and off, and a tab strip with counts, an alert and one loading.");
+        defer s.end();
+        const total: usize = switch (h.range) {
             .today => 4,
             .week => 28,
             .month => 120,
             .year => 1460,
         };
         _ = controls.inputBox(c, &h.search, .{ .icon = "magnifyingglass", .placeholder = "Filter runs", .size = .sm });
-        _ = controls.segmentedOf(c, Range, &.{
-            .{ .label = "Today" },
-            .{ .label = "Week" },
-            .{ .label = "Month" },
-            .{ .label = "Year", .tooltip = "Kept only on the server" },
-        }, &h.range, .{ .label = "Range" });
-        var strip = controls.tabStripOpen(c, &.{
-            .{ .label = "All runs", .count = runs },
-            .{ .label = "Failed", .count = runs / 14, .alert = true },
-            .{ .label = "Running", .loading = true },
-        }, &h.tab, .{ .label = "Runs" });
-        _ = controls.button(c, "Export", .{ .size = .xs, .variant = .ghost });
-        _ = strip.end();
         {
-            const row = ui.div(c).row().gap(6);
+            const row = page.row(c);
             defer row.end();
+            _ = controls.segmentedOf(c, Range, &.{
+                .{ .label = "Today" },
+                .{ .label = "Week" },
+                .{ .label = "Month" },
+                .{ .label = "Year", .tooltip = "Kept only on the server" },
+            }, &h.range, .{ .label = "Range" });
             _ = controls.chip(c, "Mine only", &h.mine, .{});
             _ = controls.chip(c, "Over 1 GB", &h.large, .{ .swatch = t.warning });
         }
-        controls.caption(c, "RUNS AT", .{});
-        if (!h.started) {
-            h.add("9:00");
-            h.add("21:30");
-            h.started = true;
-        }
-        var shown: [8][]const u8 = undefined;
-        var invalid: [8]bool = undefined;
-        for (0..h.n) |i| {
-            shown[i] = h.times[i][0..h.lens[i]];
-            invalid[i] = std.mem.indexOfScalar(u8, shown[i], ':') == null;
-        }
-        const r = controls.chipInput(c, shown[0..h.n], &h.field, .{ .placeholder = "9:00", .add_placeholder = "add a time", .invalid = invalid[0..h.n], .inherited = &.{"3:00"}, .inherited_note = "from the server's policy" });
-        for (r.added) |v| h.add(v);
-        if (r.removed) |i| {
-            for (i..h.n - 1) |j| {
-                h.times[j] = h.times[j + 1];
-                h.lens[j] = h.lens[j + 1];
-            }
-            h.n -= 1;
-        }
-        controls.caption(c, "KEEP SNAPSHOTS FOR", .{});
         {
-            var cc = controls.cardChoice(c, &plans, &h.plan, .{ .cell_width = 150, .label = "Keep snapshots for" });
+            var strip = controls.tabStripOpen(c, &.{
+                .{ .label = "All runs", .count = total },
+                .{ .label = "Failed", .count = total / 14, .alert = true },
+                .{ .label = "Running", .loading = true },
+            }, &h.tab, .{ .label = "Runs" });
+            _ = controls.button(c, "Export", .{ .size = .xs, .variant = .ghost, .icon = "square.and.arrow.up" });
+            _ = strip.end();
+        }
+        const q = h.search.text();
+        var shown: usize = 0;
+        for (runs) |r| {
+            if (h.tab == 1 and r.kind != .failed) continue;
+            if (h.tab == 2 and r.kind != .running) continue;
+            if (h.mine and !r.mine) continue;
+            if (h.large and r.bytes < 1_000_000_000) continue;
+            if (q.len > 0 and std.ascii.findIgnoreCase(r.folder, q) == null and std.ascii.findIgnoreCase(r.when, q) == null) continue;
+            shown += 1;
+            const row = ui.div(c).row().wFull().gap(12).itemsCenter().py(2);
+            defer row.end();
+            {
+                const cell = ui.div(c).w(96);
+                defer cell.end();
+                switch (r.kind) {
+                    .done => controls.pill(c, "DONE", .{ .status = .success }),
+                    .failed => controls.pill(c, "FAILED", .{ .status = .danger }),
+                    .running => controls.pill(c, "RUNNING", .{ .lead = .{ .dot = .{} } }),
+                }
+            }
+            {
+                const cell = ui.div(c).w(130);
+                defer cell.end();
+                ui.text(c, r.when, .{ .size = 13 });
+            }
+            {
+                const cell = ui.div(c).wFull();
+                defer cell.end();
+                ui.text(c, r.folder, .{ .size = 13, .mono = true, .color = t.muted });
+            }
+            ui.text(c, if (r.bytes == 0) "—" else format.size(c, r.bytes), .{ .size = 12, .mono = true, .color = t.muted });
+        }
+        if (shown == 0) ui.text(c, "No run matches.", .{ .size = 13, .color = t.muted });
+    }
+
+    /// A plain tab strip, over what the chosen tab shows.
+    fn details(h: *History, c: *ui.Context) void {
+        const t = controls.custom.tokens(c);
+        const s = page.section(c, "Tab strip", "Tabs on their own: what the run's details show.");
+        defer s.end();
+        _ = controls.tabStrip(c, &detail_tabs, &h.detail, .{ .label = "Run details" });
+        ui.text(c, detail_text[h.detail], .{ .size = 13, .color = t.muted, .mono = h.detail == 2, .wrap = true });
+    }
+
+    /// The other choices: a segmented group with icons, cards and swatches.
+    fn choices(h: *History, c: *ui.Context) void {
+        const t = controls.custom.tokens(c);
+        {
+            const s = page.section(c, "Segmented", "With icons: how the snapshots are listed; Timeline isn't offered yet.");
+            defer s.end();
+            _ = controls.segmented(c, &listings, &h.listing, .{ .label = "List snapshots as" });
+        }
+        {
+            const s = page.section(c, "Card choice", "Cards of the app's own content: how long to keep the snapshots.");
+            defer s.end();
+            var cc = controls.cardChoice(c, &plans, &h.plan, .{ .cell_width = 170, .label = "Keep snapshots for" });
             while (cc.next()) |i| {
                 ui.text(c, plans[i], .{ .size = 13, .weight = .semibold });
                 ui.text(c, plan_notes[i], .{ .size = 11, .color = t.muted });
@@ -95,24 +168,12 @@ pub const History = struct {
             _ = cc.end();
         }
         {
-            const row = ui.div(c).row().gap(8);
+            const s = page.section(c, "Swatches", "A color to pick: the label the off-site runs are tagged with.");
+            defer s.end();
+            const row = page.row(c);
             defer row.end();
-            if (controls.button(c, "Delete a run", .{ .size = .sm }).clicked) _ = h.toasts.show("Moved a run to the Trash.", .{ .action = "Undo", .tag = undo_tag });
-            if (controls.button(c, "Back up now", .{ .size = .sm }).clicked) _ = h.toasts.show("The repository is locked by another client.", .{ .status = .danger, .title = "Backup failed", .seconds = 0 });
-            if (controls.button(c, "Save", .{ .size = .sm }).clicked) _ = h.toasts.show("Saved.", .{ .status = .success });
+            _ = controls.swatches(c, &colors, &h.color, .{ .label = "Label color" });
+            if (h.color) |i| controls.pill(c, "OFF-SITE", .{ .color = colors[i].color });
         }
-        if (h.undone > 0) ui.text(c, c.print("Undone {d} time{s}.", .{ h.undone, if (h.undone == 1) "" else "s" }), .{ .size = 12, .color = t.muted });
-        if (controls.toasts(c, &h.toasts, .{})) |hit| if (hit.tag == undo_tag) {
-            h.undone += 1;
-        };
-    }
-
-    /// Keeps time `v`, cut to 16 bytes, if there is room.
-    fn add(h: *History, v: []const u8) void {
-        if (h.n == h.times.len) return;
-        const len = @min(v.len, 16);
-        @memcpy(h.times[h.n][0..len], v[0..len]);
-        h.lens[h.n] = @intCast(len);
-        h.n += 1;
     }
 };
