@@ -455,3 +455,77 @@ test "a chip input's label names its field before the first chip and after, and 
         }
     }
 }
+
+test "a letter and Backspace in one frame delete the letter and keep the last chip; Backspace alone takes it back" {
+    var x: Times = .{};
+    defer x.deinit();
+    var t: ui.Tester = undefined;
+    try start(&x, &t, Times.view);
+    defer t.deinit();
+    x.buf.focus();
+    t.frame();
+    t.typeText("9:00,");
+    t.frame();
+    try std.testing.expectEqual(@as(usize, 1), x.chips.items.len);
+    t.textOps(&.{ .{ .insert = "x" }, .{ .command = .delete_backward } });
+    t.frame();
+    try std.testing.expectEqualStrings("", x.buf.text());
+    try std.testing.expectEqual(@as(usize, 1), x.chips.items.len);
+    // The command on its own, as the Mac's text system sends Backspace,
+    // reaches the empty field and takes the chip back.
+    t.textOps(&.{.{ .command = .delete_backward }});
+    t.frame();
+    try std.testing.expectEqual(@as(usize, 0), x.chips.items.len);
+}
+
+test "a separator an input method is composing ends a chip once, when it commits" {
+    var x: Times = .{};
+    defer x.deinit();
+    var t: ui.Tester = undefined;
+    try start(&x, &t, Times.view);
+    defer t.deinit();
+    x.buf.focus();
+    t.frame();
+    t.textOps(&.{.{ .set_marked = .{ .text = "ab,", .sel_start = 3, .sel_len = 0 } }});
+    t.frame();
+    try std.testing.expectEqual(@as(usize, 0), x.chips.items.len);
+    t.textOps(&.{.{ .unmark = {} }});
+    t.frame();
+    try std.testing.expectEqual(@as(usize, 1), x.chips.items.len);
+    try std.testing.expectEqualStrings("ab", x.chips.items[0]);
+    try std.testing.expectEqualStrings("", x.buf.text());
+    t.frame();
+    t.frame();
+    try std.testing.expectEqual(@as(usize, 1), x.chips.items.len);
+}
+
+test "a separator an input method replaces makes no chip, and one it cancels none" {
+    var x: Times = .{};
+    defer x.deinit();
+    var t: ui.Tester = undefined;
+    try start(&x, &t, Times.view);
+    defer t.deinit();
+    x.buf.focus();
+    t.frame();
+    // Replaced: the composed text loses its separator before it commits.
+    t.textOps(&.{.{ .set_marked = .{ .text = "ab,", .sel_start = 3, .sel_len = 0 } }});
+    t.frame();
+    t.textOps(&.{.{ .set_marked = .{ .text = "cd", .sel_start = 2, .sel_len = 0 } }});
+    t.frame();
+    t.textOps(&.{.{ .unmark = {} }});
+    t.frame();
+    try std.testing.expectEqual(@as(usize, 0), x.chips.items.len);
+    try std.testing.expectEqualStrings("cd", x.buf.text());
+    t.typeText(",");
+    t.frame();
+    try std.testing.expectEqual(@as(usize, 1), x.chips.items.len);
+    try std.testing.expectEqualStrings("cd", x.chips.items[0]);
+    // Cancelled: the composed text is cleared before it commits, and the
+    // chip before it stays.
+    t.textOps(&.{.{ .set_marked = .{ .text = "ef,", .sel_start = 3, .sel_len = 0 } }});
+    t.frame();
+    t.textOps(&.{ .{ .set_marked = .{ .text = "", .sel_start = 0, .sel_len = 0 } }, .{ .unmark = {} } });
+    t.frame();
+    try std.testing.expectEqual(@as(usize, 1), x.chips.items.len);
+    try std.testing.expectEqualStrings("", x.buf.text());
+}
