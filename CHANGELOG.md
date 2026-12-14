@@ -26,6 +26,14 @@ Calls that change, before and after:
 - `ShapeCapsule`, the type of `Shape.capsule`.
 - The gallery, now called Gallery, shows every control by family (Data, Charts, Input, Status, Navigation and layout), each view a page under a title, with an Overview of the families and new views for text, feedback and layout. Its Theme view sets what a theme can, live, from five looks (Standard, Square, Instrument, Paper, High contrast); the look at the sidebar's foot and ⌘⇧L re-theme any view.
 
+### Fixed
+
+- A chip input deleted the last chip when a letter and a Backspace came in one frame. A Backspace now takes a chip back only when it comes alone to an empty field; with other typing it is the field's. A separator an input method is composing (`ab,` marked) no longer ends a chip until the input method commits it.
+- A grid's refresh overrode what its caller set. A key the caller sets to one no row has stays the caller's, with no row selected, though the old row's group folds in that frame; a fold after the groups are reordered selects the heading the row was under, found by its key, not the group at its old place; and marks the caller sets in the frame the rows change stand, where before the old marks replaced them, so the key and the marks named different rows. Unchanged marks still follow their rows by key, as a sort moves them.
+- The command palette scrolled to its lit row only after a key moved it: after the items were ordered again, or when the first item that can be chosen was far down, Return ran a command that wasn't shown. It now scrolls to the lit row as it opens, as the query changes, as the highlight falls back and as the row's place changes; the wheel still scrolls away from it. A tab strip that narrowed kept its old scroll and hid the chosen tab; it now brings it back into view as its place or the strip's width changes.
+- Counts that read under 4.5 to 1: the sidebar's pill count (white on nanoui's blue, 3.65) is shaded until its figure reads, as a chosen tab's count is, and a plain count in a segmented control or a tab strip reads on its own badge. A count color the caller gives is drawn as given.
+- In their first frame, toasts not yet laid out put their buttons in the Tab order though a screen reader was told nothing of them; only the toasts shown are Tab stops now.
+
 ### Docs
 
 - A flat theme: the controls' shadows are in the window theme's shadow color, so a theme makes them clear, or fainter, with its alpha (`docs/shape.md`). The shape is one for every window; an app with windows in different themes sets it with each window's theme.
