@@ -1,7 +1,8 @@
 //! The command palette's tests at its edges: an input method composing
 //! across a frame with no input, nothing to choose, two items alike, the
 //! lit item leaving the end of the list, items known by their ids, the
-//! lit item gone as Return is pressed, and text zoomed with a scale.
+//! lit item gone as Return is pressed, text zoomed with a scale, and the
+//! lit row kept in view.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
@@ -301,4 +302,71 @@ test "the text grows with zoom, once, and its size isn't scaled; the lit row sta
     try testing.expectApproxEqAbs(heights[0] * 1.5, heights[1], 1.5);
     try testing.expectApproxEqAbs(heights[0], heights[2], 0.5);
     try testing.expectApproxEqAbs(heights[1], heights[3], 0.5);
+}
+
+test "the lit item, followed by its id as the list is ordered again, is scrolled into view and chosen by Return" {
+    try checkActiveCommand(false);
+}
+
+test "on opening, the first item that can be chosen is lit and scrolled into view, however far down" {
+    try checkActiveCommand(true);
+}
+
+fn checkActiveCommand(disabled_prefix: bool) !void {
+    var names: [16][16]u8 = undefined;
+    var items: [16]Item = undefined;
+    for (&items, &names, 0..) |*it, *name, i| it.* = .{ .title = try std.fmt.bufPrint(name, "Item {d}", .{i}), .id = i, .disabled = disabled_prefix and i < 12 };
+    var x: App = .{ .items = &items };
+    defer x.palette.deinit();
+    var t: ui.Tester = undefined;
+    try open(&t, &x);
+    defer t.deinit();
+    if (!disabled_prefix) std.mem.swap(Item, &items[0], &items[15]);
+    t.settle(1);
+    const want = if (disabled_prefix) "Item 12" else "Item 0";
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    var list: std.ArrayList(ui.access.Element) = .empty;
+    try ui.access.tree(&t.ctx, arena.allocator(), &list);
+    var box: ?ui.Rect = null;
+    var selected = false;
+    for (list.items) |e| {
+        if (e.role == .listbox) box = e.rect;
+        if (e.role == .option and e.selected and std.mem.eql(u8, e.label, want)) selected = true;
+    }
+    const r = t.findText(want) orelse return error.MissingTitle;
+    const view = box orelse return error.MissingList;
+    try testing.expect(r.y >= view.y and r.y + r.h <= view.y + view.h + 0.5);
+    try testing.expect(selected);
+    t.key(.enter);
+    try testing.expectEqualStrings(want, items[x.chosen orelse return error.NoChoice].title);
+}
+
+test "the wheel scrolls the list away from the lit row, which it isn't scrolled back to" {
+    var names: [16][16]u8 = undefined;
+    var items: [16]Item = undefined;
+    for (&items, &names, 0..) |*it, *name, i| it.* = .{ .title = try std.fmt.bufPrint(name, "Item {d}", .{i}), .id = i };
+    var x: App = .{ .items = &items };
+    defer x.palette.deinit();
+    var t: ui.Tester = undefined;
+    try open(&t, &x);
+    defer t.deinit();
+    // The pointer lights the second row, and stays where it is as the
+    // wheel scrolls the list under it.
+    const first = t.findText("Item 0").?;
+    const second = t.findText("Item 1").?;
+    const px = second.x + 4;
+    const py = second.y + second.h / 2;
+    t.move(px, py);
+    t.settle(1);
+    t.scroll(px, py, -200);
+    t.settle(1);
+    // A key in the query builds the frame again.
+    t.key(.left);
+    t.settle(1);
+    // Above the list's first row, out of view.
+    const lit = t.findText("Item 1").?;
+    try testing.expect(lit.y + lit.h < first.y);
+    t.key(.enter);
+    try testing.expectEqualStrings("Item 1", items[x.chosen orelse return error.NoChoice].title);
 }

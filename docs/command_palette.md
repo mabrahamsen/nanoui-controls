@@ -55,7 +55,7 @@ At most `max_results` (100) are listed, the rest counted under the list in `more
 - **Escape** closes it.
 - **Tab** and **Shift-Tab** stay in the query, and the keyboard is kept in it while the palette is open, so nothing behind the dimming takes keys.
 - While an input method composes, Return, Escape, Up and Down are its own.
-- The highlight follows its item while the list changes under it, and goes to the next where its item goes; a new query starts at the top. The list scrolls to keep it in view as the keys move it.
+- The highlight follows its item while the list changes under it, and goes to the next where its item goes; a new query starts at the top. The list scrolls it into view as the palette opens (on the first item that can be chosen, however far down), as the query changes, as the keys move it, and as its row moves in the list or the list's height changes, so Return chooses what is shown; the wheel can still scroll away from it.
 - `shortcut` opens and closes it: ⌘K, which nanoui reads as Ctrl+K off the Mac. Null leaves the opening to the app, with `show`.
 
 ## The pointer

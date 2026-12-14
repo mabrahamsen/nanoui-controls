@@ -12,7 +12,6 @@ const Options = grid_mod.Options;
 const keys = @import("grid_keys.zig");
 const lay_mod = @import("grid_layout.zig");
 const groups_mod = @import("grid_groups.zig");
-const Follow = @import("grid_rows.zig").Follow;
 
 /// Follows row `i` held down: true once it has moved far enough to
 /// drag, when the row is selected unless it is already.
@@ -102,13 +101,19 @@ const KeyFollow = struct {
     marked: u32 = 0,
 };
 
-/// The keys of six rows selected together, as many as a state holds.
-const Marked = struct { keys: [per_marked]u64 = @splat(0) };
-const per_marked = 6;
+/// The keys of four rows selected together and the rows they were at,
+/// as many as a state holds, in the rows' order.
+const Marked = struct { keys: [per_marked]u64 = @splat(0), at: [per_marked]u32 = @splat(0) };
+const per_marked = 4;
 
 /// The rows selected together when their keys were last kept, as one
-/// number, and the frame they were kept in.
-const Marks = struct { print: u64 = 0, frame: u64 = 0 };
+/// number, the frame they were kept in, and how many rows there were.
+const Marks = struct { print: u64 = 0, frame: u64 = 0, rows: usize = 0 };
+
+/// The keys of the headings over the selected row while it shows, the
+/// nearest first: its group's heading, then those of the groups it is
+/// in. A row folded away selects the nearest of them that shows.
+const Over = struct { keys: [6]u64 = @splat(0) };
 
 /// How many frames the kept keys stand without being kept again: fewer
 /// than the 120 after which nanoui forgets a state no one asked for.
@@ -160,7 +165,7 @@ pub fn followKeys(c: *ui.Context, opts: Options) Followed {
         return .{};
     }
     // Gone. A group folded over it selects its heading, as without keys.
-    if (opts.groups) |gs| if (lay_mod.state(c, Follow).item) |item| if (foldedAway(gs, item)) if (gs.locate(item)) |j| {
+    if (opts.groups) |gs| if (foldedOver(gs, ks, lay_mod.state(c, Over).*)) |j| {
         s.* = j;
         c.changed = true;
         return .{};
@@ -170,19 +175,61 @@ pub fn followKeys(c: *ui.Context, opts: Options) Followed {
     return .{ .lost = was.key };
 }
 
-/// `item` doesn't show because a group over it is folded.
-fn foldedAway(gs: groups_mod.Groups, item: groups_mod.Item) bool {
-    const g = item.group();
-    if (g >= gs.groups.len) return false;
-    const p = gs.place[g] orelse return true;
-    const sh = gs.shown[p];
-    return item == .row and !sh.single and sh.len == 1;
+/// The keys of the headings over row `i` in view, the nearest first, as
+/// many as `Over` holds.
+fn headingsOver(gs: groups_mod.Groups, ks: []const []const u8, i: usize) Over {
+    var over: Over = .{};
+    if (i >= gs.count() or i >= ks.len) return over;
+    // A heading is under its group's parent; a row, under its group.
+    var g: ?usize = switch (gs.at(i)) {
+        .heading => |h| if (gs.groups[h.group].depth > 0) gs.parent(h.group) else null,
+        .row => |r| r.group,
+    };
+    var n: usize = 0;
+    while (g) |x| {
+        if (n == over.keys.len) break;
+        const p = gs.place[x] orelse break;
+        const sh = gs.shown[p];
+        // A group of one shown as its row alone has no heading.
+        if (!sh.single and sh.start < ks.len) {
+            over.keys[n] = keyHash(ks[sh.start]);
+            n += 1;
+        }
+        g = if (gs.groups[x].depth > 0) gs.parent(x) else null;
+    }
+    return over;
+}
+
+/// Where the heading is that a row gone from view was under, when a
+/// group folded over it: of the headings that were over it (`over`), the
+/// nearest that shows, found by its key, when its group is folded. Null
+/// when none shows, or the nearest that does is open, as when the row is
+/// gone from its group.
+fn foldedOver(gs: groups_mod.Groups, ks: []const []const u8, over: Over) ?usize {
+    if (over.keys[0] == 0) return null;
+    var nearest: usize = over.keys.len;
+    var found: ?groups_mod.Groups.Shown = null;
+    for (gs.shown) |sh| {
+        if (sh.single or sh.start >= ks.len) continue;
+        const h = keyHash(ks[sh.start]);
+        for (over.keys[0..nearest], 0..) |k, n| {
+            if (k == 0) break;
+            if (k != h) continue;
+            nearest = n;
+            found = sh;
+            break;
+        }
+        if (nearest == 0) break;
+    }
+    const sh = found orelse return null;
+    return if (gs.open[sh.group]) null else sh.start;
 }
 
 /// Follows `selection` and `selected` by key, when the rows changed: each
 /// row selected before is selected again where it is now, and one that is
-/// gone is dropped. `selected` is left as it is without `own`, when the
-/// caller keeps it as a key.
+/// gone is dropped. `selection` is left as it is when the caller changed
+/// it since the grid last did, and `selected` too, or without `own`, when
+/// the caller keeps it as a key: what the caller sets is its own.
 fn followMarked(c: *ui.Context, ks: []const []const u8, s: *?usize, m: []bool, was: KeyFollow, own: bool) Followed {
     const print = keysPrint(ks);
     if (was.print == 0 or print == was.print) return .{ .print = print };
@@ -190,15 +237,39 @@ fn followMarked(c: *ui.Context, ks: []const []const u8, s: *?usize, m: []bool, w
     const a = c.alloc();
     at.ensureTotalCapacity(a, @intCast(ks.len)) catch @panic("grid: out of memory");
     for (ks, 0..) |key, i| at.putAssumeCapacity(keyHash(key), i);
-    @memset(m, false);
-    var n: usize = 0;
-    while (n < was.marked) : (n += 1) {
-        const chunk = lay_mod.stateAt(c, Marked, n / per_marked).*;
-        if (at.get(chunk.keys[n % per_marked])) |i| m[i] = true;
+    if (!marksChanged(c, m, was)) {
+        @memset(m, false);
+        var n: usize = 0;
+        while (n < was.marked) : (n += per_marked) {
+            const chunk = lay_mod.stateAt(c, Marked, n / per_marked).*;
+            for (chunk.keys[0..@min(per_marked, was.marked - n)]) |key| if (at.get(key)) |i| {
+                m[i] = true;
+            };
+        }
     }
     if (own and s.* == was.at) s.* = if (was.key != 0) at.get(was.key) else null;
     c.changed = true;
     return .{ .print = print, .anchor = if (was.anchor != 0) at.get(was.anchor) else null };
+}
+
+/// The caller changed `selection` since the grid last kept its keys: among
+/// the rows there were and are, a row's flag isn't what the grid left.
+fn marksChanged(c: *ui.Context, m: []const bool, was: KeyFollow) bool {
+    const rows = @min(lay_mod.state(c, Marks).rows, m.len);
+    // The rows the grid left selected among them, each still selected.
+    var left: usize = 0;
+    var n: usize = 0;
+    chunks: while (n < was.marked) : (n += per_marked) {
+        const chunk = lay_mod.stateAt(c, Marked, n / per_marked).*;
+        for (chunk.at[0..@min(per_marked, was.marked - n)]) |i| {
+            if (i >= rows) break :chunks;
+            if (!m[i]) return true;
+            left += 1;
+        }
+    }
+    var on: usize = 0;
+    for (m[0..rows]) |x| on += @intFromBool(x);
+    return on != left;
 }
 
 /// Keeps the selected rows' keys for the next frame, in `Grid.end`. With
@@ -212,6 +283,7 @@ pub fn keepKeys(g: *Grid) void {
     const was = lay_mod.state(c, KeyFollow).*;
     var kept: KeyFollow = .{ .at = s.*, .print = g.print };
     kept.key = if (s.*) |i| (if (i < ks.len) keyHash(ks[i]) else 0) else g.lost;
+    if (g.opts.groups) |gs| lay_mod.state(c, Over).* = if (s.*) |i| headingsOver(gs, ks, i) else .{};
     if (g.opts.selection) |m| {
         if (g.anchor) |i| if (i < ks.len) {
             kept.anchor = keyHash(ks[i]);
@@ -223,12 +295,13 @@ pub fn keepKeys(g: *Grid) void {
             lay_mod.state(c, KeyFollow).* = kept;
             return;
         }
-        marks.* = .{ .print = print, .frame = c.frame };
+        marks.* = .{ .print = print, .frame = c.frame, .rows = m.len };
         var n: usize = 0;
         var chunk: Marked = .{};
         for (m, 0..) |on, i| {
             if (!on) continue;
             chunk.keys[n % per_marked] = keyHash(ks[i]);
+            chunk.at[n % per_marked] = @intCast(i);
             n += 1;
             if (n % per_marked == 0) lay_mod.stateAt(c, Marked, n / per_marked - 1).* = chunk;
         }
@@ -253,7 +326,9 @@ pub const ByKey = struct {
 /// With `Options.selected_key`, points `opts.selected` at a row index
 /// kept for this frame, its key's row, so clicks, the keys, typing and
 /// folding move it as they move `selected`; `Grid.end` says in `chosen`
-/// where it went. A group folded over the key's row selects its heading.
+/// where it went. A group folded over the key's row selects its heading,
+/// while the key is the one the grid last had: another key the caller
+/// sets is its own, and selects nothing when no row has it.
 pub fn byKey(c: *ui.Context, opts: *Options) ByKey {
     const sk = opts.selected_key orelse return .{};
     const ks = opts.keys.?;
@@ -263,10 +338,10 @@ pub fn byKey(c: *ui.Context, opts: *Options) ByKey {
     const was = lay_mod.state(c, KeyFollow).*;
     const at: ?usize = if (key) |want| rowOf(ks, want, was.at) else null;
     slot.* = at;
-    if (at == null and key != null) if (opts.groups) |gs| if (lay_mod.state(c, Follow).item) |item| if (foldedAway(gs, item)) {
-        slot.* = gs.locate(item);
-    };
     const h: u64 = if (key) |want| keyHash(want) else 0;
+    if (at == null and h != 0 and h == was.key) if (opts.groups) |gs| {
+        slot.* = foldedOver(gs, ks, lay_mod.state(c, Over).*);
+    };
     return .{ .at = at, .moved = h != was.key, .lost = if (slot.* == null) h else 0 };
 }
 

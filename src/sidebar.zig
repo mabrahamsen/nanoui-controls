@@ -108,7 +108,8 @@ pub const Item = struct {
     /// A number at the end: how many there are.
     count: ?usize = null,
     /// The count's color; null takes the theme's muted text, or with
-    /// `.pill`, the selection's tint. A pill's figure on it is in the
+    /// `.pill`, the selection's tint, shaded until the theme's accent text
+    /// reads on it at 4.5:1. A pill's figure on a given color is in the
     /// theme's text where that reads better than its accent's.
     count_color: ?ui.Color = null,
     /// The count as muted text, or as a filled pill that stands out, for

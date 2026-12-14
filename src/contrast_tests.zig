@@ -1,6 +1,7 @@
 //! Tests that the controls' words read on what they are drawn on: a
 //! button's label on its fill at rest, under the pointer and pressed, and
-//! a pill's and a tag's words on their tint, at 4.5 to 1 or more, in nanoui's light and
+//! a pill's and a tag's words on their tint, and a count's figure on its
+//! badge or pill, at 4.5 to 1 or more, in nanoui's light and
 //! dark themes and in one with an accent of its own, nanoui's own blue
 //! and white (3.65 to 1 as given) among them: a filled color is shaded
 //! until its words read (`parts.readableFill`). Measured on what is drawn,
@@ -149,5 +150,36 @@ test "a chosen segment's words and a chosen tab's count read on the accent at 4.
         const ratio = lowestOf(&t, th.background, th.accent_text);
         errdefer std.debug.print("{s}: {d:.2} to 1\n", .{ if (th.dark) "dark" else "light", ratio });
         try std.testing.expect(ratio >= 4.5 and ratio < std.math.inf(f32));
+    }
+}
+
+test "every count in a segmented control and a tab strip reads on its badge at 4.5 to 1, in light and dark" {
+    for (themes[0..2]) |th| {
+        var x: Chosen = .{};
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, Chosen.view), .{ .width = 400, .height = 200, .theme = th });
+        defer t.deinit();
+        t.settle(1);
+        try std.testing.expect(lowest(&t, th.background) >= parts.text_contrast);
+    }
+}
+
+test "a sidebar's pill count reads on its fill at 4.5 to 1, in light and dark" {
+    const Side = struct {
+        fn view(_: *@This(), c: *ui.Context) void {
+            const root = ui.div(c).column().sizeFull();
+            defer root.end();
+            var sb = @import("sidebar.zig").sidebar(c, "mail", "inbox", .{});
+            sb.item("inbox", "Inbox", .{ .count = 4, .count_style = .pill });
+            _ = sb.end();
+        }
+    };
+    for (themes[0..2]) |th| {
+        var x: Side = .{};
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, Side.view), .{ .width = 220, .height = 200, .theme = th });
+        defer t.deinit();
+        t.settle(1);
+        try std.testing.expect(lowest(&t, th.background) >= parts.text_contrast);
     }
 }

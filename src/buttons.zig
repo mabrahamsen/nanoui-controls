@@ -144,9 +144,10 @@ fn away(fill: ui.Color, words: ui.Color, hover: f32, press: f32) ui.Color {
 }
 
 /// A ✕, `text` in its tooltip and its name to a screen reader: what
-/// closes a callout or a toast, at `scale` `k`.
-pub fn closeButton(c: *ui.Context, text: []const u8, keep_keyboard: bool, k: f32) ui.Interaction {
-    return iconButton(c, "xmark", .{ .size = .xs, .label = text, .tooltip = text, .keep_keyboard = keep_keyboard, .scale = k });
+/// closes a callout or a toast. Of `opts`, it takes `keep_keyboard`,
+/// `tab_stop` and `scale`.
+pub fn closeButton(c: *ui.Context, text: []const u8, opts: Options) ui.Interaction {
+    return iconButton(c, "xmark", .{ .size = .xs, .label = text, .tooltip = text, .keep_keyboard = opts.keep_keyboard, .tab_stop = opts.tab_stop, .scale = opts.scale });
 }
 
 test "a button is reached by Tab, pressed with Enter or Space, and named by its words" {
@@ -157,7 +158,7 @@ test "a button is reached by Tab, pressed with Enter or Space, and named by its 
             const row = ui.div(c).row().gap(8).p(8);
             defer row.end();
             if (iconButton(c, "eye", .{ .label = "Show password", .disabled = x.disabled }).clicked) x.clicked += 1;
-            if (closeButton(c, "Close", false, 1).clicked) x.clicked += 10;
+            if (closeButton(c, "Close", .{}).clicked) x.clicked += 10;
         }
     };
     var x: T = .{};

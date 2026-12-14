@@ -16,7 +16,8 @@
 //!
 //! Tabs too many for the strip scroll sideways, by the wheel either way
 //! and the trackpad, between chevrons at its ends that page through them;
-//! the chosen tab is scrolled into view as it changes.
+//! the chosen tab is scrolled into view as it changes, or the strip
+//! narrows.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
@@ -194,19 +195,24 @@ pub fn tabStripOpen(c: *ui.Context, tabs: []const Choice, index: *usize, opts: O
         const page = r.w * 0.8;
         if (back) ui.setScrollOffset(c, view_id, .x, offset - page);
         if (forward) ui.setScrollOffset(c, view_id, .x, @min(most, offset + page));
-        // The chosen tab into view each time it changes, or the tabs come
-        // to overflow, until it is: the room narrows as the chevrons come.
+        // The chosen tab into view each time its place among the tabs or
+        // the room changes (another tab chosen, the strip narrower, the
+        // tabs come to overflow), until it is: the room narrows as the
+        // chevrons come. The wheel moves neither, and pans away from it.
         // A tab wider than the room is in view from its start.
-        if (!kept.over) kept.revealed = null else if (kept.revealed != index.*) if (chosen) |ch| if (tabs_at) |at| {
+        if (!kept.over) kept.revealed = null else if (chosen) |ch| if (tabs_at) |at| {
             const x = ch.x - at.x;
+            const span: [3]f32 = .{ x, ch.w, r.w };
             const wide = ch.w > r.w + 0.5;
-            if (x < offset - 0.5 or (wide and x > offset + 0.5)) {
+            if (kept.revealed != null and near(span, kept.revealed.?)) {
+                // In view as it was last.
+            } else if (x < offset - 0.5 or (wide and x > offset + 0.5)) {
                 ui.setScrollOffset(c, view_id, .x, x);
                 c.changed = true;
             } else if (!wide and x + ch.w > offset + r.w + 0.5) {
                 ui.setScrollOffset(c, view_id, .x, x + ch.w - r.w);
                 c.changed = true;
-            } else kept.revealed = index.*;
+            } else kept.revealed = span;
         };
         kept.offset = ui.scrollOffset(c, view_id, .x);
     };
@@ -233,13 +239,20 @@ const Kept = struct {
     frame: u64 = 0,
     /// How far they are scrolled.
     offset: f32 = 0,
-    /// The tab last scrolled into view.
-    revealed: ?usize = null,
+    /// Where the chosen tab was among the tabs, its start and width, and
+    /// the tabs' room, when it was last scrolled into view.
+    revealed: ?[3]f32 = null,
     /// The strip's width and the tabs' when they last overflowed their
     /// room without chevrons.
     bare_strip: f32 = 0,
     bare_tabs: f32 = 0,
 };
+
+/// Whether two places and widths are the same, within half a point.
+fn near(a: [3]f32, b: [3]f32) bool {
+    for (a, b) |x, y| if (@abs(x - y) > 0.5) return false;
+    return true;
+}
 
 /// A chevron's width and height, in points before `scale`.
 const chevron_w: f32 = 20;

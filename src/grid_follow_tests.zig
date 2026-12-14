@@ -147,6 +147,36 @@ test "rows selected together drop a row filtered out, and keep the caller's chan
     for (b.marked) |on| try std.testing.expect(!on);
 }
 
+test "rows selected together follow their keys as the rows are filtered, when the caller left them" {
+    var b: Basket = .{ .multi = true };
+    var t: ui.Tester = undefined;
+    try start(&t, &b);
+    defer t.deinit();
+    clickName(&t, "banana", .{});
+    clickName(&t, "elder", .{ .adds = true });
+    // Re-sorted and filtered in one frame: elder was past the rows shown now.
+    b.reverse();
+    b.shown = 4;
+    t.settle(1);
+    try std.testing.expectEqualStrings("elder", b.names[0]);
+    for (b.marked[0..4], 0..) |on, i| try std.testing.expectEqual(i == 0 or i == 3, on);
+}
+
+test "rows selected together that the caller sets as the rows change stand as it set them" {
+    var b: Basket = .{ .multi = true };
+    var t: ui.Tester = undefined;
+    try start(&t, &b);
+    defer t.deinit();
+    clickName(&t, "banana", .{});
+    b.reverse();
+    @memset(&b.marked, false);
+    b.marked[0] = true;
+    b.selected = 0;
+    t.settle(1);
+    for (b.marked, 0..) |on, i| try std.testing.expectEqual(i == 0, on);
+    try std.testing.expectEqualStrings("elder", b.selectedName().?);
+}
+
 /// Two groups of fruit whose order the test swaps, each heading and row
 /// keyed.
 const Orchard = struct {
@@ -248,14 +278,15 @@ test "a long selection with keys is kept again only when it or the rows change" 
             return n;
         }
     };
-    // Nothing changes: the hundred states that keep the keys stand.
+    // Nothing changes: the hundred and fifty states that keep the keys
+    // stand.
     t.frame();
     const idle = Touched.count(&t);
     try std.testing.expect(idle < 20);
     // A row taken out of the selection: they are kept again.
     l.marked[3] = false;
     t.frame();
-    try std.testing.expect(Touched.count(&t) >= idle + 600 / 6 - 1);
+    try std.testing.expect(Touched.count(&t) >= idle + 600 / 4 - 1);
     t.frame();
     try std.testing.expectEqual(idle, Touched.count(&t));
     // They stand through frames that change nothing, past when nanoui
@@ -265,4 +296,67 @@ test "a long selection with keys is kept again only when it or the rows change" 
     t.frame();
     try std.testing.expect(!l.marked[600 - 1 - 3]);
     try std.testing.expect(l.marked[0] and l.marked[3] and l.marked[600 - 1]);
+}
+
+test "with keys, a fold after the groups move selects the heading the row was under" {
+    var o: Orchard = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&o, Orchard.view), .{ .width = 300, .height = 300 });
+    defer t.deinit();
+    t.settle(1);
+    o.selected = 5;
+    t.settle(1);
+    // Stone first now, and folded; pome stays open.
+    o.swapped = true;
+    o.open[0] = false;
+    t.settle(1);
+    try std.testing.expectEqual(@as(?usize, 0), o.selected);
+    try std.testing.expectEqualStrings("stone", o.keys[o.selected.?]);
+}
+
+test "with keys, a row gone from an open group selects nothing, and one in a group that folds in another selects the heading that shows" {
+    const Nest = struct {
+        open: [2]bool = .{ true, true },
+        /// The inner group's rows: fewer is a row gone.
+        inner: usize = 2,
+        selected: ?usize = null,
+        keys: [5][]const u8 = undefined,
+
+        fn view(n: *@This(), c: *ui.Context) void {
+            const root = ui.div(c).column().sizeFull();
+            defer root.end();
+            const gs = groups_mod.Groups.init(c, &.{ .{ .size = 1 }, .{ .size = n.inner, .depth = 1 } }, &n.open, .{});
+            for (0..gs.count()) |i| n.keys[i] = switch (gs.at(i)) {
+                .heading => |h| if (h.group == 0) "outer" else "inner",
+                .row => |r| if (r.group == 0) "o1" else if (r.index == 0) "i1" else "i2",
+            };
+            var g = grid(c, &columns, .{ .count = gs.count(), .groups = gs, .keys = n.keys[0..gs.count()], .selected = &n.selected });
+            while (g.next()) |row| switch (gs.at(row.index)) {
+                .heading => g.heading(.{ .title = n.keys[row.index] }),
+                .row => {
+                    g.cell();
+                    ui.text(c, n.keys[row.index], .{});
+                },
+            };
+            g.end();
+        }
+    };
+    var n: Nest = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&n, Nest.view), .{ .width = 300, .height = 300 });
+    defer t.deinit();
+    t.settle(1);
+    n.selected = 4;
+    t.settle(1);
+    try std.testing.expectEqualStrings("i2", n.keys[4]);
+    n.inner = 1;
+    t.settle(1);
+    try std.testing.expectEqual(@as(?usize, null), n.selected);
+    n.inner = 2;
+    t.settle(1);
+    try std.testing.expectEqual(@as(?usize, 4), n.selected);
+    n.open[0] = false;
+    t.settle(1);
+    try std.testing.expectEqual(@as(?usize, 0), n.selected);
+    try std.testing.expectEqualStrings("outer", n.keys[0]);
 }

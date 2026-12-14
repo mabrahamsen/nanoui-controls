@@ -33,10 +33,19 @@ pub fn count(c: *ui.Context, opts: Item, text: f32, k: f32, color: ui.Color) voi
     }
     const n = opts.count orelse return;
     if (opts.count_style == .pill) {
-        const p = shape_mod.capsule(ui.div(c).h(@round(text * 1.25) * k).px(@round(text * 0.45) * k), shape_mod.corner(5) * k).bg(color).center();
+        const t = theme.tokens(c);
+        const p = shape_mod.capsule(ui.div(c).h(@round(text * 1.25) * k).px(@round(text * 0.45) * k), shape_mod.corner(5) * k).bg(pillFill(t, opts, color)).center();
         defer p.end();
-        ui.textf(c, .{ .size = text - 2, .weight = .semibold, .color = pillInk(theme.tokens(c), opts, color) }, "{d}", .{n});
+        ui.textf(c, .{ .size = text - 2, .weight = .semibold, .color = pillInk(t, opts, color) }, "{d}", .{n});
     } else ui.textf(c, .{ .size = text - 2, .mono = true, .color = color }, "{d}", .{n});
+}
+
+/// A pill's fill for `color`: the caller's `count_color` as given, or the
+/// selection's tint shaded until the theme's `primary_foreground` reads on
+/// it at 4.5:1, as a chosen tab's count is.
+fn pillFill(t: theme.Tokens, opts: Item, color: ui.Color) ui.Color {
+    if (opts.count_color != null) return color;
+    return parts.readableFill(color, t.primary_foreground);
 }
 
 /// The figure on a pill filled with `fill`: the theme's

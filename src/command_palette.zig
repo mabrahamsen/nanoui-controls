@@ -55,6 +55,10 @@ pub const CommandPalette = struct {
     /// Where the pointer was in the last frame: a row takes the highlight
     /// as the pointer moves over it, not as the list moves under it.
     pointer: [2]f32 = .{ 0, 0 },
+    /// The highlighted row's top and bottom in the list's content, and the
+    /// list's height, in the last frame: the list scrolls to the row again
+    /// as they change, and not as the wheel scrolls it away.
+    lit: ?[3]f32 = null,
 
     /// Opens it, empty, with the keyboard in the query.
     pub fn show(p: *CommandPalette) void {
@@ -307,9 +311,14 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
         const view_h = @min(content, @min(@as(f32, @floatFromInt(@max(opts.max_rows, 1))) * row_h, room));
         c.node(box.index).style.height = .{ .px = view_h + 2 * pad };
         if (fresh) ui.setScrollOffset(c, box_id, .y, 0);
-        // Scrolled as the keys move the highlight, its heading too when it
-        // is the first of its group.
-        if (moved) if (active_y) |y| {
+        // Scrolled to the highlighted row, its heading too when it is the
+        // first of its group: as the palette opens or the query changes,
+        // as the keys move the highlight or it goes to another item, and as
+        // the row moves in the list or the list's height changes.
+        const shown: ?[3]f32 = if (active_y) |y| .{ y[0], y[1], view_h } else null;
+        const placed = !std.meta.eql(shown, palette.lit);
+        palette.lit = shown;
+        if (fresh or lost or moved or placed) if (active_y) |y| {
             const off = ui.scrollOffset(c, box_id, .y);
             if (y[0] < off) ui.setScrollOffset(c, box_id, .y, y[0]) else if (y[1] > off + view_h) ui.setScrollOffset(c, box_id, .y, y[1] - view_h);
         };

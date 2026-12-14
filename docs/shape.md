@@ -20,7 +20,7 @@ A shadow under a box is not a glow: the controls draw theirs (a button's, a tool
 c.theme.shadow = c.theme.shadow.alpha(0);
 ```
 
-A fainter alpha makes the shadows fainter. A toast keeps its border in its status's color, and the command palette its border and the dimmed window behind it, so they still read as over the page.
+A fainter alpha makes the shadows fainter. nanoui gives the window's theme once a frame, but builds the view again in the same frame when a build changed what it shows (a click), so a change made from `c.theme` itself, as a fainter alpha or a mixed color is, starts each build from the theme as the frame gave it, or it is made again on top of itself for that frame: the gallery's [`look.zig`](../examples/gallery/look.zig) keeps it (`Given`). A value set outright, as the clear color here, needs nothing. A toast keeps its border in its status's color, and the command palette its border and the dimmed window behind it, so they still read as over the page.
 
 ## One for every window
 

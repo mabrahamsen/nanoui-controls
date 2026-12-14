@@ -506,3 +506,37 @@ test "closed from the keys, a toast gives the keyboard to the next toast's butto
     try std.testing.expectEqual(@as(usize, 0), x.list.n);
     try std.testing.expectEqual(field, t.ctx.focus);
 }
+
+test "toasts being measured, unseen, are not in the Tab order: only the buttons a screen reader is told of are, in a tall window and a short one" {
+    const T = struct {
+        list: Toasts = .{},
+        fn view(x: *@This(), c: *ui.Context) void {
+            c.reduced_motion = true;
+            ui.div(c).sizeFull().end();
+            _ = toasts(c, &x.list, .{});
+        }
+    };
+    const core = @import("core.zig");
+    // In 400 points all four fit; in 100, only the first.
+    for ([_]struct { f32, usize }{ .{ 400, 8 }, .{ 100, 2 } }) |case| {
+        var x: T = .{};
+        for (0..4) |i| _ = x.list.show("Test", .{ .tag = @intCast(i), .action = "Undo", .seconds = 0 });
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 600, .height = case[0] });
+        defer t.deinit();
+        t.frame();
+        var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+        defer arena.deinit();
+        var elements: std.ArrayList(ui.access.Element) = .empty;
+        try ui.access.tree(&t.ctx, arena.allocator(), &elements);
+        var said: usize = 0;
+        for (elements.items) |e| if (e.role == .button) {
+            said += 1;
+        };
+        // The first toast's two, the others measured unseen.
+        try std.testing.expectEqual(@as(usize, 2), said);
+        try std.testing.expectEqual(said, core.stops(&t.ctx).len);
+        t.settle(1);
+        try std.testing.expectEqual(case[1], core.stops(&t.ctx).len);
+    }
+}

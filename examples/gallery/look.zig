@@ -86,8 +86,10 @@ pub const Theme = struct {
         return !std.meta.eql(th, of(th.look, th.appearance));
     }
 
-    /// Puts it on the controls and on this frame's theme.
-    pub fn apply(th: Theme, c: *ui.Context) void {
+    /// Puts it on the controls and on this frame's theme, the window's
+    /// as `given` keeps it.
+    pub fn apply(th: Theme, c: *ui.Context, given: *Given) void {
+        given.restore(c);
         switch (th.appearance) {
             .system => {},
             .light => c.theme = ui.Theme.light,
@@ -104,5 +106,27 @@ pub const Theme = struct {
             w.border = w.muted;
             w.muted = w.text.mix(w.muted, 0.4);
         }
+    }
+};
+
+/// The window's theme as nanoui gave it this frame, before the gallery's
+/// theme was put on it. nanoui gives it once a frame, but builds the view
+/// again in the same frame when a build changed what it shows (a click, a
+/// menu closing), so a theme put on what the last build left would be put
+/// on twice for a frame: its shadows fainter and its edges darker, or a
+/// look just chosen over the one before.
+pub const Given = struct {
+    /// The frame it was kept in, by number and time: a frame whose scroll
+    /// alone moved is drawn again without a build or a new number.
+    frame: u64 = 0,
+    time: f64 = -1,
+    theme: ui.Theme = undefined,
+
+    /// Keeps the window's theme at a frame's first build, and puts it back
+    /// at the next ones.
+    pub fn restore(g: *Given, c: *ui.Context) void {
+        if (c.frame == g.frame and c.time == g.time) {
+            c.theme = g.theme;
+        } else g.* = .{ .frame = c.frame, .time = c.time, .theme = c.theme };
     }
 };

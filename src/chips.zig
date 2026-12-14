@@ -75,9 +75,10 @@ pub const InputResult = struct {
 };
 
 /// `chips` as pills, each with a × that Tab reaches, then a field to type
-/// the next into, `buffer` its text. A separator or Enter ends a chip;
-/// pasting text with separators makes several; Backspace in the empty
-/// field removes the last. The chips wrap where the width ends.
+/// the next into, `buffer` its text. A separator or Enter ends a chip,
+/// once an input method has committed it; pasting text with separators
+/// makes several; Backspace on its own in the empty field removes the
+/// last. The chips wrap where the width ends.
 pub fn chipInput(c: *ui.Context, chips: []const []const u8, buffer: *ui.TextBuffer, opts: InputOptions) InputResult {
     const t = theme.tokens(c);
     const k = opts.scale;
@@ -122,25 +123,30 @@ pub fn chipInput(c: *ui.Context, chips: []const []const u8, buffer: *ui.TextBuff
         // nanoui names a field by its placeholder.
         if (core.made(c, at) and opts.label.len > 0) core.rename(c, at, opts.label);
         result.focused = r.focused;
-        result.added = take(c, buffer, opts.separators, r.submitted);
+        // Text an input method is composing can still change: a separator
+        // in it ends a chip once it is committed.
+        if (!core.composing(c, buffer.last_id)) result.added = take(c, buffer, opts.separators, r.submitted);
     }
-    // Backspace with nothing typed takes the last chip back.
-    if (result.focused and empty_before and chips.len > 0 and backspaced(c)) result.removed = chips.len - 1;
+    // Backspace with nothing typed takes the last chip back; with other
+    // typing in the frame it is the field's.
+    if (result.focused and empty_before and chips.len > 0 and backspaced(c, buffer.last_id)) result.removed = chips.len - 1;
     // What the caller removes shows in this frame.
     if (result.removed != null) c.changed = true;
     if (result.focused) c.node(box.index).style.border = t.primary;
     return result;
 }
 
-/// Backspace was pressed this frame, as a key or as a text field's command
-/// (as the Mac's text system sends it).
-fn backspaced(c: *ui.Context) bool {
-    if (c.input.key == .backspace) return true;
-    for (c.input.ops) |op| switch (op) {
-        .command => |cmd| if (cmd == .delete_backward) return true,
-        else => {},
+/// Backspace was all the typing for `field` this frame, as a key or as a
+/// text field's command (as the Mac's text system sends it). A Backspace
+/// with other text or commands is left to the field: it may delete what
+/// was typed in the same frame.
+fn backspaced(c: *ui.Context, field: u64) bool {
+    const ops = c.input.opsFor(field);
+    if (ops.len == 0) return c.input.key == .backspace and c.input.chars.len == 0;
+    return ops.len == 1 and switch (ops[0]) {
+        .command => |cmd| cmd == .delete_backward,
+        else => false,
     };
-    return false;
 }
 
 /// The chips typed into `buffer`: those ended by a separator or a line's
