@@ -22,7 +22,7 @@ pub const Options = struct {
     thickness: f32 = 12,
     /// Between the parts, at the ring's middle, in points before `scale`.
     gap: f32 = 2,
-    /// Where no part is; null takes the track of the kit's progress bar.
+    /// Where no part is; null takes the track of the controls' progress bar.
     track: ?ui.Color = null,
     /// The parts are the whole ring, each its share of their sum, as a
     /// breakdown's; otherwise each is `value` of the ring (0 to 1).

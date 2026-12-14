@@ -15,7 +15,6 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const controls = @import("nanoui_controls");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
 
 const Pull = struct {
     title: []const u8,
@@ -34,7 +33,7 @@ const repos = [_]Repo{
     .{ .name = "nanoui", .pulls = &.{
         .{ .title = "Fix the scroll on a trackpad", .branch = "dev/88-scroll", .age = 1 },
         .{ .title = "Faster text layout", .branch = "dev/91-text", .age = 2, .failing = true },
-        .{ .title = "A dark theme for the kit's menus", .branch = "dev/92-menus", .age = 4 },
+        .{ .title = "A dark theme for the menus", .branch = "dev/92-menus", .age = 4 },
     } },
     .{ .name = "docs", .depth = 1, .pulls = &.{
         .{ .title = "A guide to the layout", .branch = "dev/12-layout", .age = 3 },
@@ -80,7 +79,7 @@ pub const Pulls = struct {
     started: bool = false,
 
     pub fn view(p: *Pulls, c: *ui.Context) void {
-        const t = kit.tokens(c);
+        const t = controls.custom.tokens(c);
         const page = ui.div(c).column().wFull().hFull().p(16).gap(12);
         defer page.end();
         {
@@ -88,8 +87,8 @@ pub const Pulls = struct {
             defer bar.end();
             ui.text(c, "Pull requests", .{ .size = 16, .weight = .semibold });
             ui.spacer(c);
-            if (kit.button(c, "Reload", .{ .size = .sm, .disabled = p.loading != .none }).clicked) p.start(c, .reload);
-            if (kit.button(c, "Load more", .{ .size = .sm, .disabled = p.loading != .none or p.shown == repos.len }).clicked) p.start(c, .more);
+            if (controls.button(c, "Reload", .{ .size = .sm, .disabled = p.loading != .none }).clicked) p.start(c, .reload);
+            if (controls.button(c, "Load more", .{ .size = .sm, .disabled = p.loading != .none or p.shown == repos.len }).clicked) p.start(c, .more);
         }
         {
             const bar = ui.div(c).row().wFull().itemsCenter().gap(16);
@@ -149,7 +148,7 @@ pub const Pulls = struct {
                     }
                     // Open after its detail for a tag counting the failing.
                     const box = g.headingOpen(.{ .title = repo.name, .detail = detail, .label = if (failing > 0) c.print("{s}, {s}, {d} failing", .{ repo.name, detail, failing }) else "" });
-                    if (failing > 0) kit.tag(c, c.print("{d} FAILING", .{failing}), .{ .status = .danger, .size = .xs, .pill = true });
+                    if (failing > 0) controls.pill(c, c.print("{d} FAILING", .{failing}), .{ .status = .danger, .size = .xs });
                     box.end();
                 },
                 .row => |r| {
@@ -204,7 +203,7 @@ fn flat(i: usize) controls.GridGroupItem {
 /// in a round well, the title, and with two lines how many fail under it.
 fn ownHeading(g: *controls.Grid, name: []const u8, detail: []const u8, failing: usize, two_lines: bool) void {
     const c = g.c;
-    const t = kit.tokens(c);
+    const t = controls.custom.tokens(c);
     const head = g.headingRow(.{ .title = name, .detail = detail, .label = if (failing > 0) c.print("{s}, {s}, {d} failing", .{ name, detail, failing }) else "" });
     defer head.box.end();
     {

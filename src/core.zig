@@ -4,7 +4,7 @@
 //! of these shows here, and the list is what to ask nanoui for: a text
 //! field's name, a description given again, giving a box the keyboard and
 //! where it was, whether the keyboard is in use, an icon's width, measuring
-//! text, a box's children, a field's typing taken, the hand for one box,
+//! text, a box's children, a field's typing taken, an input method's text and a command taken from the typing, the hand for one box,
 //! reduced motion read once. Not a control of its own.
 const std = @import("std");
 const nanoui = @import("nanoui");
@@ -122,6 +122,31 @@ pub fn wasStop(c: *const ui.Context, id: u64) bool {
 /// `field` when it names it, or names none (`Input.opsFor`).
 pub fn takeTyping(c: *ui.Context, field: u64) void {
     if (c.input.opsFor(field).len > 0) c.input.ops = &.{};
+}
+
+/// Whether the text field `field` holds text an input method is
+/// composing (nanoui's edit of it, `c.edits`).
+pub fn composing(c: *const ui.Context, field: u64) bool {
+    const edit = c.edits.get(field) orelse return false;
+    return edit.marked != null;
+}
+
+/// Takes op `i` out of this frame's typing (`c.input.ops`), so no text
+/// field sees it: a command a control answers. At either end it is sliced
+/// off, from the middle the rest is copied to the frame's arena; should
+/// that fail, it stays, and the field sees it too.
+pub fn dropOp(c: *ui.Context, i: usize) void {
+    const ops = c.input.ops;
+    if (i == 0) {
+        c.input.ops = ops[1..];
+    } else if (i == ops.len - 1) {
+        c.input.ops = ops[0..i];
+    } else {
+        const rest = c.alloc().alloc(ui.TextOp, ops.len - 1) catch return;
+        @memcpy(rest[0..i], ops[0..i]);
+        @memcpy(rest[i..], ops[i + 1 ..]);
+        c.input.ops = rest;
+    }
 }
 
 /// Shows the hand over what the pointer is on, or not.

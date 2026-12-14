@@ -4,8 +4,8 @@
 
 The charts draw what the caller keeps, a history or a few figures. What they share:
 
-- **Sizes:** `width` and `height` are a `ui.Length`, as `kit.progress`'s width is. `.fill`, the default width, takes the parent's width, or in a row the room the rest leaves, so a chart sits beside a label as is. A bar across (`breakdown`, `meter`, a bar list's bars) takes its `height` as a `ui.Length` too, in points before `scale` for most. Round charts (`donut`, `gauge`) take a `diameter`, as `size` is a `kit.Size` wherever a chart has one.
-- **Colors** come from the theme: bars and lines in its accent, tracks as the kit's progress bar's, legend labels muted. A `ramp` is a list of colors from the bottom to the top (or the first segment to the last), blended between, such as cool to hot; `rampColor` gives the color at a place on one, for a legend or a label in the same color.
+- **Sizes:** `width` and `height` are a `ui.Length`, as `progress`'s width is. `.fill`, the default width, takes the parent's width, or in a row the room the rest leaves, so a chart sits beside a label as is. A bar across (`breakdown`, `meter`, a bar list's bars) takes its `height` as a `ui.Length` too, in points before `scale` for most. Round charts (`donut`, `gauge`) take a `diameter`, as `size` is a `Size` wherever a chart has one.
+- **Colors** come from the theme: bars and lines in its accent, tracks as the controls' progress bar's, legend labels muted. A `ramp` is a list of colors from the bottom to the top (or the first segment to the last), blended between, such as cool to hot; `rampColor` gives the color at a place on one, for a legend or a label in the same color.
 - **Histories** (`trend`, `line`, `stat`) are oldest first. One kept in a ring, where a new reading takes the oldest's place, is read from its oldest reading with `head`, without copying it. With fewer readings than slots, they sit on the right.
 - **Scale:** every chart with a scale (`trend`, `line`, `bars` with `units`, `barList`) takes it the same way. `min` is the value at the bottom and `max` at the top, unless the data goes higher: then the top rises to it, so a quiet history doesn't fill the chart and a loud one isn't cut off. `fixed_max` keeps the top at `max`, and a null `max` takes the data's largest. `meter` and `gauge` take a `min` and `max` too, for a value in its own units. By default, a history's `max` (`trend`, `line`, a stat's `history_max`) is 1 and rises with the readings, `bars`' and `barList`'s is the largest value, and `meter`'s and `gauge`'s is a fixed 1.
 - **Lines at values:** `value_lines` (`ValueLine`) draws lines across at values, such as half or a limit, with a label each, behind the bars or lines.
@@ -13,9 +13,9 @@ The charts draw what the caller keeps, a history or a few figures. What they sha
 - **The scale in the result:** `Bars` and `Line` have `top` and `bottom`, and `trend` returns a `Trend` with the two: the values at the chart's top and bottom this frame, after the top rose or grew to a tick. Show the scale elsewhere with them ("peak 42 ms"), or place a value line at the top the next frame.
 - **Inspecting:** an `interactive` chart (`bars`, `line`, `trend`) follows the pointer, and takes the keyboard on a click or Tab: Left, Right, Home and End move on from the slot pointed at, until the pointer moves again; they are its own, used up even at an end. With nothing to point at, Tab passes it by. `current_slot` is the slot it points at: under the pointer, the bar it is over, or on a `line`, the nearest point as it is drawn, in from the chart's sides; call `tooltip` with what it shows, and the chart says it in a tooltip there and to a screen reader. It is adjustable to a screen reader: swiping up and down steps through its slots, saying each. Its keyboard ring is drawn as its plot's border: a border of the app's own around the plot is drawn over the ring, so set it only while `controls.custom.showRing(c, chart.focused)` is false, or put it on a box around the chart.
 - **Screen readers:** with a `label` ("CPU history"), a chart is one image, and its `value_text` ("62 °C, peak 81 °C") is what it shows; a meter and a gauge say their value, as a percentage on a range of 0 to 1 and as a figure on any other ("65"), unless given one ("65 °C"). Without a label, a chart is a decoration and is left out, unless it is interactive: then it is called its `chart_text` ("Chart"), so give it a label. A chart with `ticks` says its scale once, as its hint ("0 to 50 ms"), not each tick; an interactive one doesn't, as nanoui's adjustable elements take no hint, so say the scale in its `value_text` if it matters.
-- **Motion:** `breakdown`, `donut`, `gauge` and `meter` ease to new values, as the kit's progress bar does, unless the system asks for reduced motion.
+- **Motion:** `breakdown`, `donut`, `gauge` and `meter` ease to new values, as the controls' progress bar does, unless the system asks for reduced motion.
 - **Bad figures:** a part that is negative (where there is no room below zero) or not a number counts as nothing, a reading that is not a number or is infinite leaves its slot empty or breaks its line, and parts that add up to more than their bar are squeezed to fit. `gap = 0` means no gap and no seams on every chart that has one.
-- **`scale`** multiplies a chart's lengths for apps that zoom their layout with `c.setZoom`, as the grid's does: the kit has no sizes for charts. Without an axis, the room for a value line's or a tick's label over its line follows it, and a bar list's icons and rows' corners do too. Charts with text (`legend`, `barList`, `stat`) take the kit's `size` for it.
+- **`scale`** multiplies a chart's lengths for apps that zoom their layout with `c.setZoom`, as the grid's does: the type scale has no sizes for charts. Without an axis, the room for a value line's or a tick's label over its line follows it, and a bar list's icons and rows' corners do too. Charts with text (`legend`, `barList`, `stat`) take a `size` for it.
 
 ## trend
 
@@ -145,14 +145,14 @@ controls.gauge(c, score, .{ .ramp = &strength, .text = "B", .caption = "62 bits"
 
 ## stat
 
-A figure to read at a glance, in a tile: its label, the figure large, how it changed in a tag colored by its `change_status`, as the kit's, and a trend of its `history` under it.
+A figure to read at a glance, in a tile: its label, the figure large, how it changed in a tag colored by its `change_status`, and a trend of its `history` under it.
 
 ```zig
 controls.stat(c, "Requests", "12,480", .{ .change = "+8%", .change_status = .success, .history = per_minute });
 ```
 
-- `size` (`.md` by default) sizes the figure at twice the kit's text at that size. `card` is the tile's `Surface` (the theme's surface, border and radius by default), and `null` leaves it out.
-- At `.xs` without a tile, it is a compact reading: the label a caption, and the figure a point over the kit's text, for readings packed in rows with `flow`'s `stat`. `mono` writes the figure in the monospaced font.
+- `size` (`.md` by default) sizes the figure at twice the type scale's text at that size. `card` is the tile's `Surface` (the theme's surface, border and radius by default), and `null` leaves it out.
+- At `.xs` without a tile, it is a compact reading: the label a caption, and the figure a point over the type scale's text, for readings packed in rows with `flow`'s `stat`. `mono` writes the figure in the monospaced font.
 - `value_status` colors the figure in a status's shade that reads as text, for one that says how something stands: without a tile, a reading such as "Thermal: Degraded" in the warning color. `value_color` goes over it, used as given. `text_size` sets the figure's size in points, over `size`'s.
 - A label or detail too long for the stat's width is cut short and shows whole in a tooltip; with `wrap`, they wrap instead.
 - A row of stats shares it, each `.fill` wide; with the row's `itemsStretch`, the tiles are one height.

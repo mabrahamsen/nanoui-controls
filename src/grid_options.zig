@@ -185,9 +185,9 @@ pub const Options = struct {
     /// Null: no box.
     card: ?Surface = null,
     /// Multiplies the grid's lengths (widths, heights, gaps), for an app
-    /// that zooms its layout along with `c.setZoom`, which zooms text. The
-    /// kit sizes its controls with a `theme.Size`, as the pager does, but
-    /// has no sizes for a grid.
+    /// that zooms its layout along with `c.setZoom`, which zooms text. It
+    /// takes no `theme.Size`, unlike the pager: the type scale has no
+    /// sizes for a grid.
     scale: f32 = 1,
     /// How far the header and the rows start their cells in, in points
     /// before `scale`.

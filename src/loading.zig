@@ -2,7 +2,7 @@
 //! placeholder that breathes where content will be, in the controls' look.
 //! Each moves in steps, asking for the frame its next step is drawn in
 //! (`frameIn`): a spinner 10 frames a second, a progress bar not yet
-//! known 30, a placeholder 24, where the kit's draw a frame at every
+//! known 30, a placeholder 24, rather than a frame at every
 //! refresh of the display. A window waits for such a frame on every
 //! platform, whatever else asks for one later. Under Reduce Motion nothing
 //! moves, and they ask for no frames.

@@ -75,8 +75,8 @@ pub const dimmed = focus.dimmed;
 
 // The look.
 
-/// The window theme's colors as the controls name and use them: the
-/// kit's names (`surface`, `primary`, `muted_foreground`, `radius`).
+/// The window theme's colors as the controls name and use them
+/// (`surface`, `primary`, `muted`, `radius` and the rest).
 pub const tokens = theme.tokens;
 /// What `tokens` gives.
 pub const Tokens = theme.Tokens;

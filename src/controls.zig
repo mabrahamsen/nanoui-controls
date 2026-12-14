@@ -1,8 +1,6 @@
-//! Controls for nanoui that its kit doesn't have, written to the kit's
-//! conventions: a call in a frame, colored from the window's theme, with
-//! what the user changes (a sort, a selection) and the data drawn kept by
-//! the caller. Each uses only nanoui's public API, so it could move into
-//! nanoui's kit as is.
+//! Controls for nanoui apps, built on nanoui's core (`nanoui.ui`): each a
+//! call in a frame, colored from the window's theme, with what the user
+//! changes (a sort, a selection) and the data drawn kept by the caller.
 //!
 //!     const controls = @import("nanoui_controls");
 //!
@@ -10,11 +8,9 @@
 //!     _ = controls.trend(c, load, .{ .capacity = 60, .label = "CPU load" });
 
 const theme_mod = @import("theme.zig");
-/// A control's size, `xs` to `lg`: nanoui's kit's own type, so one value
-/// sizes the kit's controls and these.
+/// A control's size, `xs` to `lg`.
 pub const Size = theme_mod.Size;
-/// How something stands, neutral, info, success, warning or danger:
-/// nanoui's kit's own type, as `Size` is.
+/// How something stands: neutral, info, success, warning or danger.
 pub const Status = theme_mod.Status;
 
 const grid_mod = @import("grid.zig");

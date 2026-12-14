@@ -15,7 +15,6 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const controls = @import("nanoui_controls");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
 
 /// How many readings the histories keep, and how often one comes.
 const capacity = 60;
@@ -89,7 +88,7 @@ pub const Monitor = struct {
     const total = 24;
 
     pub fn view(m: *Monitor, c: *ui.Context) void {
-        const t = kit.tokens(c);
+        const t = controls.custom.tokens(c);
         if (m.running) {
             if (c.time >= m.next) {
                 m.tick();
@@ -280,7 +279,7 @@ pub const Monitor = struct {
 
 /// A chart's title, and what it reads at the end.
 fn section(c: *ui.Context, title: []const u8, reading: []const u8) void {
-    const t = kit.tokens(c);
+    const t = controls.custom.tokens(c);
     const row = ui.div(c).row().wFull().itemsCenter().pt(6);
     defer row.end();
     ui.text(c, title, .{ .size = 13, .weight = .semibold });
@@ -309,7 +308,7 @@ pub const Shelf = enum {
 /// Each chart once, or those on `shelf`, as figures that don't change:
 /// what each looks like, side by side, in the theme's colors.
 pub fn catalog(c: *ui.Context, shelf: Shelf) void {
-    const t = kit.tokens(c);
+    const t = controls.custom.tokens(c);
     const history = [_]f32{ 0.2, 0.35, 0.3, 0.5, 0.45, 0.7, 0.65, 0.9, 0.6, 0.8, 0.55, 0.75, 0.6, 0.7, 0.5, 0.65 };
     const other = [_]f32{ 0.1, 0.15, 0.2, 0.15, 0.3, 0.25, 0.4, 0.35, 0.3, 0.45, 0.4, 0.5, 0.45, 0.4, 0.35, 0.45 };
     const change = [_]f32{ 0.3, -0.2, 0.5, 0.1, -0.35, 0.2, -0.1, 0.4, -0.25, 0.15, 0.35, -0.05 };

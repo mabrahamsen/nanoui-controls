@@ -1,14 +1,13 @@
 //! A callout: an icon and text that wraps, in a box tinted in the icon's
 //! color, in the flow of a page: a warning, a finding, a rule met or not.
-//! The kit's `alert` with its title optional, the text in the theme's
-//! text color, and the icon, the tint and the box (`card`) the caller's to
-//! set.
+//! Its title is optional, the text in the theme's text color, and the
+//! icon, the tint and the box (`card`) the caller's to set.
 //!
 //!     controls.callout(c, "That folder doesn't exist.", .{ .status = .warning });
 //!     if (controls.callout(c, "The server stopped.", .{ .status = .danger, .closable = true })) dismissed = true;
 //!
 //!     var r = controls.calloutOpen(c, "Couldn't reach the server.", .{ .status = .danger, .closable = true });
-//!     if (kit.button(c, "Retry", .{ .size = .sm }).clicked) retry();
+//!     if (controls.button(c, "Retry", .{ .size = .sm }).clicked) retry();
 //!     if (r.end()) dismissed = true;
 const std = @import("std");
 const nanoui = @import("nanoui");
@@ -22,8 +21,8 @@ const surface = @import("surface.zig");
 const Surface = surface.Surface;
 
 pub const Options = struct {
-    /// The color and icon, as the kit's statuses; neutral takes the
-    /// theme's accent and an info icon.
+    /// The color and icon; neutral takes the theme's accent and an info
+    /// icon.
     status: theme.Status = .neutral,
     /// The icon's, the tint's and the border's color, over the status's.
     color: ?ui.Color = null,
@@ -52,8 +51,8 @@ pub const Options = struct {
     /// The icon by the text's first line (`top`), or its middle; null is
     /// the top with a title, else the middle.
     icon_align: ?enum { top, middle } = null,
-    /// The text's size, as the kit's alert: the kit's text at that size.
-    /// nanoui's zoom scales it; `scale` doesn't.
+    /// The text's size on the type scale. nanoui's zoom scales it;
+    /// `scale` doesn't.
     size: theme.Size = .sm,
     /// The text's size in points, over `size`'s.
     text_size: ?f32 = null,
@@ -127,7 +126,7 @@ pub fn calloutOpen(c: *ui.Context, text: []const u8, opts: Options) CalloutOpen 
         .color = col,
         .scale = k,
     }).row();
-    // With a title, the icon stays by it, as the kit's alert's does.
+    // With a title, the icon stays by it, at the top.
     const top = if (opts.icon_align) |a| a == .top else opts.title.len > 0;
     r = if (top) r.itemsStart() else r.itemsCenter();
     ui.icon(c, icon, .{ .size = opts.icon_size * k, .color = opts.icon_color orelse col });

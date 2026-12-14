@@ -1,5 +1,5 @@
-//! nanoui-controls: controls for nanoui apps that nanoui's kit doesn't
-//! have. An app adds it with `zig fetch --save` and imports the module:
+//! nanoui-controls: controls for nanoui apps, built on nanoui's
+//! core. An app adds it with `zig fetch --save` and imports the module:
 //!
 //!     const controls = b.dependency("nanoui_controls", .{ .target = target, .optimize = optimize });
 //!     exe.root_module.addImport("nanoui_controls", controls.module("nanoui_controls"));

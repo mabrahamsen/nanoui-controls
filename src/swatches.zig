@@ -2,7 +2,7 @@
 //! tooltip and to a screen reader. The row is as wide as its colors and
 //! runs past a narrower parent; with `wrap`, it takes its parent's width
 //! and wraps onto more rows instead. The chosen one, kept by the caller as
-//! the kit's radio group keeps its option, is ringed. A click chooses one;
+//! an index, is ringed. A click chooses one;
 //! so do Left, Right, Home and End while the row has the keyboard, which
 //! it takes as the grid does: from a click, from Tab, or from
 //! `c.focusNext` just before it. Up and Down move as Left and Right in
@@ -29,7 +29,7 @@ pub const Swatch = struct {
 };
 
 pub const Options = struct {
-    /// The swatches' size, in step with the kit's controls at it.
+    /// The swatches' size, in step with the controls' height at it.
     size: theme.Size = .md,
     /// Between the swatches, in points before `scale`.
     gap: f32 = 6,
@@ -144,7 +144,7 @@ const palette = [_]Swatch{
 const Picker = struct {
     chosen: ?usize = null,
     changes: usize = 0,
-    /// Changes that set `c.changed`, as the kit's controls do.
+    /// Changes that set `c.changed`, as a control's changes do.
     marked: usize = 0,
     /// Frames that set `c.changed` at all.
     redrawn: usize = 0,

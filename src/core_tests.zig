@@ -123,6 +123,37 @@ test "an input method's text taken from a field doesn't reach it" {
     try std.testing.expectEqualStrings("ab", x.buf.text());
 }
 
+test "a field composing is told, and an op taken from the typing reaches no field" {
+    const T = struct {
+        buf: ui.TextBuffer = .{},
+        drop: ?usize = null,
+        composing: bool = false,
+        fn view(x: *@This(), c: *ui.Context) void {
+            if (x.drop) |i| if (i < c.input.ops.len) core.dropOp(c, i);
+            _ = ui.textField(c, &x.buf, .{ .width = .{ .px = 100 } });
+            x.composing = core.composing(c, x.buf.last_id);
+        }
+    };
+    var x: T = .{};
+    defer x.buf.deinit();
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 200, .height = 80 });
+    defer t.deinit();
+    t.settle(1);
+    t.click(50, 10);
+    t.settle(1);
+    t.textOps(&.{.{ .set_marked = .{ .text = "に", .sel_start = 3, .sel_len = 0 } }});
+    try std.testing.expect(x.composing);
+    t.textOps(&.{.{ .insert = "日" }});
+    try std.testing.expect(!x.composing);
+    x.drop = 1;
+    t.textOps(&.{ .{ .insert = "a" }, .{ .insert = "b" }, .{ .insert = "c" } });
+    try std.testing.expectEqualStrings("日ac", x.buf.text());
+    x.drop = 0;
+    t.textOps(&.{ .{ .insert = "d" }, .{ .insert = "e" } });
+    try std.testing.expectEqualStrings("日ace", x.buf.text());
+}
+
 test "a symbol's width is nanoui's, and a name it doesn't know has none" {
     var t: ui.Tester = undefined;
     const T = struct {

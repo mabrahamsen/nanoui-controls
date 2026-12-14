@@ -18,7 +18,7 @@ const design = @import("design.zig");
 const parts = @import("parts.zig");
 
 pub const Options = struct {
-    /// As the kit's tag: a point under the kit's text at that size.
+    /// A point under the type scale's text at that size.
     size: theme.Size = .xs,
     /// The size in points, over `size`'s.
     text_size: ?f32 = null,

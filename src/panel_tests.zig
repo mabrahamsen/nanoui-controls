@@ -4,7 +4,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
-const kit = nanoui.kit;
+const buttons = @import("buttons.zig");
 const panel = @import("panel.zig").panel;
 const parts = @import("parts.zig");
 const Options = @import("panel.zig").Options;
@@ -25,7 +25,7 @@ const Pane = struct {
         x.box = p.index;
         if (!x.folds or x.open) {
             ui.text(c, "Keep 10 snapshots", .{});
-            if (kit.button(c, "Prune", .{ .size = .sm }).clicked) x.clicks += 1;
+            if (buttons.button(c, "Prune", .{ .size = .sm }).clicked) x.clicks += 1;
         }
         p.end();
     }

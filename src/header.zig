@@ -32,11 +32,11 @@ pub const Options = struct {
     subtitle: []const u8 = "",
     /// The subtitle in the monospaced font, for a path or a host.
     subtitle_mono: bool = false,
-    /// The tile's color, as the kit's statuses; neutral takes the theme's
-    /// accent. `color` goes over it.
+    /// The tile's color; neutral takes the theme's accent. `color` goes
+    /// over it.
     status: theme.Status = .neutral,
     color: ?ui.Color = null,
-    /// The title's size: the kit's text at `size` and two points;
+    /// The title's size: the type scale's text at `size` and two points;
     /// `text_size` in points, over it. The subtitle is three points under
     /// the title.
     size: theme.Size = .md,

@@ -1,13 +1,13 @@
 //! A pill: a short label in a box tinted in its color, led by a glowing
 //! dot or an icon if wanted. A capsule for a status ("● LIVE", "3
 //! FAILED"); a box at least as wide as it is tall for a badge ("P",
-//! "ROSETTA"). The kit's `tag` with a lead, a tooltip, a height, and the
-//! tint's strength to set.
+//! "ROSETTA"). A lead, a tooltip, a height, and the tint's strength are
+//! the caller's to set.
 //!
 //!     controls.pill(c, "LIVE", .{ .status = .success, .lead = .{ .dot = .{} } });
 //!     controls.pill(c, "P", .{ .shape = .box, .tooltip = "Performance cores" });
 //!     const p = controls.pillOpen(c, "BREACHES?", .{ .lead = .{ .icon = .{ .name = "network" } } });
-//!     if (kit.button(c, "Check", .{ .size = .xs, .variant = .ghost }).clicked) check();
+//!     if (controls.button(c, "Check", .{ .size = .xs, .variant = .ghost }).clicked) check();
 //!     p.end();
 const std = @import("std");
 const nanoui = @import("nanoui");
@@ -39,7 +39,7 @@ pub const Shape = enum {
 };
 
 pub const Options = struct {
-    /// The color, as the kit's statuses; neutral takes the theme's accent.
+    /// The color; neutral takes the theme's accent.
     status: theme.Status = .neutral,
     /// The label's, the tint's and the border's color, over the status's.
     /// A status's own color is the tint's and the border's, and the label
@@ -47,8 +47,8 @@ pub const Options = struct {
     color: ?ui.Color = null,
     lead: Lead = .none,
     shape: Shape = .capsule,
-    /// The label's size, as the kit's tag: a point under the kit's text at
-    /// that size. Its padding, gap and corners follow it.
+    /// The label's size: a point under the type scale's text at that
+    /// size. Its padding, gap and corners follow it.
     size: theme.Size = .xs,
     /// The label's size in points, over `size`'s; the lengths still follow
     /// `size`.
@@ -150,8 +150,7 @@ pub const Lengths = struct {
 };
 
 /// The lengths a pill with `opts` is drawn at, each set in `opts` or
-/// following its `size`, as the kit's tag's padding follows its text: to
-/// measure a pill before drawing it.
+/// following its `size`: to measure a pill before drawing it.
 pub fn lengths(opts: Options) Lengths {
     // 1 at `.xs`, the size the lengths were drawn for.
     const f = design.text(opts.size) / design.text(theme.Size.xs);

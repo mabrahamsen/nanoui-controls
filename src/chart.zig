@@ -1,5 +1,5 @@
-//! What the charts share: their part of a bar, ramps of colors, the
-//! kit's track, lines at values and an axis for them and their ticks
+//! What the charts share: their part of a bar, ramps of colors, a
+//! track's color, lines at values and an axis for them and their ticks
 //! (`ticks.zig`), texts under a chart, and inspecting a chart's slots
 //! with the pointer and the keys, with a tooltip. Not a control of its
 //! own.
@@ -53,7 +53,8 @@ pub fn weighted(div: ui.Div, v: f32) ui.Div {
 /// `l` with its points times `k`.
 pub const scaled = @import("surface.zig").scaled;
 
-/// The track of the kit's progress bar, for where no part is.
+/// A track's color, for where no part is: the hovered surface toward
+/// the border, as under the controls' progress bar.
 pub fn track(c: *ui.Context) ui.Color {
     const t = theme.tokens(c);
     return t.surface_hover.mix(t.border, design.wash.track);

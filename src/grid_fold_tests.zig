@@ -5,7 +5,8 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
+const buttons = @import("buttons.zig");
+const pill_mod = @import("pill.zig");
 const g_mod = @import("grid.zig");
 const grid = g_mod.grid;
 const Column = g_mod.Column;
@@ -48,9 +49,9 @@ const Repos = struct {
                         var open = head;
                         open.label = c.print("{s}, 1 new", .{names[h.group]});
                         const box = g.headingOpen(open);
-                        kit.tag(c, "1 NEW", .{ .status = .info, .size = .xs, .pill = true });
+                        pill_mod.pill(c, "1 NEW", .{ .status = .info });
                         ui.key(c, names[h.group]);
-                        if (kit.button(c, "Go", .{ .size = .xs }).clicked) x.pressed += 1;
+                        if (buttons.button(c, "Go", .{ .size = .xs }).clicked) x.pressed += 1;
                         box.end();
                     } else g.heading(head);
                     if (x.cells and g.cellAt(1)) ui.text(c, "total", .{});

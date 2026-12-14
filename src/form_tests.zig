@@ -4,6 +4,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const form_mod = @import("form.zig");
 const form = form_mod.form;
 
@@ -79,19 +80,19 @@ test "labels can sit at the column's end" {
     try std.testing.expectApproxEqAbs(host.x + host.w, label.x + label.w, 0.5);
 }
 
-test "rows are at least the kit's height for the form's size" {
+test "rows are at least the scale's height for the form's size" {
     var x: Fixture(twoProperties) = .{};
     var t: ui.Tester = undefined;
     try start(&x, &t);
     defer t.deinit();
     const step = t.findText("2.3.093").?.y - t.findText("studio.local").?.y;
-    try std.testing.expectApproxEqAbs(theme.Size.md.height() + 4, step, 0.5);
+    try std.testing.expectApproxEqAbs(design.height(.md) + 4, step, 0.5);
     x.opts = .{ .size = .xs, .row_lines = true };
     t.settle(1);
     // A line between them, a point high, with the rows' gap above and
     // below it.
     const lined = t.findText("2.3.093").?.y - t.findText("studio.local").?.y;
-    try std.testing.expectApproxEqAbs(theme.Size.xs.height() + 4 + 1 + 4, lined, 0.5);
+    try std.testing.expectApproxEqAbs(design.height(.xs) + 4 + 1 + 4, lined, 0.5);
 }
 
 fn hinted(f: *form_mod.Form, _: *ui.Context) void {

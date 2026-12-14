@@ -18,14 +18,13 @@ const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const labels = @import("labels.zig");
-const kit = nanoui.kit;
-const picker = kit.picker;
 const parts = @import("parts.zig");
 const focus = @import("focus.zig");
 const surface = @import("surface.zig");
 const shape_mod = @import("shape.zig");
 const measure = @import("measure.zig");
 const match = @import("command_palette_match.zig");
+const keys_mod = @import("command_palette_keys.zig");
 const Surface = surface.Surface;
 
 /// The palette, kept by the caller.
@@ -39,10 +38,10 @@ pub const CommandPalette = struct {
     // The rest is the palette's own.
     /// The highlighted item, by its id, and its place among the items
     /// that can be chosen, where the highlight goes if the item goes.
-    active: ?picker.Id = null,
+    active: ?u64 = null,
     place: usize = 0,
     /// An input method's composition in the query.
-    composition: picker.Composition = .{},
+    composition: keys_mod.Composition = .{},
     /// Drawn in the last frame, open or fading out.
     drawn: bool = false,
     /// Open as the last frame ended: the frame it opens and the frame it
@@ -138,7 +137,7 @@ pub const Options = struct {
     /// rounder than the theme's, a shadow, 560 points wide, narrower in a
     /// narrow window. A width in points is multiplied by `scale`.
     card: Surface = .{},
-    /// The text's size, as the kit's: the title's; the query's a point
+    /// The text's size on the type scale: the title's; the query's a point
     /// larger, and the detail's and the groups' smaller.
     size: theme.Size = .md,
     /// The footer's words after its keys; all three empty leave the
@@ -151,7 +150,7 @@ pub const Options = struct {
     scale: f32 = 1,
 };
 
-/// Over popovers and the kit's dialogs, under toasts and tooltips.
+/// Over popovers (layer 20), under toasts and tooltips.
 const layer_dim = design.layer.dim;
 const layer_panel = design.layer.palette;
 
@@ -173,18 +172,9 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
 
     // The keys, before the query takes them. While an input method
     // composes, Return, Escape, Up and Down are its own.
-    var intent: ?picker.Intent = null;
-    var page: ?picker.Step = null;
+    var intent: ?keys_mod.Intent = null;
     if (live) {
-        const typing = palette.composition.begin(c);
-        if (!typing.composing()) {
-            intent = picker.keys(c, .{ .consume = true });
-            focus.keysOf(c, &.{ .page_up, .page_down });
-            if (c.input.key == .page_up or c.input.key == .page_down) {
-                page = if (c.input.key == .page_up) .previous else .next;
-                c.input.key = null;
-            }
-        }
+        if (!palette.composition.begin(c)) intent = keys_mod.keys(c);
         keepTab(c);
     }
 
@@ -233,7 +223,7 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
         const at = core.nextIndex(c);
         _ = ui.textField(c, &palette.query, .{ .placeholder = opts.placeholder, .width = .fill, .size = text + 1, .bare = true });
         if (core.made(c, at) and opts.label.len > 0) core.rename(c, at, opts.label);
-        if (live) _ = palette.composition.end(c, &palette.query);
+        if (live) palette.composition.end(c, &palette.query);
     }
     rule(c);
 
@@ -243,14 +233,14 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
     palette.asked = asked;
 
     // The rows' ids, and those of the rows that can be chosen, in order.
-    const ids = c.alloc().alloc(picker.Id, listed.rows.len) catch return null;
-    const choosable = c.alloc().alloc(picker.Id, listed.rows.len) catch return null;
+    const ids = c.alloc().alloc(u64, listed.rows.len) catch return null;
+    const choosable = c.alloc().alloc(u64, listed.rows.len) catch return null;
     var n_choosable: usize = 0;
     if (std.debug.runtime_safety) checkIds(c, items);
     for (ids, listed.rows, 0..) |*id, i, r| {
         id.* = idOf(items[i]);
         // Two items alike are told apart by their order.
-        if (items[i].id == null) while (std.mem.indexOfScalar(picker.Id, ids[0..r], id.*) != null) {
+        if (items[i].id == null) while (std.mem.indexOfScalar(u64, ids[0..r], id.*) != null) {
             id.* +%= 1;
         };
         if (!items[i].disabled) {
@@ -262,29 +252,23 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
     if (fresh) palette.active = null;
     // The highlighted item gone or disabled as Enter is pressed: Enter is
     // taken, and the highlight it moved to shows before the next one acts.
-    const lost = picker.reconcile(&palette.active, ok, if (fresh) .first else .{ .position = palette.place }) and !fresh;
+    const lost = keys_mod.keep(&palette.active, ok, if (fresh) 0 else palette.place) and !fresh;
     if (lost) c.changed = true;
 
     var chosen: ?usize = null;
     var moved = false;
     if (intent) |i| switch (i) {
-        .next, .previous => {
-            _ = picker.step(&palette.active, ok, if (i == .next) .next else .previous, .wrap);
+        .choose => if (!lost) if (palette.active) |id| {
+            chosen = listed.rows[keys_mod.placeOf(id, ids).?];
+        },
+        .close => palette.open = false,
+        else => {
+            keys_mod.move(&palette.active, ok, i, @max(opts.max_rows, 2) - 1);
             moved = true;
+            c.changed = true;
         },
-        .activate => if (!lost) if (palette.active) |id| {
-            chosen = listed.rows[std.mem.indexOfScalar(picker.Id, ids, id).?];
-        },
-        .dismiss => palette.open = false,
     };
-    if (page) |dir| if (ok.len > 0) {
-        const at = picker.indexOf(palette.active, ok) orelse 0;
-        const by = @max(opts.max_rows, 2) - 1;
-        palette.active = ok[if (dir == .next) @min(at + by, ok.len - 1) else at -| by];
-        moved = true;
-    };
-    palette.place = picker.indexOf(palette.active, ok) orelse 0;
-    if (moved) c.changed = true;
+    palette.place = keys_mod.placeOf(palette.active, ok) orelse 0;
 
     const pointer: [2]f32 = .{ c.input.mouse.x, c.input.mouse.y };
     const pointer_moved = !opening and !std.meta.eql(pointer, palette.pointer);
@@ -335,7 +319,7 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
             if (!listed.typed and startsGroup(items, listed.rows, r)) heading(c, items[i].group, head_h, text, k);
             const item = items[i];
             const on = palette.active == id;
-            picker.rowKey(c, 0, id);
+            ui.key(c, c.print("command-palette-row:{x}", .{id}));
             var b = ui.div(c).row().wFull().h(row_h).itemsCenter().gap(10 * k).px(10 * k).rounded(shape_mod.corner(t.radius - 1) * k).control();
             if (on) b = b.bg(t.surface_hover);
             if (item.disabled) b = b.opacity(focus.dimmed);
@@ -359,7 +343,7 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
             if (!live or item.disabled) continue;
             if (it.hovered and pointer_moved and !on) {
                 palette.active = id;
-                palette.place = picker.indexOf(id, ok) orelse palette.place;
+                palette.place = keys_mod.placeOf(id, ok) orelse palette.place;
                 c.changed = true;
             }
             if (it.clicked) chosen = i;
@@ -430,7 +414,7 @@ fn startsGroup(items: []const Item, rows: []const usize, r: usize) bool {
 
 /// An item's id, from its `id` or else its texts: the same item has it
 /// however the list is filtered or ordered.
-fn idOf(item: Item) picker.Id {
+fn idOf(item: Item) u64 {
     if (item.id) |id| return std.hash.Wyhash.hash(0x636d6469, std.mem.asBytes(&id));
     var h = std.hash.Wyhash.init(0x636d64);
     h.update(item.group);

@@ -5,7 +5,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
-const kit = nanoui.kit;
+const buttons = @import("buttons.zig");
 const callout_mod = @import("callout.zig");
 const callout = callout_mod.callout;
 const calloutOpen = callout_mod.calloutOpen;
@@ -25,7 +25,7 @@ const Page = struct {
         x.box = @intCast(c.nodes.items.len);
         if (x.open) {
             var r = calloutOpen(c, x.text, x.opts);
-            if (kit.button(c, "Retry", .{ .size = .sm }).clicked) x.retried += 1;
+            if (buttons.button(c, "Retry", .{ .size = .sm }).clicked) x.retried += 1;
             if (r.end()) x.closed += 1;
         } else if (callout(c, x.text, x.opts)) x.closed += 1;
     }

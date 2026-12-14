@@ -4,7 +4,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
-const kit = nanoui.kit;
+const buttons = @import("buttons.zig");
 const strip_mod = @import("tab_strip.zig");
 const choices_mod = @import("choices.zig");
 const Choice = choices_mod.Choice;
@@ -28,7 +28,7 @@ const Tabs = struct {
         defer root.end();
         if (x.open) {
             var s = strip_mod.tabStripOpen(c, &tabs, &x.index, .{});
-            if (kit.button(c, "Manage", .{ .size = .xs }).clicked) x.managed += 1;
+            if (buttons.button(c, "Manage", .{ .size = .xs }).clicked) x.managed += 1;
             if (s.end()) x.changes += 1;
         } else if (strip_mod.tabStrip(c, &tabs, &x.index, .{ .label = "Views" })) x.changes += 1;
     }
@@ -341,7 +341,7 @@ const Spaced = struct {
         defer root.end();
         var s = strip_mod.tabStripOpen(c, &Many.tabs, &x.index, .{});
         ui.spacer(c);
-        _ = kit.button(c, "Manage", .{ .size = .xs });
+        _ = buttons.button(c, "Manage", .{ .size = .xs });
         _ = s.end();
         x.asked = c.changed;
     }

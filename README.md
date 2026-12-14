@@ -3,7 +3,7 @@
 [![CI](https://github.com/mabrahamsen/nanoui-controls/actions/workflows/ci.yml/badge.svg)](https://github.com/mabrahamsen/nanoui-controls/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Controls for [nanoui](https://github.com/justrach/nanoui) apps that nanoui's own kit (`nanoui.kit`) doesn't have. They follow the kit's conventions: each is a call in a frame, styled from the app's theme, with what the user changes kept by the caller.
+Controls for [nanoui](https://github.com/justrach/nanoui) apps, built on nanoui's core (`nanoui.ui`). Each is a call in a frame, styled from the app's theme, with what the user changes kept by the caller.
 
 | Control | What it does |
 |---|---|

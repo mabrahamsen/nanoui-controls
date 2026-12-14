@@ -29,7 +29,7 @@ pub fn statusColor(t: theme.Tokens, status: theme.Status, color: ?ui.Color, neut
 }
 
 /// The contrast text needs over what is behind it, as WCAG asks of text
-/// at the kit's sizes.
+/// at the controls' sizes.
 pub const text_contrast: f32 = 4.5;
 
 /// `fill` for a box filled with a color with `words` on it: as given
@@ -96,7 +96,7 @@ fn luminance(col: ui.Color) f32 {
 
 /// A status's icon, named as nanoui draws it everywhere: its own icons,
 /// where there are no SF Symbols, have no filled info or danger symbol,
-/// which `kit.statusIcon` names.
+/// so those two are outlined.
 pub fn statusIcon(status: theme.Status) []const u8 {
     return switch (status) {
         .neutral, .info => "info.circle",

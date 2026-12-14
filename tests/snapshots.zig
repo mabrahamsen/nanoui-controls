@@ -12,11 +12,12 @@ const nanoui = @import("nanoui");
 const controls = @import("nanoui_controls");
 const options = @import("snapshot_options");
 const ui = nanoui.ui;
-const kit = nanoui.kit;
 
 const sans = @embedFile("fonts/DejaVuSans.ttf");
 const sans_bold = @embedFile("fonts/DejaVuSans-Bold.ttf");
 const mono = @embedFile("fonts/DejaVuSansMono.ttf");
+
+const every_choices = [_]controls.Choice{ .{ .label = "Hour" }, .{ .label = "Day" }, .{ .label = "Week" } };
 
 const Files = struct {
     sort: controls.GridSort = .{ .column = 2, .descending = true },
@@ -88,7 +89,7 @@ const Files = struct {
         while (g.next()) |row| {
             const file = files[row.index];
             if (g.cellAt(0)) ui.text(c, file[0], .{});
-            if (g.cellAt(1)) ui.text(c, file[1], .{ .color = kit.tokens(c).muted, .truncate = .ellipsis });
+            if (g.cellAt(1)) ui.text(c, file[1], .{ .color = controls.custom.tokens(c).muted, .truncate = .ellipsis });
             if (g.cellAt(2)) ui.text(c, file[2], .{ .mono = true });
         }
         g.end();
@@ -332,7 +333,7 @@ const Charts = struct {
     const heat = [_]ui.Color{ .hex(0x22d3ee), .hex(0xfbbf24), .hex(0xfb7185) };
 
     fn view(_: *Charts, c: *ui.Context) void {
-        const t = kit.tokens(c);
+        const t = controls.custom.tokens(c);
         const root = ui.div(c).column().sizeFull().p(12).gap(10);
         defer root.end();
         {
@@ -372,7 +373,7 @@ const MoreCharts = struct {
     };
 
     fn view(_: *MoreCharts, c: *ui.Context) void {
-        const t = kit.tokens(c);
+        const t = controls.custom.tokens(c);
         const root = ui.div(c).column().sizeFull().p(12).gap(10);
         defer root.end();
         var l = controls.line(c, &.{ .{ .values = &cpu, .area = 0.15 }, .{ .values = &gpu, .color = t.success } }, .{ .capacity = 12, .height = .{ .px = 56 }, .value_lines = &.{.{ .value = 0.5, .label = "50%" }} });
@@ -405,7 +406,7 @@ const Inspected = struct {
     const read = [_]f32{ 0.2, 0.35, 0.3, 0.5, 0.45, 0.7, 0.65, 0.9, 0.6, 0.8, 0.55, 0.75 };
 
     fn view(_: *Inspected, c: *ui.Context) void {
-        const t = kit.tokens(c);
+        const t = controls.custom.tokens(c);
         const root = ui.div(c).column().sizeFull().p(12).gap(16);
         defer root.end();
         ui.div(c).h(24).end();
@@ -437,7 +438,7 @@ const Sidebars = struct {
     fn view(x: *Sidebars, c: *ui.Context) void {
         const root = ui.div(c).row().sizeFull().p(8).gap(8);
         defer root.end();
-        for ([_]kit.Size{ .sm, .md }, 0..) |size, i| {
+        for ([_]controls.Size{ .sm, .md }, 0..) |size, i| {
             ui.keyInt(c, i);
             const col = ui.div(c).column().wFull().hFull();
             defer col.end();
@@ -583,13 +584,13 @@ test "lines, a donut, a list of bars and stats, light and dark" {
     try expectView("charts-more-dark", .init(&x, MoreCharts.view), .{ .height = 290, .dark = true });
 }
 
-/// A form: a heading, rows of the kit's controls with a hint and an
-/// error, and properties under a second heading; swatches in a row, one
+/// A form: a heading, rows of a slider and a choice with a hint and
+/// an error, and properties under a second heading; swatches in a row, one
 /// chosen.
 const Forms = struct {
     grouped: bool = false,
-    keep: f64 = 10,
-    every: ?usize = 1,
+    keep: f32 = 10,
+    every: usize = 1,
     notify: bool = true,
     color: ?usize = 2,
     const colors = [_]controls.Swatch{
@@ -607,12 +608,12 @@ const Forms = struct {
         f.heading("Snapshots", .{ .description = "How many to keep, and how often." });
         {
             const r = f.row("Keep latest", .{ .hint = "Snapshots to keep, newest first." });
-            _ = kit.numberInput(c, &x.keep, .{ .min = 1, .width = 110 });
+            _ = ui.slider(c, &x.keep, .{ .min = 1, .max = 100, .width = .{ .px = 110 } });
             r.end();
         }
         {
             const r = f.row("Every", .{ .err = "Too often for this disk.", .required = true });
-            _ = kit.select(c, "every", &.{ "Hour", "Day", "Week" }, &x.every, .{ .width = 110 });
+            _ = controls.segmented(c, &every_choices, &x.every, .{ .size = .sm });
             r.end();
         }
         {
@@ -627,7 +628,7 @@ const Forms = struct {
     }
 };
 
-test "a form with kit controls, a hint, an error, swatches and properties, light and dark" {
+test "a form with a slider and a choice, a hint, an error, swatches and properties, light and dark" {
     var x: Forms = .{};
     try expectView("form", .init(&x, Forms.view), .{ .height = 340 });
     try expectView("form-dark", .init(&x, Forms.view), .{ .height = 340, .dark = true });
@@ -645,7 +646,7 @@ test "a form's sections in cards, light and dark" {
 const SettingsPane = struct {
     card: controls.Surface = .{},
     on: bool = true,
-    every: ?usize = 1,
+    every: usize = 1,
     advanced: bool = false,
 
     fn view(x: *SettingsPane, c: *ui.Context) void {
@@ -660,7 +661,7 @@ const SettingsPane = struct {
         }
         {
             const r = f.row("Every", .{ .hint = "While the computer is awake." });
-            _ = kit.select(c, "every", &.{ "Hour", "Day", "Week" }, &x.every, .{ .width = 100 });
+            _ = controls.segmented(c, &every_choices, &x.every, .{ .size = .sm });
             r.end();
         }
         f.note("Snapshots older than a year are kept monthly.");
@@ -671,7 +672,7 @@ const SettingsPane = struct {
         f.heading("Danger zone", .{ .status = .danger });
         {
             const r = f.row("Snapshots", .{});
-            _ = kit.button(c, "Delete all", .{ .variant = .danger, .size = .sm });
+            _ = controls.button(c, "Delete all", .{ .variant = .danger, .size = .sm });
             r.end();
         }
         f.end();
@@ -696,7 +697,7 @@ const Gauges = struct {
     const strength = [_]ui.Color{ .hex(0xf43f5e), .hex(0xfb923c), .hex(0xfacc15), .hex(0xa3e635), .hex(0x34d399) };
 
     fn view(_: *Gauges, c: *ui.Context) void {
-        const t = kit.tokens(c);
+        const t = controls.custom.tokens(c);
         const root = ui.div(c).column().sizeFull().p(12);
         defer root.end();
         var f = controls.flow(c, 104, .{ .gap = 12 });
@@ -786,7 +787,7 @@ const OwnHeadings = struct {
     selected: ?usize = 2,
 
     fn view(x: *OwnHeadings, c: *ui.Context) void {
-        const t = kit.tokens(c);
+        const t = controls.custom.tokens(c);
         const root = ui.div(c).column().sizeFull().p(8);
         defer root.end();
         const gs = controls.GridGroups.init(c, &Grouped.groups, &x.open, .{});
@@ -920,7 +921,7 @@ test "a grid in a card, its two lines semibold over mono, light and dark" {
 /// of meters, stats with units, a detail and loading, a fitted legend
 /// with swatches, and meters rounded at their ends and in zones.
 fn richerCharts(_: *u8, c: *ui.Context) void {
-    const t = kit.tokens(c);
+    const t = controls.custom.tokens(c);
     const heat = [_]ui.Color{ .hex(0x22d3ee), .hex(0xfbbf24), .hex(0xfb7185) };
     const load = [_]f32{ 22, 35, 30, 58, 64, 41, 77, 92, 70 };
     const root = ui.div(c).column().sizeFull().p(10).gap(10);
@@ -1061,8 +1062,8 @@ const Tagged = struct {
         while (g.next()) |row| switch (gs.at(row.index)) {
             .heading => |h| {
                 const box = g.headingOpen(.{ .title = names[h.group], .detail = c.print("{d}", .{groups[h.group].size}) });
-                if (h.group == 0) kit.tag(c, "2 OVERDUE", .{ .status = .warning, .size = .xs, .pill = true });
-                kit.tag(c, "1 NEW", .{ .status = .info, .size = .xs, .pill = true });
+                if (h.group == 0) controls.pill(c, "2 OVERDUE", .{ .status = .warning });
+                controls.pill(c, "1 NEW", .{ .status = .info });
                 box.end();
             },
             .row => |r| {
@@ -1117,7 +1118,7 @@ const Totals = struct {
                 g.cell();
                 ui.text(c, files[i], .{ .size = 13, .truncate = .ellipsis });
                 g.cell();
-                ui.text(c, if (i == 2) "Installer" else "Archive", .{ .size = 13, .color = kit.tokens(c).muted });
+                ui.text(c, if (i == 2) "Installer" else "Archive", .{ .size = 13, .color = controls.custom.tokens(c).muted });
                 g.cell();
                 ui.text(c, sizes[i], .{ .size = 13 });
             },
@@ -1165,7 +1166,7 @@ test "sidebars whose counts are loading, light and dark" {
 /// Bars with a baseline and a fade, quiet readings still showing, and
 /// stats keyed to their series.
 fn keyedCharts(_: *u8, c: *ui.Context) void {
-    const t = kit.tokens(c);
+    const t = controls.custom.tokens(c);
     const read = [_]f32{ 0, 0.4, 2.1, 0, 0, 3.2, 1.1, 0, 0.2, 2.6, 4.1, 0.8 };
     const write = [_]f32{ 0, 0, 0.6, 0.3, 0, 1.2, 0, 0, 0, 0.9, 1.4, 0.2 };
     const root = ui.div(c).column().sizeFull().p(10).gap(10);
@@ -1193,7 +1194,7 @@ test "bars with a baseline and a fade, and stats with a key, light and dark" {
 /// labelled inside, a value line in a tick's place; and a trend from a
 /// min above zero, its axis at its end.
 fn tickedCharts(_: *u8, c: *ui.Context) void {
-    const t = kit.tokens(c);
+    const t = controls.custom.tokens(c);
     const latency = [_]f32{ 12, 18, 9, 27, 42, 31, 22, 15, 19, 36, 24, 17 };
     const load = [_]f32{ 22, 35, 30, 58, 64, 41, 77, 92, 70, 66, 48, 55 };
     const temps = [_]f32{ 41, 44, 52, 61, 58, 66, 72, 69, 63, 57 };
@@ -1216,7 +1217,7 @@ test "charts with ticks at round values, light and dark" {
 /// Pills in each status, lead and shape, and a size up; captions with an
 /// aside, an open line and one cut short; and a row of compact readings.
 fn pillsAndCaptions(_: *u8, c: *ui.Context) void {
-    const t = kit.tokens(c);
+    const t = controls.custom.tokens(c);
     const root = ui.div(c).column().sizeFull().p(10).gap(10);
     defer root.end();
     {
@@ -1246,7 +1247,7 @@ fn pillsAndCaptions(_: *u8, c: *ui.Context) void {
     {
         const h = controls.captionOpen(c, "/Users/someone/Documents/Projects/a-long-folder-name", .{ .cut = true });
         h.trailing();
-        _ = kit.button(c, "Open", .{ .size = .xs });
+        _ = controls.button(c, "Open", .{ .size = .xs });
         h.end();
     }
     var f = controls.flow(c, 100, .{ .gap = 12 });
@@ -1270,7 +1271,7 @@ const Panels = struct {
     folded: bool = false,
 
     fn view(x: *Panels, c: *ui.Context) void {
-        const t = kit.tokens(c);
+        const t = controls.custom.tokens(c);
         const root = ui.div(c).column().sizeFull().p(10).gap(10);
         defer root.end();
         {
@@ -1296,7 +1297,7 @@ const Panels = struct {
         {
             const n = controls.noticeOpen(c, .{ .icon = "network", .title = "Server stopped", .description = "Start it to back up again.", .status = .warning });
             defer n.end();
-            _ = kit.button(c, "Start", .{ .size = .sm, .variant = .primary });
+            _ = controls.button(c, "Start", .{ .size = .sm, .variant = .primary });
         }
         controls.notice(c, .{ .loading = true, .title = "Connecting", .description = "Asking the server.", .card = .{ .py = 16 } });
     }
@@ -1321,11 +1322,11 @@ fn callouts(_: *u8, c: *ui.Context) void {
     {
         var r = controls.calloutOpen(c, "Couldn't reach the server.", .{ .status = .info });
         defer _ = r.end();
-        _ = kit.button(c, "Retry", .{ .size = .xs });
+        _ = controls.button(c, "Retry", .{ .size = .xs });
     }
     _ = controls.callout(c, "Everything is up to date.", .{ .plain = true, .status = .success, .announce = false });
     // The icon's own color on the accent's tint, and a larger title.
-    _ = controls.callout(c, "The app can read every folder it backs up.", .{ .icon = "checkmark.circle.fill", .icon_color = kit.tokens(c).success, .title = "Full access is on", .title_size = 15, .announce = false });
+    _ = controls.callout(c, "The app can read every folder it backs up.", .{ .icon = "checkmark.circle.fill", .icon_color = controls.custom.tokens(c).success, .title = "Full access is on", .title_size = 15, .announce = false });
 }
 
 test "callouts, light and dark" {
@@ -1350,7 +1351,7 @@ const Choosing = struct {
         _ = controls.segmented(c, &.{ .{ .label = "List", .icon = "list.bullet" }, .{ .label = "Grid", .icon = "square.grid.2x2" } }, &x.mode, .{ .size = .xs });
         _ = controls.tabStrip(c, &.{ .{ .label = "Reviews", .count = 3 }, .{ .label = "Failed", .count = 2, .alert = true }, .{ .label = "Work", .loading = true } }, &x.tab, .{});
         var s = controls.tabStripOpen(c, &.{ .{ .label = "General", .alert = true }, .{ .label = "Sync", .disabled = true }, .{ .label = "Archive", .count = 1500 } }, &x.other, .{ .size = .xs });
-        _ = kit.button(c, "Manage", .{ .size = .xs, .variant = .ghost });
+        _ = controls.button(c, "Manage", .{ .size = .xs, .variant = .ghost });
         _ = s.end();
     }
 };
@@ -1638,7 +1639,7 @@ const Cards = struct {
         var cc = controls.cardChoice(c, &names, &x.theme, .{ .cell_width = 104, .label = "Theme", .disabled_cards = &.{ false, false, false, true, false } });
         while (cc.next()) |i| {
             {
-                const preview = ui.div(c).wFull().h(40).rounded(4).bg(colors[i][0]).border(kit.tokens(c).border).p(8);
+                const preview = ui.div(c).wFull().h(40).rounded(4).bg(colors[i][0]).border(controls.custom.tokens(c).border).p(8);
                 defer preview.end();
                 ui.div(c).w(28).h(8).roundedFull().bg(colors[i][1]).end();
             }
@@ -1660,7 +1661,7 @@ test "a choice among cards, one chosen and one unavailable, light and dark" {
 /// as tall as its text, its labels monospaced.
 const Facts = struct {
     fn view(_: *Facts, c: *ui.Context) void {
-        const t = kit.tokens(c);
+        const t = controls.custom.tokens(c);
         const root = ui.div(c).row().sizeFull().p(10).gap(12);
         defer root.end();
         {
@@ -1713,7 +1714,7 @@ test "a sidebar whose icons say how places stand, and panes of facts, light and 
 const Narrow = struct {
     chosen: ?usize = 2,
     fn view(x: *Narrow, c: *ui.Context) void {
-        const t = kit.tokens(c);
+        const t = controls.custom.tokens(c);
         const root = ui.div(c).row().sizeFull().p(10).gap(12);
         defer root.end();
         {
@@ -1760,7 +1761,7 @@ const Zoomed = struct {
 
     fn view(x: *Zoomed, c: *ui.Context) void {
         c.setZoom(k);
-        const t = kit.tokens(c);
+        const t = controls.custom.tokens(c);
         const root = ui.div(c).row().sizeFull().p(8 * k).gap(12 * k);
         defer root.end();
         {

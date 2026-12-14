@@ -3,6 +3,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const design = @import("design.zig");
 const chart = @import("chart.zig");
 const shared = @import("chart_tests.zig");
 const heights = shared.heights;
@@ -154,7 +155,7 @@ test "a legend's labels and swatches take text_size in points over size" {
     }
     // `.xs` by default, then 15 points, the swatches going with it, the
     // one on its own as the legend's.
-    try std.testing.expectEqual(theme.Size.xs.text(), labels[0]);
+    try std.testing.expectEqual(design.text(.xs), labels[0]);
     try std.testing.expectEqual(@as(f32, 15), labels[1]);
     try std.testing.expectEqual(@round(15 * 0.72), squares[1][0]);
     try std.testing.expect(squares[1][0] > squares[0][0]);

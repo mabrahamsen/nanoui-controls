@@ -35,7 +35,7 @@ pub const Options = struct {
     /// folded.
     expanded_text: []const u8 = "expanded",
     collapsed_text: []const u8 = "collapsed",
-    /// As the kit's statuses: other than neutral colors the border and the
+    /// A status other than neutral colors the border and the
     /// caption, as the form's danger heading does its card. The card's
     /// `border` and the caption's `color` go over it.
     status: theme.Status = .neutral,
