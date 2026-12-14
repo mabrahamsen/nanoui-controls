@@ -407,7 +407,7 @@ test "a right-click on a row reports it, without choosing it" {
     try std.testing.expectEqualStrings("inbox", x.selected.?);
 }
 
-test "a pill count stands out in the selection's tint" {
+test "a pill count stands out in the selection's tint, shaded until its figure reads" {
     var x: Kinds = .{};
     var t: ui.Tester = undefined;
     try t.init(std.testing.allocator, .init(&x, Kinds.view), .{ .width = 300, .height = 320 });
@@ -420,7 +420,8 @@ test "a pill count stands out in the selection's tint" {
         if (node.style.background == null or b.h > 30 or !b.contains(.{ .x = four.x + 1, .y = four.y + four.h / 2 })) continue;
         pill = node.style.background;
     }
-    try std.testing.expectEqual(theme.tokens(&t.ctx).primary, pill.?);
+    const tk = theme.tokens(&t.ctx);
+    try std.testing.expectEqual(@import("parts.zig").readableFill(tk.primary, tk.primary_foreground), pill.?);
 }
 
 test "icons only, rows show their icons, labels in tooltips and to a screen reader" {

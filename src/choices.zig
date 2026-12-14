@@ -237,16 +237,17 @@ pub fn badgeWidth(c: *ui.Context, choice: Choice, max_count: usize, k: f32) f32 
 }
 
 /// An option's count as a badge: the accent on the chosen one (`on`), the
-/// danger color's tint when it alerts, its figure in a shade of the
-/// danger color that reads on it, plain and outlined otherwise; a spinner
-/// while it loads. Past `max_count`, "999+".
+/// danger color's tint when it alerts, plain and outlined otherwise, its
+/// figure in the accent's text, the danger color or the muted text, each
+/// in a shade that reads on the badge at 4.5:1; a spinner while it loads.
+/// Past `max_count`, "999+".
 pub fn badge(c: *ui.Context, choice: Choice, on: bool, max_count: usize, k: f32) void {
     const t = theme.tokens(c);
     const n = choice.count orelse 0;
     const alert = choice.alert and n > 0 and !choice.loading;
     const fill = if (alert) t.surface.mix(t.danger, alert_tint) else if (on) parts.readableFill(t.primary, t.primary_foreground) else t.surface_hover;
-    // The alerting figure on the badge's own fill, which is opaque.
-    const ink = if (alert) parts.readableOn(t, t.danger, &.{fill}) else if (on) t.primary_foreground else t.muted;
+    // The figure on the badge's own fill, which is opaque.
+    const ink = if (alert) parts.readableOn(t, t.danger, &.{fill}) else if (on) t.primary_foreground else parts.readableOn(t, t.muted, &.{fill});
     var b = shape_mod.capsule(ui.div(c).row().itemsCenter().justifyCenter().minW(badge_min_w * k).px(badge_px * k).py(1 * k), shape_mod.corner(5) * k).bg(fill);
     if (alert) b = b.border(t.danger.alpha(0.4)) else if (!on) b = b.border(t.border);
     defer b.end();

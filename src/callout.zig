@@ -97,7 +97,7 @@ pub const CalloutOpen = struct {
     pub fn end(r: *CalloutOpen) bool {
         defer r.box.end();
         if (!r.opts.closable) return false;
-        const x = buttons.closeButton(r.c, r.opts.close_text, false, r.opts.scale);
+        const x = buttons.closeButton(r.c, r.opts.close_text, .{ .scale = r.opts.scale });
         if (focus.byKeys(r.c, x)) focus.stepBack(r.c, x.id);
         return x.clicked;
     }

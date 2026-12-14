@@ -289,24 +289,28 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
         }
         if (toast.leaving) continue;
         // A click on its buttons leaves the keyboard where it was: the
-        // toast goes as it is pressed.
+        // toast goes as it is pressed. One being measured has them, for
+        // their room, but Tab doesn't reach them and they do nothing.
         var keyed = false;
         var by_keys = false;
         var first: u64 = 0;
         if (toast.action_len > 0) {
             ui.key(c, c.print("toast-action-{d}", .{toast.id}));
-            const act = buttons.button(c, toast.action(), .{ .variant = .ghost, .size = .xs, .keep_keyboard = true, .scale = k });
-            keyed = act.focused;
-            by_keys = focus.byKeys(c, act);
-            first = act.id;
-            stops.add(act.id);
-            if (act.clicked) {
-                hit = .{ .id = toast.id, .tag = toast.tag, .payload = toast.payload };
-                toast.leaving = true;
+            const act = buttons.button(c, toast.action(), .{ .variant = .ghost, .size = .xs, .keep_keyboard = true, .tab_stop = shown, .scale = k });
+            if (shown) {
+                keyed = act.focused;
+                by_keys = focus.byKeys(c, act);
+                first = act.id;
+                stops.add(act.id);
+                if (act.clicked) {
+                    hit = .{ .id = toast.id, .tag = toast.tag, .payload = toast.payload };
+                    toast.leaving = true;
+                }
             }
         }
         ui.key(c, c.print("toast-close-{d}", .{toast.id}));
-        const close = buttons.closeButton(c, opts.close_text, true, k);
+        const close = buttons.closeButton(c, opts.close_text, .{ .keep_keyboard = true, .tab_stop = shown, .scale = k });
+        if (!shown) continue;
         keyed = keyed or close.focused;
         by_keys = by_keys or focus.byKeys(c, close);
         if (first == 0) first = close.id;
