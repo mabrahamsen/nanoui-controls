@@ -33,6 +33,7 @@ Calls that change, before and after:
 - The command palette scrolled to its lit row only after a key moved it: after the items were ordered again, or when the first item that can be chosen was far down, Return ran a command that wasn't shown. It now scrolls to the lit row as it opens, as the query changes, as the highlight falls back and as the row's place changes; the wheel still scrolls away from it. A tab strip that narrowed kept its old scroll and hid the chosen tab; it now brings it back into view as its place or the strip's width changes.
 - Counts that read under 4.5 to 1: the sidebar's pill count (white on nanoui's blue, 3.65) is shaded until its figure reads, as a chosen tab's count is, and a plain count in a segmented control or a tab strip reads on its own badge. A count color the caller gives is drawn as given.
 - In their first frame, toasts not yet laid out put their buttons in the Tab order though a screen reader was told nothing of them; only the toasts shown are Tab stops now.
+- The gallery flashed once as a look was chosen from the sidebar, and under High contrast or Instrument at any click: nanoui builds a frame's view again when a build changes what it shows, and the gallery put its look on the theme as the last build left it, so twice in that frame. Each build now starts from the theme the frame gave (`look.zig`'s `Given`), and `docs/shape.md` says so for an app that makes its theme from `c.theme` itself.
 
 ### Docs
 
