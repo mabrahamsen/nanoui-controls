@@ -381,3 +381,45 @@ test "the key's row is found where it went, by its key's words, whatever was the
     try std.testing.expectEqual(@as(?usize, 5), s.row);
     try std.testing.expectEqual(@as(usize, 1), s.chosen);
 }
+
+test "a key no row has, set as the old row's group folds, stays the caller's with no row selected" {
+    var o: Orchard = .{ .key = "plum" };
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&o, Orchard.view), .{ .width = 300, .height = 300 });
+    defer t.deinit();
+    t.settle(1);
+    o.key = "kiwi";
+    o.open[1] = false;
+    t.settle(2);
+    try std.testing.expectEqualStrings("kiwi", o.key.?);
+    try std.testing.expectEqual(@as(?usize, null), o.row);
+    try std.testing.expectEqual(@as(usize, 0), o.chosen);
+}
+
+test "a key and rows selected together that the caller sets as the rows change are the caller's, not the old ones" {
+    var s: Shelf = .{ .multi = true };
+    var t: ui.Tester = undefined;
+    try start(&t, &s);
+    defer s.deinit(std.testing.allocator);
+    defer t.deinit();
+    clickName(&t, "item-1", false);
+    s.shown = 39;
+    s.choose("item-3");
+    @memset(&s.marked, false);
+    s.marked[3] = true;
+    t.settle(1);
+    try std.testing.expectEqualStrings("item-3", s.key.?);
+    try std.testing.expect(s.marked[3] and !s.marked[1]);
+}
+
+test "a fold after the groups move chooses the heading the row was under, by its key" {
+    var o: Orchard = .{ .key = "plum" };
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&o, Orchard.view), .{ .width = 300, .height = 300 });
+    defer t.deinit();
+    t.settle(1);
+    o.swapped = true;
+    o.open = .{ false, false };
+    t.settle(2);
+    try std.testing.expectEqualStrings("stone", o.key.?);
+}

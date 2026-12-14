@@ -71,7 +71,7 @@ pub const Groups = struct {
     /// A group that shows: its first row in view, and whether that is its
     /// row alone (a group of one, without `singles`), or its heading,
     /// followed by `len - 1` rows while it is open.
-    const Shown = struct {
+    pub const Shown = struct {
         group: usize,
         start: usize,
         len: usize,
