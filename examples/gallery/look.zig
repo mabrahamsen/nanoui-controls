@@ -1,10 +1,10 @@
-//! The gallery's looks: the standard one, and others an app might choose,
-//! each what a theme can set today, applied as an app applies its theme,
-//! at the start of each frame: the controls' shape with
-//! `controls.setShape`, the colors and the shadows' color in the window's
-//! theme, which the window gives afresh each frame. ⌘⇧L steps through
-//! them and the palette names them, so every view shows what follows a
-//! design and what doesn't.
+//! The gallery's theme: what a theme can set for the controls, applied
+//! as an app applies its own, at the start of each frame: the controls'
+//! shape with `controls.setShape`, and the colors, the shadows' color
+//! and light or dark in the window's theme, which the window gives afresh
+//! each frame. A look sets all of it at once (the standard one, Square,
+//! Instrument, Paper, High contrast); the Theme view then changes any of
+//! it, and ⌘⇧L or the palette steps to the next look.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const controls = @import("nanoui_controls");
@@ -24,10 +24,10 @@ pub const Look = enum {
     /// border's color alone gives a heavier edge.
     high_contrast,
 
-    /// Its name, as the palette lists it.
+    /// Its name, as the picker and the palette show it.
     pub fn name(l: Look) []const u8 {
         return switch (l) {
-            .standard => "The standard look",
+            .standard => "Standard",
             .square => "Square",
             .instrument => "Instrument",
             .paper => "Paper",
@@ -43,36 +43,66 @@ pub const Look = enum {
     }
 };
 
+/// Light, dark, or as the system is.
+pub const Appearance = enum { system, light, dark };
+
+/// The accents to choose from; null keeps the theme's.
+pub const accents = [_]?ui.Color{ null, .hex(0x1f9d6b), .hex(0x7c3aed), .hex(0xd97706), .hex(0xe11d48) };
+
 /// The key that steps to the next look.
 pub const key: ui.Shortcut = .{ .key = 'l', .cmd = true, .shift = true };
 
-const green: ui.Color = .hex(0x1f9d6b);
+/// What the gallery's theme sets, from a look and then by hand.
+pub const Theme = struct {
+    /// The look it started from.
+    look: Look = .standard,
+    shape: controls.Shape = .{},
+    /// The shadows' opacity, times the theme's: 0 is flat.
+    shadow: f32 = 1,
+    /// One of `accents`, by index.
+    accent: usize = 0,
+    /// Edges and muted text darker.
+    contrast: bool = false,
+    appearance: Appearance = .system,
 
-/// Puts `look` on the controls and on this frame's theme.
-pub fn apply(c: *ui.Context, look: Look) void {
-    const th = &c.theme;
-    switch (look) {
-        .standard => controls.setShape(.{}),
-        .square => {
-            controls.setShape(.{ .corner = 0, .glow = 0, .capsule = .corners });
-            th.accent = green;
-            th.accent_hover = green.mix(if (th.dark) .white else .black, 0.15);
-            // Flat: every shadow is in the theme's shadow color.
-            th.shadow = th.shadow.alpha(0);
-        },
-        .instrument => {
-            controls.setShape(.{ .corner = 0.35, .glow = 1.4, .capsule = .corners });
-            th.shadow = th.shadow.alpha(0.5);
-        },
-        .paper => {
-            controls.setShape(.{ .glow = 0 });
-            th.shadow = th.shadow.alpha(0);
-        },
-        .high_contrast => {
-            controls.setShape(.{ .glow = 0 });
-            th.shadow = th.shadow.alpha(0);
-            th.border = th.muted;
-            th.muted = th.text.mix(th.muted, 0.4);
-        },
+    /// The theme `look` sets, keeping light or dark as chosen.
+    pub fn of(look: Look, appearance: Appearance) Theme {
+        return switch (look) {
+            .standard => .{ .appearance = appearance },
+            .square => .{ .look = look, .shape = .{ .corner = 0, .glow = 0, .capsule = .corners }, .shadow = 0, .accent = 1, .appearance = appearance },
+            .instrument => .{ .look = look, .shape = .{ .corner = 0.35, .glow = 1.4, .capsule = .corners }, .shadow = 0.5, .appearance = appearance },
+            .paper => .{ .look = look, .shape = .{ .glow = 0 }, .shadow = 0, .appearance = appearance },
+            .high_contrast => .{ .look = look, .shape = .{ .glow = 0 }, .shadow = 0, .contrast = true, .appearance = appearance },
+        };
     }
-}
+
+    /// Starts again from `look`.
+    pub fn pick(th: *Theme, look: Look) void {
+        th.* = of(look, th.appearance);
+    }
+
+    /// Whether it was changed by hand since its look set it.
+    pub fn custom(th: Theme) bool {
+        return !std.meta.eql(th, of(th.look, th.appearance));
+    }
+
+    /// Puts it on the controls and on this frame's theme.
+    pub fn apply(th: Theme, c: *ui.Context) void {
+        switch (th.appearance) {
+            .system => {},
+            .light => c.theme = ui.Theme.light,
+            .dark => c.theme = ui.Theme.dark_theme,
+        }
+        controls.setShape(th.shape);
+        const w = &c.theme;
+        w.shadow = w.shadow.alpha(th.shadow);
+        if (accents[th.accent]) |a| {
+            w.accent = a;
+            w.accent_hover = a.mix(if (w.dark) .white else .black, 0.15);
+        }
+        if (th.contrast) {
+            w.border = w.muted;
+            w.muted = w.text.mix(w.muted, 0.4);
+        }
+    }
+};

@@ -23,7 +23,8 @@ Calls that change, before and after:
 
 - `Shape.capsule`, how a capsule's ends are drawn: `.round`, as before, or `.corners`, the corners a box of its size takes in the shape. A square theme's pills, filter chips, counts in a segmented control, a tab strip and the sidebar, a tag drawn as a pill (a stat's change) and a progress bar are square with its cards; a dot, a swatch and a chip's ✕ stay round.
 - `controls.custom.corner`, `glow` and `capsule`: a control of the app's own takes the app's shape as the controls do.
-- The gallery steps through five looks with ⌘⇧L or the palette: the standard one, Square, Instrument, Paper and High contrast, each set with `setShape` and the window theme's colors and shadow color.
+- `ShapeCapsule`, the type of `Shape.capsule`.
+- The gallery, now called Gallery, shows every control by family (Data, Charts, Input, Status, Navigation and layout), each view a page under a title, with an Overview of the families and new views for text, feedback and layout. Its Theme view sets what a theme can, live, from five looks (Standard, Square, Instrument, Paper, High contrast); the look at the sidebar's foot and ⌘⇧L re-theme any view.
 
 ### Docs
 

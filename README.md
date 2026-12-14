@@ -107,7 +107,7 @@ Each control has a page in [docs](docs/README.md): how it is used, its options, 
 
 ## Gallery
 
-[`examples/gallery`](examples/gallery/main.zig) is a window whose `sidebar` picks a view for each kind of control: a grid of ten thousand files, pull requests in groups that fold, a settings form, the sidebar's own options, a live system monitor and every chart, a backup service's status, and a backup's history to filter. [docs/gallery.md](docs/gallery.md) says what each view shows.
+[`examples/gallery`](examples/gallery/main.zig) is a window, Gallery, with every control of the library's in an app, by family: data, charts, input, status, navigation and layout, and a Theme view that sets what a theme can, live. [docs/gallery.md](docs/gallery.md) says what each view shows.
 
 ```sh
 zig build gallery

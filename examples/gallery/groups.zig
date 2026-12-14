@@ -15,6 +15,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const controls = @import("nanoui_controls");
 const ui = nanoui.ui;
+const page = @import("page.zig");
 
 const Pull = struct {
     title: []const u8,
@@ -78,14 +79,17 @@ pub const Pulls = struct {
     since: f64 = 0,
     started: bool = false,
 
+    /// Frees what it owns: nothing.
+    pub fn deinit(_: *Pulls) void {}
+
     pub fn view(p: *Pulls, c: *ui.Context) void {
         const t = controls.custom.tokens(c);
-        const page = ui.div(c).column().wFull().hFull().p(16).gap(12);
-        defer page.end();
+        const pg = page.openFixed(c, "Grouped", "Pull requests by repository, in groups that fold, as rows or cards.");
+        defer pg.end();
         {
             const bar = ui.div(c).row().wFull().itemsCenter().gap(16);
             defer bar.end();
-            ui.text(c, "Pull requests", .{ .size = 16, .weight = .semibold });
+            ui.textf(c, .{ .size = controls.custom.textSize(.md), .weight = .semibold }, "{d} repositories", .{p.shown});
             ui.spacer(c);
             if (controls.button(c, "Reload", .{ .size = .sm, .disabled = p.loading != .none }).clicked) p.start(c, .reload);
             if (controls.button(c, "Load more", .{ .size = .sm, .disabled = p.loading != .none or p.shown == repos.len }).clicked) p.start(c, .more);
@@ -93,11 +97,11 @@ pub const Pulls = struct {
         {
             const bar = ui.div(c).row().wFull().itemsCenter().gap(16);
             defer bar.end();
-            _ = ui.toggle(c, "Grouped", &p.grouped);
-            _ = ui.toggle(c, "Cards", &p.cards);
-            _ = ui.toggle(c, "Two lines", &p.two_lines);
-            _ = ui.toggle(c, "One-row groups", &p.singles);
-            _ = ui.toggle(c, "Own headings", &p.own_headings);
+            _ = ui.checkbox(c, "Grouped", &p.grouped);
+            _ = ui.checkbox(c, "Cards", &p.cards);
+            _ = ui.checkbox(c, "Two lines", &p.two_lines);
+            _ = ui.checkbox(c, "One-row groups", &p.singles);
+            _ = ui.checkbox(c, "Own headings", &p.own_headings);
         }
         p.arrive(c);
 

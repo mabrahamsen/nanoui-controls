@@ -23,6 +23,7 @@ const nanoui = @import("nanoui");
 const controls = @import("nanoui_controls");
 const ui = nanoui.ui;
 const menu = @import("menu.zig");
+const page = @import("page.zig");
 
 const File = struct {
     name: []const u8,
@@ -102,14 +103,20 @@ pub const Browser = struct {
     fit: bool = false,
     reset: bool = false,
 
+    /// Frees what it owns: the search field's text. The files are the
+    /// allocator's given to `init`.
+    pub fn deinit(b: *Browser) void {
+        b.search.deinit();
+    }
+
     pub fn view(b: *Browser, c: *ui.Context) void {
         const t = controls.custom.tokens(c);
-        const page = ui.div(c).column().wFull().hFull().p(16).gap(12);
-        defer page.end();
+        const p = page.openFixed(c, "Grid", "Ten thousand files to sort, search, select and page through, building only the rows in view.");
+        defer p.end();
         {
             const bar = ui.div(c).row().wFull().itemsCenter().gap(16);
             defer bar.end();
-            ui.textf(c, .{ .size = 16, .weight = .semibold }, "{d} files", .{b.shown_len});
+            ui.textf(c, .{ .size = controls.custom.textSize(.md), .weight = .semibold }, "{s} files", .{controls.format.grouped(c, b.shown_len)});
             ui.spacer(c);
             if (ui.segmented(c, &.{ "All", "Largest five", "Pages" }, &b.view_mode) and b.view_mode == 1) {
                 b.sort = .{ .column = 3, .descending = true };
@@ -121,13 +128,13 @@ pub const Browser = struct {
             }
         }
         {
-            const bar = ui.div(c).row().wFull().itemsCenter().gap(16);
+            const bar = ui.div(c).row().wFull().itemsCenter().gap(12);
             defer bar.end();
-            _ = ui.toggle(c, "Striped", &b.striped);
-            _ = ui.toggle(c, "Kind", &b.show_kind);
-            if (ui.toggle(c, "Load as it scrolls", &b.loading)) b.arrives = @splat(0);
-            _ = ui.toggle(c, "Sideways", &b.sideways);
-            _ = ui.toggle(c, "Lines", &b.lines);
+            _ = ui.checkbox(c, "Striped", &b.striped);
+            _ = ui.checkbox(c, "Kind", &b.show_kind);
+            if (ui.checkbox(c, "Load as it scrolls", &b.loading)) b.arrives = @splat(0);
+            _ = ui.checkbox(c, "Sideways", &b.sideways);
+            _ = ui.checkbox(c, "Lines", &b.lines);
             ui.spacer(c);
             if (controls.button(c, "Fit columns", .{ .size = .sm }).clicked) b.fit = true;
             if (controls.button(c, "Reset widths", .{ .size = .sm }).clicked) b.reset = true;
