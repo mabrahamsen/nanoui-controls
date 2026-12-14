@@ -2,8 +2,8 @@
 //! live. A look sets all of it at once; then its corners, glows, capsule
 //! ends, shadows, accent, contrast and light or dark change one at a
 //! time, and every view takes them, this one's preview first: buttons,
-//! pills, chips, a segmented control and a tab strip with counts, an
-//! input box, a panel with a meter and a progress bar, a callout and a
+//! pills, chips, a segmented control and a tab strip with counts, a
+//! count of the app's own beside a built-in one, an input box, a panel with a meter and a progress bar, a callout and a
 //! reading. "Back to the look" undoes what was changed by hand.
 const std = @import("std");
 const nanoui = @import("nanoui");
@@ -18,6 +18,7 @@ pub const ThemeView = struct {
     tab: usize = 0,
     errors: bool = true,
     warnings: bool = false,
+    box: usize = 0,
 
     pub fn deinit(v: *ThemeView) void {
         v.search.deinit();
@@ -108,6 +109,17 @@ pub const ThemeView = struct {
         }
         _ = controls.tabStrip(c, &.{ .{ .label = "All runs", .count = 28 }, .{ .label = "Failed", .count = 2, .alert = true }, .{ .label = "Running" } }, &v.tab, .{ .label = "Runs" });
         {
+            // A count of the app's own beside the controls' own, drawn
+            // with `controls.custom`: its ends follow the shape as theirs do.
+            const t = controls.custom.tokens(c);
+            const r = page.row(c);
+            defer r.end();
+            ui.text(c, "Built in", .{ .size = controls.custom.textSize(.sm), .color = t.muted });
+            _ = controls.segmented(c, &.{ .{ .label = "Inbox", .count = 12 }, .{ .label = "Sent" } }, &v.box, .{ .label = "Mailbox" });
+            ui.text(c, "Your own", .{ .size = controls.custom.textSize(.sm), .color = t.muted });
+            ownCount(c, "Inbox", 12);
+        }
+        {
             const r = ui.div(c).row().wFull().gap(12).itemsStart();
             defer r.end();
             {
@@ -127,6 +139,20 @@ pub const ThemeView = struct {
         _ = controls.callout(c, "Snapshots are kept for 30 days, then pruned.", .{ .status = .info, .announce = false });
     }
 };
+
+/// A label and its count as an app might draw its own, its count in the
+/// app's capsule (`controls.custom.capsule`), as the controls' counts are.
+fn ownCount(c: *ui.Context, label: []const u8, n: usize) void {
+    const t = controls.custom.tokens(c);
+    const custom = controls.custom;
+    const text = custom.textSize(.sm);
+    const row = ui.div(c).row().itemsCenter().gap(6).px(12).py(5).rounded(custom.corner(t.radius)).border(t.border).bg(t.surface);
+    defer row.end();
+    ui.text(c, label, .{ .size = text, .color = t.foreground });
+    const badge = custom.capsule(ui.div(c).px(6).py(1).bg(t.surface_hover).border(t.border), custom.corner(5));
+    defer badge.end();
+    ui.textf(c, .{ .size = custom.textSize(.xs), .weight = .semibold, .color = t.muted }, "{d}", .{n});
+}
 
 /// A row of `f` with a slider over `value`, from `min` to `max`, and the
 /// value beside it.

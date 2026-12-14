@@ -34,7 +34,7 @@
 
 **Theme**
 
-- **Theme** ([`theme_view.zig`](../examples/gallery/theme_view.zig), [`look.zig`](../examples/gallery/look.zig)) is what a theme can set, set live: a look to start from (Standard, Square, Instrument, Paper, High contrast), then light or dark, the corners, the glows, the capsule ends, the shadows, the accent and the contrast, one at a time, over a preview of each family. Every view takes it. The look at the sidebar's foot picks one from any view, and ⌘⇧L steps to the next. Each is set as an app sets its theme: `controls.setShape`, and the window theme's colors and shadow color.
+- **Theme** ([`theme_view.zig`](../examples/gallery/theme_view.zig), [`look.zig`](../examples/gallery/look.zig)) is what a theme can set, set live: a look to start from (Standard, Square, Instrument, Paper, High contrast), then light or dark, the corners, the glows, the capsule ends, the shadows, the accent and the contrast, one at a time, over a preview of each family, with a count of an app's own drawn with `controls.custom` beside a built-in one. Every view takes it. The look at the sidebar's foot picks one from any view, and ⌘⇧L steps to the next. Each is set as an app sets its theme: `controls.setShape`, and the window theme's colors and shadow color.
 
 ⌘K (Ctrl+K off the Mac) opens a command palette ([`palette.zig`](../examples/gallery/palette.zig)) that goes to any view, folds Charts, narrows the sidebar (`⌘\`), loads the counts again or changes the look, by name. The controls ring only while the keyboard is in use. Its icon, four tiles of controls, is drawn by [`tools/gallery-icon.swift`](../tools/gallery-icon.swift).
 
