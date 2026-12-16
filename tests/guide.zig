@@ -76,8 +76,27 @@ const Charts = struct {
         l.end();
         // end
     }
-    fn bars(c: *ui.Context, t: controls.custom.Tokens, read: []const f32, write: []const f32) void {
+    fn plot(c: *ui.Context, t: controls.custom.Tokens, sizes: []const f32) void {
         // guide: docs/charts.md 3
+        const empty = if (sizes.len == 0) "No readings yet" else "";
+        var l = controls.line(c, &.{.{ .values = sizes }}, .{
+            .capacity = 60,
+            .ticks = if (sizes.len == 0) 0 else 5,
+            .tick_figure = .size,
+            .label = "Disk usage",
+            .value_text = empty,
+        });
+        _ = l.plot.bg(t.surface).rounded(6).clip().border(t.border);
+        if (empty.len > 0) {
+            const overlay = ui.div(c).absolute().sizeFull().center();
+            ui.text(c, empty, .{ .color = t.muted });
+            overlay.end();
+        }
+        l.end();
+        // end
+    }
+    fn bars(c: *ui.Context, t: controls.custom.Tokens, read: []const f32, write: []const f32) void {
+        // guide: docs/charts.md 4
         var b = controls.bars(c, .{ .count = 60, .height = .{ .px = 64 }, .interactive = true, .label = "Disk" });
         while (b.next()) |slot| slot.bar(&.{
             .{ .value = read[slot.index], .color = t.primary },
@@ -88,7 +107,7 @@ const Charts = struct {
         // end
     }
     fn breakdown(c: *ui.Context, t: controls.custom.Tokens, app: f32, wired: f32, total: f32) void {
-        // guide: docs/charts.md 4
+        // guide: docs/charts.md 5
         controls.breakdown(c, &.{
             .{ .value = app / total, .color = t.primary },
             .{ .value = wired / total, .color = t.warning },
@@ -96,33 +115,33 @@ const Charts = struct {
         // end
     }
     fn donut(c: *ui.Context, parts: [2]controls.BarPart) void {
-        // guide: docs/charts.md 5
+        // guide: docs/charts.md 6
         controls.donut(c, &parts, .{ .diameter = 104, .text = "56%", .caption = "used", .label = "Memory", .value_text = "56% used" });
         // end
     }
     fn barList(c: *ui.Context, folders: [3]controls.BarListItem) void {
-        // guide: docs/charts.md 6
+        // guide: docs/charts.md 7
         if (controls.barList(c, &folders, .{ .clickable = true })) |i| open(folders[i]);
         // end
     }
     fn meter(c: *ui.Context, load: f32, heat: [3]ui.Color, hues: [6]ui.Color) void {
-        // guide: docs/charts.md 7
+        // guide: docs/charts.md 8
         controls.meter(c, load, .{ .ramp = &heat, .glow = 0.6, .label = "CPU load" });
         controls.meter(c, 1, .{ .ramp = &hues, .gap = 0, .radius = 0, .segments = 48 }); // a strip of the hues
         // end
     }
     fn gauge(c: *ui.Context, score: f32, strength: [3]ui.Color) void {
-        // guide: docs/charts.md 8
+        // guide: docs/charts.md 9
         controls.gauge(c, score, .{ .ramp = &strength, .text = "B", .caption = "62 bits", .label = "Strength" });
         // end
     }
     fn stat(c: *ui.Context, per_minute: []const f32) void {
-        // guide: docs/charts.md 9
+        // guide: docs/charts.md 10
         controls.stat(c, "Requests", "12,480", .{ .change = "+8%", .change_status = .success, .history = per_minute });
         // end
     }
     fn legend(c: *ui.Context, t: controls.custom.Tokens) void {
-        // guide: docs/charts.md 10
+        // guide: docs/charts.md 11
         var l = controls.legend(c, .{});
         l.item(t.primary, "App 9.6 GB");
         l.itemDetail(t.warning, "Wired 2.7 GB", "▲4.2");
@@ -632,7 +651,7 @@ const examples = .{
     Keyboard.setUp,      Keyboard.frame,         Notice1.frame,             Pager1.frame,     Panel1.frame,
     Pill1.frame,         Shape1.setUp,           Sidebar1.frame,            Sidebar2.frame,   Format1.frame,
     Splitter1.frame,     Surface1.frame,         Swatches1.frame,           Theme1.frame,     Toasts1.frame,
-    Readme2.frame,
+    Readme2.frame,       Charts.plot,
 };
 
 test "every example compiles" {

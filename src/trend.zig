@@ -54,6 +54,9 @@ pub const Options = struct {
     /// none.
     ticks: u8 = 0,
     tick_units: []const u8 = "",
+    /// With .size, the readings are bytes. The scale's top sets the
+    /// unit for all ticks, in place of tick_units.
+    tick_figure: ticks_mod.TickFigure = .number,
     /// The value lines' and the ticks' labels in a gutter beside the
     /// chart, and texts under it, as `bars`' (`axis`, `start_text`,
     /// `end_text`).
@@ -64,6 +67,12 @@ pub const Options = struct {
     /// through them, as `bars`: each says its `tips` text in a tooltip and
     /// to a screen reader, one a reading shown, oldest first.
     interactive: bool = false,
+    /// Keys for the readings, oldest first, aligned with the slots on
+    /// the right. With chosen, only a slot with a key can be chosen.
+    keys: []const i64 = &.{},
+    /// The key under inspection, kept by the caller. Interactive
+    /// charts can share it to mark the same reading.
+    chosen: ?*?i64 = null,
     tips: []const []const u8 = &.{},
     /// What a screen reader calls the chart, and says it shows, as `bars`.
     label: []const u8 = "",
@@ -98,7 +107,7 @@ pub fn trend(c: *ui.Context, values: []const f32, opts: Options) Trend {
     }
     const fixed = opts.fixed_max and opts.max != null;
     // The ticks in the trend's units, the top grown to one unless fixed.
-    var ticks = ticks_mod.scale(opts.min, chart.scaleTop(opts.min, opts.max, opts.fixed_max, most), !fixed, opts.ticks, opts.tick_units);
+    var ticks = ticks_mod.scale(opts.min, chart.scaleTop(opts.min, opts.max, opts.fixed_max, most), !fixed, opts.ticks, opts.tick_units, opts.tick_figure);
     const peak = ticks.top;
     // Drawn as bars in units from `min`, so the bars rise from the bottom
     // whatever `min` is, and value lines, ticks and an axis sit on the
@@ -123,6 +132,8 @@ pub fn trend(c: *ui.Context, values: []const f32, opts: Options) Trend {
         .start_text = opts.start_text,
         .end_text = opts.end_text,
         .interactive = opts.interactive,
+        .keys = opts.keys,
+        .chosen = opts.chosen,
         .label = opts.label,
         .value_text = opts.value_text,
         .chart_text = opts.chart_text,

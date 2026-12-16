@@ -47,6 +47,8 @@ pub const BarPart = chart_mod.Part;
 pub const ValueLine = chart_mod.ValueLine;
 /// Where a chart's axis goes, for `bars` and `line`.
 pub const ChartAxis = chart_mod.Axis;
+/// A chart's tick labels as numbers or sizes in bytes.
+pub const TickFigure = @import("ticks.zig").TickFigure;
 /// The color at a place (0 to 1) along a ramp of colors, as the charts
 /// take it: for the same color elsewhere, such as in a legend.
 pub const rampColor = chart_mod.rampColor;

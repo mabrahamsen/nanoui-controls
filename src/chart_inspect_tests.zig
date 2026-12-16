@@ -1,0 +1,190 @@
+//! Inspecting live histories and sharing the chosen reading.
+const std = @import("std");
+const ui = @import("nanoui").ui;
+const expect = std.testing.expect;
+const equal = std.testing.expectEqual;
+const line = @import("line.zig").line;
+const bars = @import("bars.zig").bars;
+const trend = @import("trend.zig").trend;
+const red = @import("chart_tests.zig").red;
+const blue = @import("chart_tests.zig").blue;
+
+const History = struct {
+    values: [5]f32 = .{ 0, 1, 2, 3, 4 },
+    keys: [5]i64 = .{ 0, 1, 2, 3, 4 },
+    capacity: usize = 5,
+    head: usize = 0,
+    chosen: ?i64 = null,
+    slot: ?usize = null,
+    reading: ?f32 = null,
+    escapes: usize = 0,
+
+    fn view(x: *History, c: *ui.Context) void {
+        var l = line(c, &.{.{ .values = &x.values, .head = x.head }}, .{ .capacity = x.capacity, .interactive = true, .keys = &x.keys, .chosen = &x.chosen });
+        x.slot = l.current_slot;
+        x.reading = if (x.slot) |i| l.reading(0, i) else null;
+        l.end();
+        if (c.input.key == .escape) x.escapes += 1;
+    }
+};
+
+test "a point follows its key through a full, short or ring history until it rolls off" {
+    for (0..3) |kind| {
+        var x: History = .{ .capacity = if (kind == 1) 8 else 5 };
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, History.view), .{ .width = 300, .height = 100 });
+        defer t.deinit();
+        t.key(.tab);
+        t.key(.end);
+        t.key(.left);
+        t.key(.left);
+        try equal(2, x.chosen.?);
+        try equal(x.capacity - 3, x.slot.?);
+        x.keys = .{ 1, 2, 3, 4, 5 };
+        if (kind == 2) {
+            x.values[0] = 5;
+            x.head = 1;
+        } else x.values = .{ 1, 2, 3, 4, 5 };
+        t.frame();
+        try equal(x.capacity - 4, x.slot.?);
+        try equal(2, x.reading.?);
+        x.keys = .{ 3, 4, 5, 6, 7 };
+        t.settle(1);
+        try expect(x.chosen == null and x.slot == null);
+    }
+}
+
+test "Escape releases a point once and the next Escape reaches the dialog" {
+    var x: History = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, History.view), .{ .width = 300, .height = 100 });
+    defer t.deinit();
+    t.key(.tab);
+    t.key(.home);
+    try equal(0, x.chosen.?);
+    t.key(.escape);
+    t.settle(1);
+    try expect(x.chosen == null and x.slot == null);
+    try equal(0, x.escapes);
+    t.key(.escape);
+    try equal(1, x.escapes);
+    t.key(.end);
+    try expect(t.shortcut(.{ .key = ui.Shortcut.escape }));
+    try expect(!t.shortcut(.{ .key = ui.Shortcut.escape }));
+}
+
+const Pair = struct {
+    chosen: ?i64 = null,
+    keys: []const i64 = &.{ 20, 30, 40 },
+    first: ?usize = null,
+    second: ?usize = null,
+    id: u64 = 0,
+    border: ?ui.Color = null,
+
+    fn view(x: *Pair, c: *ui.Context) void {
+        const root = ui.div(c).column().w(300).gap(10);
+        defer root.end();
+        var b = bars(c, .{ .count = 5, .height = .{ .px = 50 }, .interactive = true, .keys = &.{ 10, 20, 30, 40 }, .chosen = &x.chosen, .label = "A", .value_text = "Total A" });
+        _ = b.plot.border(red).rounded(4).clip();
+        x.first = b.current_slot;
+        while (b.next()) |s| s.bar(&.{.{ .value = 0.5, .color = blue }});
+        b.tooltip("Reading A");
+        b.end();
+        x.border = c.node(b.plot.index).style.border;
+        var l = line(c, &.{.{ .values = &.{ 1, 2, 3 } }}, .{ .capacity = 3, .interactive = true, .keys = x.keys, .chosen = &x.chosen, .label = "B", .value_text = "Total B" });
+        x.id = c.node(l.plot.index).id;
+        x.second = l.current_slot;
+        l.tooltip("Reading B");
+        l.end();
+    }
+};
+
+test "a shared reading marks matching slots, and only the focused chart says it" {
+    var x: Pair = .{ .chosen = 20 };
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Pair.view), .{ .width = 330, .height = 180 });
+    defer t.deinit();
+    t.settle(1);
+    try equal(2, x.first.?);
+    try equal(0, x.second.?);
+    try equal(red, x.border.?);
+    t.ctx.focus_ring = .{ .color = blue, .width = 2 };
+    t.key(.tab);
+    t.key(.right);
+    try equal(blue, x.border.?);
+    try equal(30, x.chosen.?);
+    try equal(3, x.first.?);
+    try equal(1, x.second.?);
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    var list: std.ArrayList(ui.access.Element) = .empty;
+    try ui.access.tree(&t.ctx, arena.allocator(), &list);
+    try std.testing.expectEqualStrings("Reading A", list.items[0].value);
+    try std.testing.expectEqualStrings("Total B", list.items[1].value);
+    try expect(t.hasText("Reading A") and !t.hasText("Reading B"));
+    x.keys = &.{ 20, 40 };
+    t.frame();
+    try expect(x.second == null);
+    try equal(30, x.chosen.?);
+    t.key(.home);
+    try equal(1, x.first.?);
+    try equal(10, x.chosen.?);
+    try expect(x.second == null);
+}
+
+test "the pointer lets go on leaving, unless the keyboard chose the point since" {
+    var x: Pair = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Pair.view), .{ .width = 330, .height = 180 });
+    defer t.deinit();
+    t.settle(1);
+    t.moveTo(20, 20);
+    try expect(x.chosen == null);
+    t.moveTo(150, 20);
+    try equal(20, x.chosen.?);
+    t.moveTo(310, 20);
+    try expect(x.chosen == null);
+    t.click(150, 20);
+    t.key(.right);
+    t.moveTo(310, 20);
+    try equal(30, x.chosen.?);
+    t.key(.tab);
+    t.moveTo(150, 20);
+    try equal(20, x.chosen.?);
+    // B chooses the same key with Home while A still has the pointer.
+    t.key(.home);
+    t.moveTo(310, 20);
+    try equal(20, x.chosen.?);
+    try equal(0, x.second.?);
+    t.ctx.a11yStep(x.id, 1);
+    t.settle(1);
+    try equal(30, x.chosen.?);
+    try equal(3, x.first.?);
+    try equal(1, x.second.?);
+}
+
+test "Shift and an arrow step ten keys in a trend, held at either end" {
+    const T = struct {
+        chosen: ?i64 = null,
+        fn view(x: *@This(), c: *ui.Context) void {
+            const keys = [_]i64{ -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 };
+            const values: [15]f32 = @splat(1);
+            _ = trend(c, &values, .{ .capacity = 16, .interactive = true, .keys = &keys, .chosen = &x.chosen });
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 300, .height = 100 });
+    defer t.deinit();
+    t.key(.tab);
+    t.key(.home);
+    t.setMods(.{ .shift = true });
+    try expect(t.shortcut(.{ .key = ui.Shortcut.right, .shift = true }));
+    try equal(9, x.chosen.?);
+    t.key(.right);
+    try equal(11, x.chosen.?);
+    t.key(.left);
+    try equal(1, x.chosen.?);
+    t.key(.left);
+    try equal(-1, x.chosen.?);
+}

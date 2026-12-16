@@ -26,44 +26,44 @@ fn expectTicks(want: []const f64, t: ticks_mod.Ticks) !void {
 
 test "ticks fall on round steps, as many as fit, for scales of each size" {
     // 0.7 grows to 0.8, in steps of 0.2.
-    const small = scale(0, 0.7, true, 5, "");
+    const small = scale(0, 0.7, true, 5, "", .number);
     try expectTicks(&.{ 0, 0.2, 0.4, 0.6, 0.8 }, small);
     try std.testing.expectApproxEqAbs(@as(f32, 0.8), small.top, 1e-6);
     // 7 grows to 8, in steps of 2.
-    const seven = scale(0, 7, true, 5, "");
+    const seven = scale(0, 7, true, 5, "", .number);
     try expectTicks(&.{ 0, 2, 4, 6, 8 }, seven);
     try std.testing.expectEqual(@as(f32, 8), seven.top);
     // 42: steps of 10 would take six lines to 50, so steps of 20 to 60;
     // with six, steps of 10.
-    try expectTicks(&.{ 0, 20, 40, 60 }, scale(0, 42, true, 5, ""));
-    try expectTicks(&.{ 0, 10, 20, 30, 40, 50 }, scale(0, 42, true, 6, ""));
+    try expectTicks(&.{ 0, 20, 40, 60 }, scale(0, 42, true, 5, "", .number));
+    try expectTicks(&.{ 0, 10, 20, 30, 40, 50 }, scale(0, 42, true, 6, "", .number));
     // 1,250 in steps of 250, its own top a step.
-    const big = scale(0, 1250, true, 6, "");
+    const big = scale(0, 1250, true, 6, "", .number);
     try std.testing.expectEqual(@as(f64, 250), big.step);
     try std.testing.expectEqual(@as(f32, 1250), big.top);
     // From below zero to above it, through zero.
-    const across = scale(-40, 25, true, 5, "");
+    const across = scale(-40, 25, true, 5, "", .number);
     try expectTicks(&.{ -40, -20, 0, 20, 40 }, across);
     try std.testing.expectEqual(@as(f32, 40), across.top);
     // All below zero, as readings in dBm are, on a fixed scale.
-    try expectTicks(&.{ -80, -60, -40 }, scale(-90, -30, false, 4, ""));
+    try expectTicks(&.{ -80, -60, -40 }, scale(-90, -30, false, 4, "", .number));
     // From a min above zero, at its multiples of the step.
-    try expectTicks(&.{ 25, 50, 75, 100, 125 }, scale(20, 110, true, 5, ""));
+    try expectTicks(&.{ 25, 50, 75, 100, 125 }, scale(20, 110, true, 5, "", .number));
 }
 
 test "a fixed top stays, the ticks found inside it" {
-    const t = scale(0, 42, false, 5, "");
+    const t = scale(0, 42, false, 5, "", .number);
     try std.testing.expectEqual(@as(f32, 42), t.top);
     try expectTicks(&.{ 0, 10, 20, 30, 40 }, t);
 }
 
 test "no ticks without room for one, or when none are asked for" {
-    try std.testing.expectEqual(@as(usize, 0), scale(0, 42, true, 0, "").count);
-    try std.testing.expectEqual(@as(usize, 0), scale(5, 5, true, 5, "").count);
-    try std.testing.expectEqual(@as(usize, 0), scale(0, std.math.nan(f32), true, 5, "").count);
-    try std.testing.expectEqual(@as(usize, 0), scale(0, std.math.inf(f32), true, 5, "").count);
+    try std.testing.expectEqual(@as(usize, 0), scale(0, 42, true, 0, "", .number).count);
+    try std.testing.expectEqual(@as(usize, 0), scale(5, 5, true, 5, "", .number).count);
+    try std.testing.expectEqual(@as(usize, 0), scale(0, std.math.nan(f32), true, 5, "", .number).count);
+    try std.testing.expectEqual(@as(usize, 0), scale(0, std.math.inf(f32), true, 5, "", .number).count);
     // A top that grows can't have one line only: its bottom and its top.
-    const one = scale(0, 42, true, 1, "");
+    const one = scale(0, 42, true, 1, "", .number);
     try std.testing.expectEqual(@as(usize, 0), one.count);
     try std.testing.expectEqual(@as(f32, 42), one.top);
 }
@@ -71,7 +71,7 @@ test "no ticks without room for one, or when none are asked for" {
 test "ticks stay few and finite, whatever the floats" {
     const awkward = [_]f32{ 0, -0.0, 1, -1, 0.7, 1e-45, -1e-45, 1e30, -1e30, std.math.floatMax(f32), -std.math.floatMax(f32), std.math.inf(f32), std.math.nan(f32) };
     for (awkward) |lo| for (awkward) |hi| for ([_]u8{ 0, 1, 2, 5, 255 }) |most| for ([_]bool{ false, true }) |grows| {
-        const t = scale(lo, hi, grows, most, "");
+        const t = scale(lo, hi, grows, most, "", .number);
         try std.testing.expect(t.count <= most);
         if (t.count > 0) try std.testing.expect(std.math.isFinite(t.top) and t.top >= hi);
     };
@@ -79,14 +79,14 @@ test "ticks stay few and finite, whatever the floats" {
 
 test "labels take the fewest decimals that tell the steps apart, their thousands grouped" {
     var buf: [32]u8 = undefined;
-    const quarters = scale(0, 1, true, 5, "");
+    const quarters = scale(0, 1, true, 5, "", .number);
     try std.testing.expectEqual(@as(f64, 0.25), quarters.step);
     try std.testing.expectEqual(@as(u8, 2), quarters.decimals);
     try std.testing.expectEqualStrings("0.75", ticks_mod.figureBuf(&buf, quarters.value(3), quarters.decimals));
-    try std.testing.expectEqual(@as(u8, 1), scale(0, 0.7, true, 5, "").decimals);
-    try std.testing.expectEqual(@as(u8, 1), scale(0, 10, true, 5, "").decimals);
-    try std.testing.expectEqual(@as(u8, 0), scale(0, 100, true, 5, "").decimals);
-    try std.testing.expectEqual(@as(u8, 0), scale(0, 42, true, 5, "").decimals);
+    try std.testing.expectEqual(@as(u8, 1), scale(0, 0.7, true, 5, "", .number).decimals);
+    try std.testing.expectEqual(@as(u8, 1), scale(0, 10, true, 5, "", .number).decimals);
+    try std.testing.expectEqual(@as(u8, 0), scale(0, 100, true, 5, "", .number).decimals);
+    try std.testing.expectEqual(@as(u8, 0), scale(0, 42, true, 5, "", .number).decimals);
     try std.testing.expectEqualStrings("1,250", ticks_mod.figureBuf(&buf, 1250, 0));
     try std.testing.expectEqualStrings("-1,250.5", ticks_mod.figureBuf(&buf, -1250.5, 1));
     try std.testing.expectEqualStrings("0.0", ticks_mod.figureBuf(&buf, -0.01, 1));
@@ -298,4 +298,35 @@ test "a chart without ticks draws none and has no hint" {
     var list: std.ArrayList(ui.access.Element) = .empty;
     try ui.access.tree(&t.ctx, arena.allocator(), &list);
     try std.testing.expectEqualStrings("", list.items[0].hint);
+}
+
+test "byte ticks take the unit of the rounded top and keep the step's precision" {
+    const T = struct {
+        fn view(_: *@This(), c: *ui.Context) void {
+            const root = ui.div(c).column().w(320);
+            defer root.end();
+            var l = line(c, &.{.{ .values = &.{ 200e6, 980e6 } }}, .{ .capacity = 2, .ticks = 5, .tick_figure = .size, .tick_units = "%", .axis = .start, .height = .{ .px = 120 }, .label = "Files" });
+            l.end();
+            var b = bars(c, .{ .count = 1, .units = true, .ticks = 4, .tick_figure = .size, .axis = .end, .height = .{ .px = 100 }, .label = "Disk" });
+            while (b.next()) |slot| slot.bar(&.{.{ .value = 12.4e9, .color = red }});
+            b.end();
+            _ = trend(c, &.{ 1.25e9, 1.48e9 }, .{ .capacity = 3, .min = 1.1e9, .ticks = 3, .tick_figure = .size, .height = .{ .px = 100 }, .axis = .start, .label = "Memory" });
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 350, .height = 360 });
+    defer t.deinit();
+    t.settle(1);
+    for ([_][]const u8{ "0", "0.25 GB", "0.5 GB", "0.75 GB", "1 GB", "5 GB", "10 GB", "15 GB", "1.2 GB", "1.4 GB", "1.6 GB" }) |label| {
+        errdefer std.debug.print("missing {s}\n", .{label});
+        try std.testing.expect(t.hasText(label));
+    }
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    var list: std.ArrayList(ui.access.Element) = .empty;
+    try ui.access.tree(&t.ctx, arena.allocator(), &list);
+    try std.testing.expectEqualStrings("0 to 1 GB", list.items[0].hint);
+    try std.testing.expectEqualStrings("0 to 15 GB", list.items[1].hint);
+    try std.testing.expectEqualStrings("1.1 to 1.6 GB", list.items[2].hint);
 }

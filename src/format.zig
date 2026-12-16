@@ -15,15 +15,12 @@ const ui = nanoui.ui;
 /// "145.7 MB", "134 MB", "0 B": units of powers of 1000, as drive makers
 /// and the system count, with at most one decimal, none when it is 0.
 pub fn sizeBuf(buf: []u8, bytes: u64) []const u8 {
-    const names = [_][]const u8{ "B", "KB", "MB", "GB", "TB", "PB", "EB" };
     if (bytes < 1000) return std.fmt.bufPrint(buf, "{d} B", .{bytes}) catch "?";
-    var v: f64 = @floatFromInt(bytes);
-    var u: usize = 0;
-    // 999.96 rounds to 1000.0: the next unit says it.
-    while (v >= 999.95 and u + 1 < names.len) : (u += 1) v /= 1000;
+    const unit = @import("size_unit.zig").of(@floatFromInt(bytes));
+    const v = @as(f64, @floatFromInt(bytes)) / unit.bytes;
     const r = @round(v * 10) / 10;
-    if (r == @floor(r)) return std.fmt.bufPrint(buf, "{d:.0} {s}", .{ r, names[u] }) catch "?";
-    return std.fmt.bufPrint(buf, "{d:.1} {s}", .{ r, names[u] }) catch "?";
+    if (r == @floor(r)) return std.fmt.bufPrint(buf, "{d:.0} {s}", .{ r, unit.name }) catch "?";
+    return std.fmt.bufPrint(buf, "{d:.1} {s}", .{ r, unit.name }) catch "?";
 }
 
 pub fn size(c: *ui.Context, bytes: u64) []const u8 {

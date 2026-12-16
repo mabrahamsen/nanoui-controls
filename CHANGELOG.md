@@ -4,6 +4,12 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ## Unreleased
 
+### Added
+
+- Interactive `line`, `bars` and `trend` charts take `keys` and `chosen` to follow a reading as the history moves and share it across charts. Shift+Left and Shift+Right step ten slots. Escape releases the point.
+- `tick_figure = .size` labels a scale in bytes using the unit of its rounded top. The default `TickFigure` is `.number`.
+- `Line.plot` and `Bars.plot` expose the plot for styling and drawing. The keyboard ring replaces its border while it shows.
+
 ### Fixed
 
 - A screen reader hears a hint once, even when it repeats the button's name. A phrase inside a longer hint can still be added on its own.
