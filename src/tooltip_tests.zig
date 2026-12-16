@@ -179,6 +179,7 @@ test "Escape dismisses a hint and still reaches the dialog around it" {
     try std.testing.expect(!t.hasText("Try again"));
     t.advance(0.6);
     try std.testing.expect(!t.hasText("Try again"));
+    try std.testing.expect(t.ctx.wants_moves);
     t.moveTo(r.x + 3, r.y + 2);
     t.advance(0.6);
     try std.testing.expect(t.hasText("Try again"));

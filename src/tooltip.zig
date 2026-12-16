@@ -74,14 +74,18 @@ pub fn show(c: *ui.Context, trigger: ui.Interaction, text: []const u8, opts: Opt
     const anchor = trigger.rect orelse return;
     const wait = c.state(Wait, c.print("hint-{x}", .{trigger.id}));
     // New, or not asked for in the last frame: the wait starts now.
-    if (wait.seen + 1 < c.frame or wait.seen == 0) wait.* = .{ .since = c.time };
+    if (wait.seen == null or wait.seen.? + 1 < c.frame) wait.* = .{ .since = c.time };
     wait.seen = c.frame;
     // Leave Escape for the dialog. While the pointer rests where it
     // was, keep the hint away, even one with no delay.
     const escape = c.input.key == .escape or (if (c.input.shortcut) |s| s.key == ui.Shortcut.escape else false);
     if (escape and wait.shown) wait.dismissed = c.input.mouse;
     if (wait.dismissed) |at| {
-        if (std.meta.eql(at, c.input.mouse)) return;
+        if (std.meta.eql(at, c.input.mouse)) {
+            // A move inside this same box must wake an idle window.
+            c.wants_moves = true;
+            return;
+        }
         wait.dismissed = null;
         wait.since = c.time;
     }
@@ -105,7 +109,7 @@ pub fn show(c: *ui.Context, trigger: ui.Interaction, text: []const u8, opts: Opt
 /// What a hint keeps between frames: when the pointer came to rest.
 const Wait = struct {
     since: f64 = 0,
-    seen: u64 = 0,
+    seen: ?u64 = null,
     shown: bool = false,
     dismissed: ?ui.Point = null,
 };
