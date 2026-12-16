@@ -493,12 +493,12 @@ const Framed = struct {
         const lines = [_]chart.ValueLine{ .{ .value = 100, .label = "100" }, .{ .value = 50, .label = "50" }, .{ .value = if (x.close) 52 else 0, .label = "near" } };
         if (x.use_line) {
             var l = line(c, &.{.{ .values = &.{ 20, 60, 80 } }}, .{ .capacity = 3, .max = 100, .fixed_max = true, .height = .{ .px = 100 }, .value_lines = &lines, .axis = x.axis, .start_text = "-60 s", .end_text = "now" });
-            x.box = l.box.index;
+            x.box = l.plot.index;
             l.end();
             return;
         }
         var b = bars(c, .{ .count = 3, .units = true, .max = 100, .fixed_max = true, .height = .{ .px = 100 }, .value_lines = &lines, .axis = x.axis, .start_text = "-60 s", .end_text = "now" });
-        x.box = b.row.index;
+        x.box = b.plot.index;
         while (b.next()) |slot| slot.bar(&.{.{ .value = 40, .color = blue }});
         b.end();
     }

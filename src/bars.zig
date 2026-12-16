@@ -23,6 +23,7 @@ const ui = nanoui.ui;
 const core = @import("core.zig");
 const theme = @import("theme.zig");
 const chart = @import("chart.zig");
+const design = @import("design.zig");
 const ticks_mod = @import("ticks.zig");
 
 pub const Part = chart.Part;
@@ -64,6 +65,9 @@ pub const Options = struct {
     ticks: u8 = 0,
     /// After each tick's figure: "ms" after a space, "%" right after it.
     tick_units: []const u8 = "",
+    /// With .size, the readings are bytes. The scale's top sets the
+    /// unit for all ticks, in place of tick_units.
+    tick_figure: ticks_mod.TickFigure = .number,
     /// The shortest bar, as a share of the height: a bar shorter than it
     /// is drawn that tall, so a reading of zero still shows as a line. A
     /// bar below zero is drawn as it is.
@@ -89,6 +93,12 @@ pub const Options = struct {
     /// is that slot (`current_reading` the reading in it, with
     /// `readings`), and `tooltip` says what it shows.
     interactive: bool = false,
+    /// Keys for the readings, oldest first, aligned with the slots on
+    /// the right. With chosen, only a slot with a key can be chosen.
+    keys: []const i64 = &.{},
+    /// The key under inspection, kept by the caller. Interactive
+    /// charts can share it to mark the same reading.
+    chosen: ?*?i64 = null,
     /// What a screen reader calls an interactive chart without a `label`.
     chart_text: []const u8 = "Chart",
     /// What a screen reader calls the chart ("Traffic"); empty leaves it
@@ -120,14 +130,14 @@ const Scale = struct {
         if (opts.units) {
             const fixed = opts.fixed_max and opts.max != null;
             const top = chart.scaleTop(opts.min, opts.max, fixed, peak);
-            const ticks = given orelse ticks_mod.scale(opts.min, top, !fixed, opts.ticks, opts.tick_units);
+            const ticks = given orelse ticks_mod.scale(opts.min, top, !fixed, opts.ticks, opts.tick_units, opts.tick_figure);
             const hi = if (given != null) top else ticks.top;
             // Bars start from zero, or from the scale's end nearest it: its
             // bottom when it is all above zero, its top when all below.
             return .{ .lo = opts.min, .hi = hi, .base = std.math.clamp(0, opts.min, hi), .squeeze = fixed, .ticks = ticks };
         }
         const below = if (opts.below > 0) @min(opts.below, 1) else 0;
-        const ticks = given orelse ticks_mod.scale(-below, 1 - below, false, opts.ticks, opts.tick_units);
+        const ticks = given orelse ticks_mod.scale(-below, 1 - below, false, opts.ticks, opts.tick_units, opts.tick_figure);
         return .{ .lo = -below, .hi = 1 - below, .base = 0, .squeeze = true, .ticks = ticks };
     }
 };
@@ -255,7 +265,7 @@ fn open(c: *ui.Context, opts: Options, given: ?ticks_mod.Ticks) Bars {
     // Without gaps, the slots overlap by a point, as a meter's segments.
     const row = ui.div(c).row().gap(if (opts.gap) |g| (if (g > 0) g * k else -1) else 1);
     frame.size(c, row.index, .fill, if (framed) opts.height else .fill);
-    const in: chart.Inspect = if (opts.interactive) .beginFrom(c, row.index, opts.count, empty, null) else .{};
+    const in: chart.Inspect = if (opts.interactive) .beginFrom(c, row.index, opts.count, empty, null, opts.keys, opts.chosen) else .{};
     // The ticks first, so the value lines are drawn over them.
     if (opts.ticks > 0 or given != null) {
         ticks_mod.draw(c, sc.ticks, opts.value_lines, chart.linesHeight(c, opts.height, k, row.index), 0, sc.lo, sc.hi, opts.axis == .none, k);
@@ -264,12 +274,12 @@ fn open(c: *ui.Context, opts: Options, given: ?ticks_mod.Ticks) Bars {
         chart.valueLines(c, opts.value_lines, chart.linesHeight(c, opts.height, k, row.index), 0, sc.lo, sc.hi, opts.axis == .none, k);
     }
     const reading = if (opts.readings != null) if (in.current) |s| s - empty + skip else null else null;
-    return .{ .current_reading = reading, .focused = in.focused, .c = c, .holder = holder, .frame = frame, .row = row, .opts = opts, .inspect = in, .scale = sc, .empty = empty, .skip = skip, .current_slot = in.current, .last_peak = peak };
+    return .{ .current_reading = reading, .focused = in.focused, .c = c, .holder = holder, .frame = frame, .plot = row, .opts = opts, .inspect = in, .scale = sc, .empty = empty, .skip = skip, .current_slot = in.current, .last_peak = peak };
 }
 
 pub const Bars = struct {
     /// The slot pointed at, or moved to with the keys, with `interactive`,
-    /// counted from the left as `line`'s `current` is.
+    /// counted from the left as `line`'s `current_slot` is.
     current_slot: ?usize,
     /// With `readings`, the reading in `current_slot`, numbered from the
     /// oldest as `slot.reading` is; null without `readings`.
@@ -282,11 +292,15 @@ pub const Bars = struct {
     top: f32 = 0,
     bottom: f32 = 0,
 
+    /// The plot's box, open until end. Give it a fill, corners,
+    /// clipping or a border. The keyboard ring replaces its border
+    /// while it shows. Draw in it before the first next.
+    plot: ui.Div,
+
     // The rest is the chart's own.
     c: *ui.Context,
     holder: ui.Div,
     frame: chart.Frame,
-    row: ui.Div,
     opts: Options,
     inspect: chart.Inspect,
     scale: Scale,
@@ -313,7 +327,11 @@ pub const Bars = struct {
         b.open = s;
         b.next_index += 1;
         const i = b.next_index - 1;
-        if (b.current_slot == i) b.current_box = s.index;
+        if (b.current_slot == i) {
+            b.current_box = s.index;
+            // Mark a shared point even where this chart has no tooltip.
+            if (b.opts.chosen != null) _ = s.bg(theme.tokens(b.c).primary.alpha(design.wash.selected));
+        }
         return .{
             .index = i,
             .reading = if (b.opts.readings != null) i - b.empty + b.skip else null,
@@ -339,8 +357,8 @@ pub const Bars = struct {
         const c = b.c;
         const tip = b.current_slot != null and b.tip.len > 0;
         if (tip) if (b.current_box) |i| b.inspect.tooltip(c, c.rects.get(c.node(i).id), b.tip);
-        chart.describeScale(c, b.row.index, b.opts.label, if (tip) b.tip else b.opts.value_text, b.scale.ticks.hint(c), b.opts.interactive, b.opts.chart_text);
-        b.row.end();
+        chart.describeScale(c, b.plot.index, b.opts.label, if (tip and b.inspect.speak) b.tip else b.opts.value_text, b.scale.ticks.hint(c), b.opts.interactive, b.opts.chart_text);
+        b.inspect.finish(b.plot);
         b.frame.close(c);
         // A new tallest bar on a scale that rises: draw again with it.
         if (b.opts.units and !(b.opts.fixed_max and b.opts.max != null) and b.peak != b.last_peak) {

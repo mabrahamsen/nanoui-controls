@@ -153,3 +153,34 @@ test "a long tooltip wraps inside the window, its last words in it, and a short 
     t.advance(0.2);
     try std.testing.expect(t.findText("Saved").?.h < 1.5 * line);
 }
+
+test "Escape dismisses a hint and still reaches the dialog around it" {
+    const Dialog = struct {
+        escaped: bool = false,
+        fn view(d: *@This(), c: *ui.Context) void {
+            const box = ui.div(c).w(200).h(100);
+            defer box.end();
+            const it = @import("buttons.zig").button(c, "Retry", .{});
+            tips.hint(c, it, "Try again", .{});
+            if (c.input.key == .escape) d.escaped = true;
+        }
+    };
+    var d: Dialog = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&d, Dialog.view), .{ .width = 300, .height = 180 });
+    defer t.deinit();
+    t.settle(1);
+    const r = t.findText("Retry").?;
+    t.moveTo(r.x + 2, r.y + 2);
+    t.advance(0.6);
+    try std.testing.expect(t.hasText("Try again"));
+    t.key(.escape);
+    try std.testing.expect(d.escaped);
+    try std.testing.expect(!t.hasText("Try again"));
+    t.advance(0.6);
+    try std.testing.expect(!t.hasText("Try again"));
+    try std.testing.expect(t.ctx.wants_moves);
+    t.moveTo(r.x + 3, r.y + 2);
+    t.advance(0.6);
+    try std.testing.expect(t.hasText("Try again"));
+}

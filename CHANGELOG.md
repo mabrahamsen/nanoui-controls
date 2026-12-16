@@ -2,6 +2,20 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## 0.20.0
+
+### Added
+
+- Interactive `line`, `bars` and `trend` charts take `keys` and `chosen` to follow a reading as the history moves and share it across charts. Shift+Left and Shift+Right step ten slots. Escape releases the point.
+- `tick_figure = .size` labels a scale in bytes using the unit of its rounded top. The default `TickFigure` is `.number`.
+- `Line.plot` and `Bars.plot` expose the plot for styling and drawing. The keyboard ring replaces its border while it shows. If you used the internal `Line.box` or `Bars.row` fields, switch to `plot`.
+
+### Fixed
+
+- A screen reader hears a hint once, even when it repeats the button's name. A phrase inside a longer hint can still be added on its own.
+- Escape hides a tooltip until the pointer moves and rests again. The dialog around it still gets the key.
+- Each window keeps its own announcements when showing another window partway through a frame.
+
 ## 0.19.0
 
 The controls are built on nanoui's core (`nanoui.ui`) alone: nothing of `nanoui.kit` is left in them.

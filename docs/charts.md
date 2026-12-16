@@ -10,12 +10,22 @@ The charts draw what the caller keeps, a history or a few figures. What they sha
 - **Scale:** every chart with a scale (`trend`, `line`, `bars` with `units`, `barList`) takes it the same way. `min` is the value at the bottom and `max` at the top, unless the data goes higher: then the top rises to it, so a quiet history doesn't fill the chart and a loud one isn't cut off. `fixed_max` keeps the top at `max`, and a null `max` takes the data's largest. `meter` and `gauge` take a `min` and `max` too, for a value in its own units. By default, a history's `max` (`trend`, `line`, a stat's `history_max`) is 1 and rises with the readings, `bars`' and `barList`'s is the largest value, and `meter`'s and `gauge`'s is a fixed 1.
 - **Lines at values:** `value_lines` (`ValueLine`) draws lines across at values, such as half or a limit, with a label each, behind the bars or lines.
 - **Ticks:** `ticks` on `trend`, `line` and `bars` is the most lines to draw across at round values, steps of 1, 2, 2.5 or 5 times a power of ten, each labelled with its figure, faint in the theme's muted color, so a scale that rises with its data can be read. The step is the smallest that fits that many from `min` to the top; from below zero, they run through zero. A top that rises grows on to the next step, so the top line has a label (42 in steps of 10 grows to 50); with `fixed_max`, the top stays at `max` and the steps are found inside it. Labels take the fewest decimals that tell the steps apart ("0.25", "1,250"), followed by `tick_units` ("50 ms", or "50%" right after a figure). With an `axis`, they sit in it as the value lines' labels do; without one, at the lines' start, above each line or, at the top, under it. Value lines are drawn over them, a tick at a value line's value isn't drawn, and a tick's label that would overlap a value line's or another tick's is left out. 0, the default, draws none.
+- For **byte scales**, set `tick_figure = .size` to give `line`, `trend` or `bars` (with `units = true`) values in bytes. The top after rounding sets one decimal unit for the whole scale, as in `format.size`. A peak of 980 MB with five ticks gives 0, 0.25 GB, 0.5 GB, 0.75 GB and 1 GB. A screen reader hears “0 to 1 GB”. This ignores `tick_units`. The default `TickFigure` is `.number`.
 - **The scale in the result:** `Bars` and `Line` have `top` and `bottom`, and `trend` returns a `Trend` with the two: the values at the chart's top and bottom this frame, after the top rose or grew to a tick. Show the scale elsewhere with them ("peak 42 ms"), or place a value line at the top the next frame.
-- **Inspecting:** an `interactive` chart (`bars`, `line`, `trend`) follows the pointer, and takes the keyboard on a click or Tab: Left, Right, Home and End move on from the slot pointed at, until the pointer moves again; they are its own, used up even at an end. With nothing to point at, Tab passes it by. `current_slot` is the slot it points at: under the pointer, the bar it is over, or on a `line`, the nearest point as it is drawn, in from the chart's sides; call `tooltip` with what it shows, and the chart says it in a tooltip there and to a screen reader. It is adjustable to a screen reader: swiping up and down steps through its slots, saying each. Its keyboard ring is drawn as its plot's border: a border of the app's own around the plot is drawn over the ring, so set it only while `controls.custom.showRing(c, chart.focused)` is false, or put it on a box around the chart.
+- With **`interactive = true`**, `bars`, `line` and `trend` follow the pointer. On a line the nearest point wins. A click or Tab gives the chart the keyboard. Left and Right step one slot, Shift+Left and Shift+Right step ten, and Home and End go to the ends. These keys stop at the ends and the chart takes them even there. Escape clears the current point. With no point marked, Escape reaches the surrounding dialog. Tab skips an empty chart.
+- On `bars` and `line`, **`current_slot`** counts from the left. Call `tooltip` with the reading to show it by the point. A screen reader can swipe up or down to step through readings and hear each one.
 - **Screen readers:** with a `label` ("CPU history"), a chart is one image, and its `value_text` ("62 °C, peak 81 °C") is what it shows; a meter and a gauge say their value, as a percentage on a range of 0 to 1 and as a figure on any other ("65"), unless given one ("65 °C"). Without a label, a chart is a decoration and is left out, unless it is interactive: then it is called its `chart_text` ("Chart"), so give it a label. A chart with `ticks` says its scale once, as its hint ("0 to 50 ms"), not each tick; an interactive one doesn't, as nanoui's adjustable elements take no hint, so say the scale in its `value_text` if it matters.
 - **Motion:** `breakdown`, `donut`, `gauge` and `meter` ease to new values, as the controls' progress bar does, unless the system asks for reduced motion.
 - **Bad figures:** a part that is negative (where there is no room below zero) or not a number counts as nothing, a reading that is not a number or is infinite leaves its slot empty or breaks its line, and parts that add up to more than their bar are squeezed to fit. `gap = 0` means no gap and no seams on every chart that has one.
 - **`scale`** multiplies a chart's lengths for apps that zoom their layout with `c.setZoom`, as the grid's does: the type scale has no sizes for charts. Without an axis, the room for a value line's or a tick's label over its line follows it, and a bar list's icons and rows' corners do too. Charts with text (`legend`, `barList`, `stat`) take a `size` for it.
+
+## Keeping a point on a live chart
+
+Give an interactive chart `keys` and `chosen` to follow a reading as new ones arrive. Keep `chosen` as a `?i64` in the app and pass its address. Each key identifies a reading, for example its timestamp. Supply keys oldest first, even when the values are in a ring. The last key goes with the rightmost slot. Empty slots and slots without keys are skipped. Without `chosen` the chart keeps its own slot.
+
+The pointer, the keys and a screen reader's swipes all set `chosen`. A pointer choice clears when the pointer leaves. A keyboard choice stays until Escape, another choice or the reading leaving the chart that chose it.
+
+Pass the same `chosen` pointer to several charts to mark the same reading on each. A line marks the point with dots and a vertical line. Bars and trends tint the chosen slot. A chart missing that key marks nothing and leaves the choice alone. Moving off one chart leaves a later choice by another intact. Only the chart with the keyboard or the one receiving a swipe speaks the reading.
 
 ## trend
 
@@ -31,7 +41,7 @@ ui.text(c, c.print("up to {d:.0} ms", .{scale.top}), .{});
 - `color` colors every bar, or `ramp` each by its height.
 - `baseline` keeps a reading at `min` showing as a line, and `fade` is the oldest bar's opacity, rising to 1 at the newest (null for none).
 - With more readings than slots, it shows the newest, scaled to them.
-- It is drawn with `bars`, so it takes their `ticks` and `tick_units`, `axis`, `start_text` and `end_text`, and `interactive` with `tips`, one a reading shown, oldest first, said in a tooltip and to a screen reader. Its ticks are round values in its own units, from a `min` above zero too.
+- It is drawn with `bars`, so it takes their `ticks`, `tick_figure` and `tick_units`, `axis`, `start_text` and `end_text`, and `interactive` with `tips`, one a reading shown, oldest first, said in a tooltip and to a screen reader. Its ticks are round values in its own units, from a `min` above zero too.
 
 ## line
 
@@ -48,8 +58,32 @@ l.end();
 
 - With `interactive`, the current reading is marked by a line down through it and a dot on each series; with a history shorter than the chart, only slots with a reading are stopped on. `l.reading(series, slot)` is a series' reading in a slot, ring or not.
 - `line_width` is the lines' width.
-- `ticks` and `tick_units`, as `bars` takes them; `l.top` and `l.bottom` are its scale this frame.
+- `ticks`, `tick_figure` and `tick_units`, as `bars` takes them; `l.top` and `l.bottom` are its scale this frame.
 - `axis`, `start_text` and `end_text`, as `bars` takes them: the value lines' and the ticks' labels beside the chart, and times under it.
+
+### Styling a plot
+
+`Line.plot` and `Bars.plot` are the open `ui.Div` inside the axes. Set the fill, corners, clipping and border on the plot. The keyboard ring replaces the border while it shows. The chart's `end` closes the plot. Draw in it before the first `next` on bars or before `end` on a line. An absolute box keeps the slots in place.
+
+Here the empty chart shows a message in the middle and gives a screen reader the same words.
+
+```zig
+const empty = if (sizes.len == 0) "No readings yet" else "";
+var l = controls.line(c, &.{.{ .values = sizes }}, .{
+    .capacity = 60,
+    .ticks = if (sizes.len == 0) 0 else 5,
+    .tick_figure = .size,
+    .label = "Disk usage",
+    .value_text = empty,
+});
+_ = l.plot.bg(t.surface).rounded(6).clip().border(t.border);
+if (empty.len > 0) {
+    const overlay = ui.div(c).absolute().sizeFull().center();
+    ui.text(c, empty, .{ .color = t.muted });
+    overlay.end();
+}
+l.end();
+```
 
 ## bars
 

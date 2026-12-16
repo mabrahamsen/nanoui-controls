@@ -9,8 +9,6 @@ const ui = nanoui.ui;
 const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
-const tips = @import("tooltip.zig");
-const focus = @import("focus.zig");
 const ticks_mod = @import("ticks.zig");
 
 /// One part of a bar: `value` its share, and its color. A part that is
@@ -363,101 +361,8 @@ pub fn describeScale(c: *ui.Context, index: u32, label: []const u8, value: []con
     ui.access.describe(c, index, .{ .role = .image, .label = label, .value = value, .hint = hint });
 }
 
-/// How far along points inset `p` from each side of a box `w` wide a
-/// place `x` into it is, from 0 at the first point to 1 at the last.
-fn along(x: f32, w: f32, p: f32) f32 {
-    const span = w - 2 * p;
-    return if (span > 0) (x - p) / span else x / w;
-}
-
-/// What the pointer or the keys point at in a chart of `count` slots
-/// across box `index`: the pointer's slot when it moves over the chart,
-/// and, while the chart has the keyboard, the one Left and Right (and
-/// Home and End) move to from there, until the pointer moves again. The
-/// box takes the keyboard on a click or Tab. Slots are `count` equal
-/// widths, or with `points`, points from one end to the other, inset that
-/// far from each side as a line draws them, the nearest taken.
-pub const Inspect = struct {
-    current: ?usize = null,
-    focused: bool = false,
-    id: u64 = 0,
-
-    pub fn begin(c: *ui.Context, index: u32, count: usize, points: ?f32) Inspect {
-        return beginFrom(c, index, count, 0, points);
-    }
-
-    /// As `begin`, the slots before `first` empty: neither the pointer nor
-    /// the keys stop on them.
-    pub fn beginFrom(c: *ui.Context, index: u32, count: usize, first: usize, points: ?f32) Inspect {
-        // Not a button: Enter and Space are left for what comes after it.
-        // With nothing to point at, Tab passes it by.
-        const it = c.interact(index, .{ .focusable = count > first, .text = true });
-        // The slot pointed at or moved to, and where the pointer was when
-        // it last picked one (none while it is off the chart).
-        // Whether a screen reader stepped to it: the slot stays current
-        // while its reader is on the chart, as the pointer's does under it.
-        const kept = c.state(struct { slot: ?usize = null, x: ?f32 = null, voiced: bool = false }, "chart-slot");
-        if (count == 0 or first >= count) return .{ .focused = it.focused, .id = it.id };
-        if (kept.slot) |s| if (s >= count) {
-            kept.slot = count - 1;
-        };
-        if (focus.showRing(c, it.focused)) {
-            c.node(index).style.border = focus.ring(c);
-            c.node(index).style.border_width = focus.ringWidth(c);
-        }
-        if (!it.hovered) kept.x = null;
-        if (it.hovered) {
-            c.wants_moves = true;
-            core.hand(c, false);
-            if (it.rect) |r| if (r.w > 0 and kept.x != c.input.mouse.x) {
-                kept.x = c.input.mouse.x;
-                const n: f32 = @floatFromInt(count);
-                const x = c.input.mouse.x - r.x;
-                kept.slot = @intFromFloat(std.math.clamp(if (points) |p| @round(along(x, r.w, p) * (n - 1)) else x / r.w * n, 0, n - 1));
-                kept.voiced = false;
-            };
-        }
-        if (it.focused) kept.slot = keys(c, kept.slot orelse count - 1, count, first);
-        // A screen reader's swipe up or down steps from slot to slot, as
-        // Right and Left do.
-        if (it.a11y_step != 0) {
-            const up = it.a11y_step > 0;
-            // From nothing, the first swipe lands on an end.
-            kept.slot = if (kept.slot) |at| (if (up) @min(at + 1, count - 1) else @max(first, at -| 1)) else if (up) first else count - 1;
-            kept.voiced = true;
-            c.changed = true;
-        }
-        if (kept.slot) |s| if (s < first) {
-            kept.slot = if (it.focused) first else null;
-        };
-        if (!it.hovered and !it.focused and !kept.voiced) return .{ .id = it.id };
-        return .{ .current = kept.slot, .focused = it.focused, .id = it.id };
-    }
-
-    /// A tooltip saying `text` over `rect` (as last laid out), at once.
-    pub fn tooltip(in: Inspect, c: *ui.Context, rect: ?ui.Rect, text: []const u8) void {
-        if (in.current == null) return;
-        tips.show(c, .{ .id = in.id, .rect = rect, .hovered = true, .pressed = false, .clicked = false, .focused = in.focused }, text, .{ .delay = 0 });
-    }
-};
-
-/// Left and Right move a slot, Home and End to the ends: from `first`.
-/// The keys it moves by are its own, used up even at an end, so what
-/// comes after the chart doesn't take them too.
-fn keys(c: *ui.Context, slot: usize, count: usize, first: usize) usize {
-    focus.keysOf(c, &.{ .left, .right, .home, .end });
-    const key = c.input.key orelse return slot;
-    const to = switch (key) {
-        .left => @max(first, slot -| 1),
-        .right => @min(slot + 1, count - 1),
-        .home => first,
-        .end => count - 1,
-        else => return slot,
-    };
-    c.input.key = null;
-    if (to != slot) c.changed = true;
-    return to;
-}
+/// The point under inspection in a line or bar chart.
+pub const Inspect = @import("chart_inspect.zig").Inspect;
 
 test {
     _ = @import("chart_tests.zig");

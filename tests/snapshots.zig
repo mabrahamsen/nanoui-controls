@@ -1891,3 +1891,27 @@ test "a command palette, with nothing typed and with a query, light and dark" {
     x = .{ .query = "de" };
     try expectView("palette-query-dark", .init(&x, Paletting.view), .{ .height = 300, .dark = true });
 }
+
+/// A peak below one GB that grows to it, and whole GB on a larger scale.
+fn byteCharts(_: *u8, c: *ui.Context) void {
+    const t = controls.custom.tokens(c);
+    const root = ui.div(c).column().sizeFull().p(12).gap(16);
+    defer root.end();
+    const times = [_]i64{ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
+    var chosen: ?i64 = 4;
+    const sizes = [_]f32{ 250e6, 310e6, 275e6, 400e6, 540e6, 510e6, 660e6, 820e6, 760e6, 980e6, 915e6 };
+    var l = controls.line(c, &.{.{ .values = &sizes, .area = 0.15 }}, .{ .capacity = sizes.len, .ticks = 5, .tick_figure = .size, .interactive = true, .keys = &times, .chosen = &chosen, .axis = .start, .height = .{ .px = 100 } });
+    _ = l.plot.bg(t.surface).rounded(6).clip();
+    l.end();
+    const used = [_]f32{ 4e9, 5.2e9, 6e9, 5.8e9, 6.2e9, 8e9, 9e9, 8.5e9, 11e9, 12.4e9, 10e9 };
+    var b = controls.bars(c, .{ .count = used.len, .units = true, .ticks = 4, .tick_figure = .size, .interactive = true, .keys = &times, .chosen = &chosen, .axis = .end, .height = .{ .px = 90 }, .gap = 3 });
+    _ = b.plot.bg(t.surface).rounded(6).clip();
+    while (b.next()) |slot| slot.bar(&.{.{ .value = used[slot.index], .color = t.primary }});
+    b.end();
+}
+
+test "charts with byte ticks, light and dark" {
+    var x: u8 = 0;
+    try expectView("charts-bytes", .init(&x, byteCharts), .{ .height = 230 });
+    try expectView("charts-bytes-dark", .init(&x, byteCharts), .{ .height = 230, .dark = true });
+}

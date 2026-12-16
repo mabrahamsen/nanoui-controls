@@ -125,7 +125,12 @@ test "an explanation is heard once as the hint, before hover, and goes on a pres
 test "a tooltip that is a button's name isn't heard again as its hint" {
     const T = struct {
         fn view(_: *@This(), c: *ui.Context) void {
-            _ = buttons.iconButton(c, "trash", .{ .tooltip = "Delete" });
+            const remove = buttons.iconButton(c, "trash", .{ .tooltip = "Delete" });
+            tips.hint(c, remove, "Delete", .{});
+            const retry = buttons.button(c, "Retry", .{ .tooltip = "Waiting for a connection" });
+            tips.hint(c, retry, "Waiting", .{});
+            tips.hint(c, retry, "Offline", .{});
+            tips.hint(c, retry, "Waiting", .{});
         }
     };
     var x: T = .{};
@@ -139,6 +144,7 @@ test "a tooltip that is a button's name isn't heard again as its hint" {
     try ui.access.tree(&t.ctx, arena.allocator(), &list);
     try std.testing.expectEqualStrings("Delete", list.items[0].label);
     try std.testing.expectEqualStrings("", list.items[0].hint);
+    try std.testing.expectEqualStrings("Waiting for a connection, Waiting, Offline", list.items[1].hint);
 }
 
 test "a variant given is drawn as given, an icon button's too, and one left out is default for words and ghost for an icon" {

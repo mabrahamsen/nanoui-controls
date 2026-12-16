@@ -52,6 +52,9 @@ pub const Options = struct {
     /// none.
     ticks: u8 = 0,
     tick_units: []const u8 = "",
+    /// With .size, the readings are bytes. The scale's top sets the
+    /// unit for all ticks, in place of tick_units.
+    tick_figure: ticks_mod.TickFigure = .number,
     /// The value lines' and the ticks' labels in a gutter at the chart's
     /// start or end, as `bars`' axis.
     axis: chart.Axis = .none,
@@ -63,6 +66,12 @@ pub const Options = struct {
     /// `Line.current_slot` is its index in the slots, and the chart marks
     /// it.
     interactive: bool = false,
+    /// Keys for the readings, oldest first, aligned with the slots on
+    /// the right. With chosen, only a slot with a key can be chosen.
+    keys: []const i64 = &.{},
+    /// The key under inspection, kept by the caller. Interactive
+    /// charts can share it to mark the same reading.
+    chosen: ?*?i64 = null,
     /// What a screen reader calls an interactive chart without a `label`.
     chart_text: []const u8 = "Chart",
     /// What a screen reader calls the chart and says it shows, as `bars`.
@@ -84,7 +93,7 @@ pub fn line(c: *ui.Context, series: []const Series, opts: Options) Line {
         }
     }
     // The top grown to a tick, unless fixed.
-    const ticks = ticks_mod.scale(opts.min, chart.scaleTop(opts.min, opts.max, opts.fixed_max, most), !(opts.fixed_max and opts.max != null), opts.ticks, opts.tick_units);
+    const ticks = ticks_mod.scale(opts.min, chart.scaleTop(opts.min, opts.max, opts.fixed_max, most), !(opts.fixed_max and opts.max != null), opts.ticks, opts.tick_units, opts.tick_figure);
     const peak = ticks.top;
     const pad = inset(opts);
     const frame: chart.Frame = .open(c, opts.width, .{ .axis = opts.axis, .lines = opts.value_lines, .ticks = ticks, .lo = opts.min, .hi = peak, .top = pad, .start_text = opts.start_text, .end_text = opts.end_text, .scale = k }, opts.height != .px);
@@ -94,7 +103,7 @@ pub fn line(c: *ui.Context, series: []const Series, opts: Options) Line {
     // keys don't stop on them.
     var longest: usize = 0;
     for (series) |s| longest = @max(longest, @min(s.values.len, opts.capacity));
-    const in: chart.Inspect = if (opts.interactive) .beginFrom(c, box.index, opts.capacity, opts.capacity - longest, pad) else .{};
+    const in: chart.Inspect = if (opts.interactive) .beginFrom(c, box.index, opts.capacity, opts.capacity - longest, pad, opts.keys, opts.chosen) else .{};
     // The ticks and the value lines first, so the canvas draws over them,
     // and the value lines over the ticks.
     if (opts.ticks > 0) {
@@ -152,7 +161,7 @@ pub fn line(c: *ui.Context, series: []const Series, opts: Options) Line {
             cv.circle(.{ .x = x, .y = at.y(f, h, pad) }, 2.5 * k, s.color orelse t.primary);
         }
     };
-    return .{ .current_slot = in.current, .focused = in.focused, .top = peak, .bottom = opts.min, .c = c, .box = box, .frame = frame, .opts = opts, .series = series, .inspect = in, .ticks = ticks };
+    return .{ .current_slot = in.current, .focused = in.focused, .top = peak, .bottom = opts.min, .c = c, .plot = box, .frame = frame, .opts = opts, .series = series, .inspect = in, .ticks = ticks };
 }
 
 /// How far the readings sit in from the chart's sides and top, so the
@@ -179,9 +188,13 @@ pub const Line = struct {
     top: f32,
     bottom: f32,
 
+    /// The plot's box, open until end. Give it a fill, corners,
+    /// clipping or a border. The keyboard ring replaces its border
+    /// while it shows. Draw in it before end.
+    plot: ui.Div,
+
     // The rest is the chart's own.
     c: *ui.Context,
-    box: ui.Div,
     frame: chart.Frame,
     opts: Options,
     series: []const Series,
@@ -208,14 +221,14 @@ pub const Line = struct {
     pub fn end(l: *Line) void {
         const c = l.c;
         const tip = l.current_slot != null and l.tip.len > 0;
-        if (tip) if (c.rects.get(c.node(l.box.index).id)) |r| {
+        if (tip) if (c.rects.get(c.node(l.plot.index).id)) |r| {
             const n = l.opts.capacity;
             const pad = inset(l.opts);
             const x = pad + (if (n <= 1) 1 else @as(f32, @floatFromInt(l.current_slot.?)) / @as(f32, @floatFromInt(n - 1))) * (r.w - 2 * pad);
             l.inspect.tooltip(c, .{ .x = r.x + x - 1, .y = r.y, .w = 2, .h = r.h }, l.tip);
         };
-        chart.describeScale(c, l.box.index, l.opts.label, if (tip) l.tip else l.opts.value_text, l.ticks.hint(c), l.opts.interactive, l.opts.chart_text);
-        l.box.end();
+        chart.describeScale(c, l.plot.index, l.opts.label, if (tip and l.inspect.speak) l.tip else l.opts.value_text, l.ticks.hint(c), l.opts.interactive, l.opts.chart_text);
+        l.inspect.finish(l.plot);
         l.frame.close(c);
     }
 };

@@ -8,6 +8,14 @@ const ui = nanoui.ui;
 const theme = @import("theme.zig");
 const chart = @import("chart.zig");
 
+/// How a chart writes the figures on its scale.
+pub const TickFigure = enum {
+    /// A number followed by the caller's tick_units.
+    number,
+    /// Bytes in the decimal unit of the scale's top.
+    size,
+};
+
 /// A scale's ticks: `count` of them, `step` apart, the lowest at `first`
 /// times the step.
 pub const Ticks = struct {
@@ -20,6 +28,8 @@ pub const Ticks = struct {
     decimals: u8 = 0,
     /// After each label's figure ("ms", "%").
     units: []const u8 = "",
+    /// Bytes per unit on a size scale, null on a number scale.
+    bytes: ?f64 = null,
     /// The scale's bottom and top, in the chart's units: the top grown to
     /// a step when it rises.
     bottom: f32 = 0,
@@ -48,7 +58,24 @@ pub const Ticks = struct {
     /// without ticks.
     pub fn hint(t: Ticks, c: *ui.Context) []const u8 {
         if (t.count == 0) return "";
+        // The ends needn't be ticks. Keep their own precision, even
+        // when the step is a whole number of GB.
+        if (t.bytes) |unit| {
+            return c.print("{d} to {d} {s}", .{ endpoint(t.bottom, unit), endpoint(t.top, unit), t.units });
+        }
         return c.print("{s} to {s}", .{ t.say(c, t.bottom, false), t.say(c, t.top, true) });
+    }
+
+    // The shortest decimal that gives back the same f32 in bytes.
+    // For example, 15 GB is stored as 15,000,000,512 bytes.
+    fn endpoint(bytes: f32, unit: f64) f64 {
+        const size = bytes / unit;
+        var k: f64 = 1;
+        while (k <= 1e9) : (k *= 10) {
+            const rounded = @round(size * k) / k;
+            if (@as(f32, @floatCast(rounded * unit)) == bytes) return rounded;
+        }
+        return size;
     }
 
     /// Whether a tick at `v`, on the drawn scale, is at the value of one
@@ -68,7 +95,11 @@ pub const Ticks = struct {
 
     fn say(t: Ticks, c: *ui.Context, v: f64, with_units: bool) []const u8 {
         var buf: [64]u8 = undefined;
-        const fig = figureBuf(&buf, v, t.decimals);
+        var fig = figureBuf(&buf, v / (t.bytes orelse 1), t.decimals);
+        if (t.bytes != null) {
+            if (v == 0) return "0";
+            if (t.decimals > 0) fig = std.mem.trimEnd(u8, std.mem.trimEnd(u8, fig, "0"), ".");
+        }
         if (!with_units or t.units.len == 0) return c.print("{s}", .{fig});
         // "50%", but "50 ms".
         const gap = if (std.mem.startsWith(u8, t.units, "%")) "" else " ";
@@ -87,7 +118,7 @@ const eps = 1e-6;
 /// `grows`, the top grown to the next step so the top line has a label.
 /// Without `most`, or without room for a tick, there are none, and the
 /// top is as it was.
-pub fn scale(bottom: f32, top: f32, grows: bool, most: u8, units: []const u8) Ticks {
+pub fn scale(bottom: f32, top: f32, grows: bool, most: u8, units: []const u8, figure: TickFigure) Ticks {
     const none: Ticks = .{ .units = units, .bottom = bottom, .top = top };
     if (most == 0 or !std.math.isFinite(bottom) or !std.math.isFinite(top) or !(top > bottom)) return none;
     const lo: f64 = bottom;
@@ -108,13 +139,15 @@ pub fn scale(bottom: f32, top: f32, grows: bool, most: u8, units: []const u8) Ti
         if (!std.math.isFinite(@as(f32, @floatCast(end))) or @abs(from) > 1e15 or @abs(to) > 1e15) continue;
         if (to < from or to - from + 1 > @as(f64, @floatFromInt(most))) continue;
         // 2.5 has a decimal more than its power of ten.
-        const places = if (m == 2.5) 1 - e else -e;
+        const unit = @import("size_unit.zig").of(end);
+        const places = (if (m == 2.5) 1 - e else -e) + (if (figure == .size) unit.exponent else 0);
         return .{
             .step = step,
             .first = @intFromFloat(from),
             .count = @intFromFloat(to - from + 1),
             .decimals = @intCast(std.math.clamp(places, 0, 9)),
-            .units = units,
+            .units = if (figure == .size) unit.name else units,
+            .bytes = if (figure == .size) unit.bytes else null,
             .bottom = bottom,
             .top = @floatCast(end),
         };
