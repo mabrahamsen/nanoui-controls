@@ -50,12 +50,12 @@ pub fn nameControl(c: *ui.Context, label_box: u32, text: []const u8, err: []cons
 /// reached. Called each frame in the row, so an error gone and back is
 /// said again.
 fn sayError(c: *ui.Context, err: []const u8, focused: bool) void {
-    const said = c.state(struct { hash: u64 = 0 }, "form-error");
+    const Said = struct { hash: u64 = 0 };
     const h = if (err.len > 0) std.hash.Wyhash.hash(0, err) else 0;
-    if (said.hash == h) return;
+    if (c.state(Said, "form-error").hash == h) return;
     // Said in the next frame if it doesn't fit after what else is said.
     if (h != 0 and focused and !parts.say(c, err)) return;
-    said.hash = h;
+    c.state(Said, "form-error").hash = h;
 }
 
 test {

@@ -140,7 +140,8 @@ pub fn still(c: *ui.Context, box: ui.Div) ui.Interaction {
 /// a frame and back, it is said again. Call it just before the message's
 /// box is made.
 pub fn announceOnce(c: *ui.Context, text: []const u8) void {
-    const said = c.state(struct { hash: u64 = 0, frame: u64 = 0 }, "announced");
+    const Said = struct { hash: u64 = 0, frame: u64 = 0 };
+    const said = c.state(Said, "announced");
     const h = std.hash.Wyhash.hash(0, text);
     // nanoui remembers a box's state a while after it goes: drawn in the
     // last frame, or this one again, it is still there.
@@ -148,12 +149,12 @@ pub fn announceOnce(c: *ui.Context, text: []const u8) void {
     said.frame = c.frame;
     if (said.hash == h and there) return;
     // Not said yet when it didn't fit: the next frame tries again.
-    said.hash = if (say(c, text)) h else 0;
+    const ok = say(c, text);
+    c.state(Said, "announced").hash = if (ok) h else 0;
 }
 
-/// What the controls said last: the context and frame, and nanoui's
-/// announcement as they left it, by its hash.
-var joined: struct { ctx: usize = 0, frame: u64 = 0, hash: u64 = 0 } = .{};
+/// The last announcement the controls made in this window.
+const Joined = struct { frame: u64 = 0, hash: u64 = 0 };
 
 /// Says `text` to a screen reader after this frame, after what the
 /// controls said before it in the frame: nanoui speaks one announcement a
@@ -168,7 +169,8 @@ pub fn say(c: *ui.Context, text: []const u8) bool {
     const a = &c.access;
     const room = a.announcement.len;
     const before = a.announcement[0..a.announcement_len];
-    const ours = joined.ctx == @intFromPtr(c) and joined.frame == c.frame and joined.hash == std.hash.Wyhash.hash(0, before);
+    const joined = core.windowState(c, Joined, "nanoui-controls-announcement");
+    const ours = joined.frame == c.frame and joined.hash == std.hash.Wyhash.hash(0, before);
     var buf: @TypeOf(a.announcement) = undefined;
     var n: usize = 0;
     if (ours and before.len > 0) {
@@ -187,7 +189,7 @@ pub fn say(c: *ui.Context, text: []const u8) bool {
     @memcpy(buf[n..][0..whole.len], whole);
     n += whole.len;
     ui.access.announce(c, buf[0..n]);
-    joined = .{ .ctx = @intFromPtr(c), .frame = c.frame, .hash = std.hash.Wyhash.hash(0, buf[0..n]) };
+    joined.* = .{ .frame = c.frame, .hash = std.hash.Wyhash.hash(0, buf[0..n]) };
     return true;
 }
 

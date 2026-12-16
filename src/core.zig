@@ -189,6 +189,22 @@ pub fn stateIn(c: *ui.Context, comptime T: type, key: []const u8) *T {
     return c.state(T, key);
 }
 
+/// State shared by the controls in this window, wherever their boxes
+/// are. Look it up under a key at the root, leaving the next box's key
+/// and parent as they were. As with stateIn, the pointer lasts only
+/// until the next lookup.
+pub fn windowState(c: *ui.Context, comptime T: type, key: []const u8) *T {
+    const stack = c.stack.items;
+    const next = c.next_key;
+    defer {
+        c.stack.items = stack;
+        c.next_key = next;
+    }
+    c.stack.items = stack[0..1];
+    ui.key(c, key);
+    return c.state(T, key);
+}
+
 // Text and symbols.
 
 /// How wide nanoui lays out `text` in `style`.

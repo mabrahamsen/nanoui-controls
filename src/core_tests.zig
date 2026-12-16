@@ -327,3 +327,27 @@ test "the hand for one box is set and put back, and the keyboard's use is nanoui
     t.ctx.focus_indicated = true;
     try std.testing.expect(core.keyboardInUse(&t.ctx) and core.focusShown(&t.ctx));
 }
+
+test "window state is shared across boxes and leaves the next box's key alone" {
+    const T = struct {
+        ok: bool = false,
+        fn view(x: *@This(), c: *ui.Context) void {
+            const Count = struct { n: usize = 0 };
+            core.windowState(c, Count, "total").n = 4;
+            const box = ui.div(c);
+            defer box.end();
+            ui.key(c, "next");
+            const id = c.peekId(null);
+            const n = core.windowState(c, Count, "total").n;
+            const child = ui.div(c);
+            defer child.end();
+            x.ok = n == 4 and c.node(child.index).id == id;
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 80, .height = 80 });
+    defer t.deinit();
+    t.frame();
+    try std.testing.expect(x.ok);
+}

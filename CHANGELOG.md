@@ -2,6 +2,14 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## Unreleased
+
+### Fixed
+
+- A screen reader hears a hint once, even when it repeats the button's name. A phrase inside a longer hint can still be added on its own.
+- Escape hides a tooltip until the pointer moves and rests again. The dialog around it still gets the key.
+- Each window keeps its own announcements when showing another window partway through a frame.
+
 ## 0.19.0
 
 The controls are built on nanoui's core (`nanoui.ui`) alone: nothing of `nanoui.kit` is left in them.

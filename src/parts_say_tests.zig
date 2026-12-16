@@ -99,3 +99,31 @@ test "an announcement that has to wait asks an idle window for the next frame" {
     t.settle(1);
     try std.testing.expectEqualStrings(long[0..256], said(&t));
 }
+
+test "a window shown between two callouts has an announcement of its own" {
+    const Window = struct {
+        other: ?*ui.Tester = null,
+        ready: bool = false,
+        fn view(w: *@This(), c: *ui.Context) void {
+            if (!w.ready) return;
+            if (w.other) |other| {
+                _ = callout(c, "First.", .{ .announce = true });
+                other.frame();
+                _ = callout(c, "Second.", .{ .announce = true });
+            } else _ = callout(c, "Other.", .{ .announce = true });
+        }
+    };
+    var a: ui.Tester = undefined;
+    var b: ui.Tester = undefined;
+    var first: Window = .{ .other = &b };
+    var second: Window = .{};
+    try b.init(std.testing.allocator, .init(&second, Window.view), .{ .width = 300, .height = 180 });
+    defer b.deinit();
+    try a.init(std.testing.allocator, .init(&first, Window.view), .{ .width = 300, .height = 180 });
+    defer a.deinit();
+    first.ready = true;
+    second.ready = true;
+    a.frame();
+    try std.testing.expectEqualStrings("First. Second.", said(&a));
+    try std.testing.expectEqualStrings("Other.", said(&b));
+}

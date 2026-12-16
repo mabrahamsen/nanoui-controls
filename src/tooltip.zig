@@ -50,10 +50,21 @@ pub fn hint(c: *ui.Context, trigger: ui.Interaction, text: []const u8, opts: Opt
         i -= 1;
         const item = &items[i];
         if (item.id != trigger.id or item.hidden) continue;
-        if (std.mem.indexOf(u8, item.hint, text) == null) item.hint = if (item.hint.len > 0) c.print("{s}, {s}", .{ item.hint, text }) else text;
+        if (!std.mem.eql(u8, item.label, text) and !includes(item.hint, text))
+            item.hint = @import("parts.zig").both(c, item.hint, text);
         break;
     }
     show(c, trigger, text, opts);
+}
+
+/// A whole hint, or one of the explanations already joined in it.
+fn includes(existing: []const u8, text: []const u8) bool {
+    if (std.mem.eql(u8, existing, text)) return true;
+    var words = std.mem.splitScalar(u8, existing, ',');
+    while (words.next()) |part| {
+        if (std.mem.eql(u8, std.mem.trim(u8, part, " "), text)) return true;
+    }
+    return false;
 }
 
 /// Shows `text` beside `trigger` while it is hovered (a chart's slot,
@@ -63,8 +74,18 @@ pub fn show(c: *ui.Context, trigger: ui.Interaction, text: []const u8, opts: Opt
     const anchor = trigger.rect orelse return;
     const wait = c.state(Wait, c.print("hint-{x}", .{trigger.id}));
     // New, or not asked for in the last frame: the wait starts now.
-    if (wait.seen == 0 or wait.seen + 1 < c.frame) wait.since = c.time;
+    if (wait.seen + 1 < c.frame or wait.seen == 0) wait.* = .{ .since = c.time };
     wait.seen = c.frame;
+    // Leave Escape for the dialog. While the pointer rests where it
+    // was, keep the hint away, even one with no delay.
+    const escape = c.input.key == .escape or (if (c.input.shortcut) |s| s.key == ui.Shortcut.escape else false);
+    if (escape and wait.shown) wait.dismissed = c.input.mouse;
+    if (wait.dismissed) |at| {
+        if (std.meta.eql(at, c.input.mouse)) return;
+        wait.dismissed = null;
+        wait.since = c.time;
+    }
+    wait.shown = false;
     // A press on the box puts it away, whether or not it acts (a disabled
     // box's interaction says none), until the pointer rests again.
     const pressed = trigger.pressed or c.input.down;
@@ -77,6 +98,7 @@ pub fn show(c: *ui.Context, trigger: ui.Interaction, text: []const u8, opts: Opt
     const h = c.alloc().create(Hint) catch return;
     h.* = .{ .id = trigger.id, .text = c.alloc().dupe(u8, text) catch return, .anchor = anchor, .placement = opts.placement };
     // nanoui's tooltip, bare: its box is the hint's own, placed by it.
+    wait.shown = true;
     core.tooltip(c, h, draw);
 }
 
@@ -84,6 +106,8 @@ pub fn show(c: *ui.Context, trigger: ui.Interaction, text: []const u8, opts: Opt
 const Wait = struct {
     since: f64 = 0,
     seen: u64 = 0,
+    shown: bool = false,
+    dismissed: ?ui.Point = null,
 };
 
 const Hint = struct {

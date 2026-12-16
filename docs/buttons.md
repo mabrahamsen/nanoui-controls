@@ -26,7 +26,8 @@ if (retry.clicked) refresh();
 ## hint
 
 - `hint(c, interaction, text, opts)` explains what a box is or why it can't be used now: `text` shows beside it once the pointer rests on it (`delay`, 0.5 s), wraps at 280 points and keeps to the window, and goes on a press. A screen reader hears it in the box's hint before the pointer comes.
-- A button's own `tooltip` and `hint` mean the same: shown on hover, heard as the hint, gone on any press of the box, whether or not the press acts (a disabled button's), and the same words aren't heard twice.
+- A button's own `tooltip` and `hint` mean the same: shown on hover, heard as the hint, gone on any press of the box, whether or not the press acts (a disabled button's), and heard just once. A hint matching the box's name or a whole comma-separated part of its hint still shows on hover. A shorter phrase inside a longer one counts as a separate hint.
+- Escape hides a visible tooltip until the pointer moves and rests again. The dialog around the control still receives Escape.
 - Call it after the call that made and described the box, such as `button`'s: it adds no box that takes the pointer or Tab. Empty text shows nothing, so a hint can be given only while it applies.
 - `placement`: `.top` (the default), or `.right` for a box in a narrow column.
 
