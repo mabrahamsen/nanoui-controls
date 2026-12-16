@@ -2,13 +2,13 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
-## Unreleased
+## 0.20.0
 
 ### Added
 
 - Interactive `line`, `bars` and `trend` charts take `keys` and `chosen` to follow a reading as the history moves and share it across charts. Shift+Left and Shift+Right step ten slots. Escape releases the point.
 - `tick_figure = .size` labels a scale in bytes using the unit of its rounded top. The default `TickFigure` is `.number`.
-- `Line.plot` and `Bars.plot` expose the plot for styling and drawing. The keyboard ring replaces its border while it shows.
+- `Line.plot` and `Bars.plot` expose the plot for styling and drawing. The keyboard ring replaces its border while it shows. If you used the internal `Line.box` or `Bars.row` fields, switch to `plot`.
 
 ### Fixed
 
