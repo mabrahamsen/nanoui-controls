@@ -54,7 +54,7 @@ fn start(x: *Cities, t: *ui.Tester) !void {
 pub fn atFocus(t: *ui.Tester, arena: std.mem.Allocator) !?ui.access.Element {
     var list: std.ArrayList(ui.access.Element) = .empty;
     try ui.access.tree(&t.ctx, arena, &list);
-    for (list.items) |e| if (e.id == t.ctx.focus) return e;
+    for (list.items) |e| if (e.id == t.ctx.focusedId()) return e;
     return null;
 }
 
@@ -85,11 +85,11 @@ test "a screen reader hears the row at the keys as Tab arrives and as the arrows
     try std.testing.expectEqual(@as(u32, 1204), row.set_size);
     // The order walked is the same.
     try std.testing.expectEqualStrings(before, try walk(&t, arena.allocator()));
-    const was = t.ctx.focus;
+    const was = t.ctx.focusedId();
     t.key(.down);
     t.settle(1);
     // Another id has the keyboard: the next row, heard.
-    try std.testing.expect(t.ctx.focus != was);
+    try std.testing.expect(t.ctx.focusedId() != was);
     const next = (try atFocus(&t, arena.allocator())).?;
     try std.testing.expectEqualStrings("city 3, note 3, -", next.label);
     try std.testing.expectEqual(@as(u32, 4), next.position);
@@ -186,7 +186,7 @@ test "each row says the color it is drawn in, and a selected or hovered row's de
     defer t.deinit();
     for ([_]ui.Theme{ ui.Theme.light, ui.Theme.dark_theme }) |th| {
         t.theme = th;
-        t.ctx.focus = 0;
+        t.ctx.focusId(0);
         t.moveTo(390, 290);
         t.settle(1);
         const tk = theme.tokens(&t.ctx);

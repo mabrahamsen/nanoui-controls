@@ -182,7 +182,7 @@ test "a click turns it into a field in the accent's frame, its text exactly wher
         t.settle(1);
         try std.testing.expectEqual(@as(usize, 1), try fields(&t));
         const field = try idOf(&t, .text_field, "Name");
-        try std.testing.expectEqual(field, t.ctx.focus);
+        try std.testing.expectEqual(field, t.ctx.focusedId());
         // Nothing moves: the field's text is the text at rest's place.
         const after = t.findText("Studio").?;
         try std.testing.expectEqual(before.x, after.x);
@@ -213,12 +213,12 @@ test "Return keeps the new text, trimmed, once, and gives the keyboard back to t
     try std.testing.expectEqualStrings("Lab", x.lastSent());
     try std.testing.expectEqualStrings("Lab", x.text());
     try std.testing.expectEqual(@as(usize, 0), try fields(&t));
-    try std.testing.expectEqual(try idOf(&t, .button, "Name"), t.ctx.focus);
+    try std.testing.expectEqual(try idOf(&t, .button, "Name"), t.ctx.focusedId());
     t.settle(1);
     try std.testing.expectEqual(@as(usize, 1), x.commits);
     t.key(.enter);
     t.settle(1);
-    try std.testing.expectEqual(try idOf(&t, .text_field, "Name"), t.ctx.focus);
+    try std.testing.expectEqual(try idOf(&t, .text_field, "Name"), t.ctx.focusedId());
     try std.testing.expectEqualStrings("Lab", x.buf.text());
 }
 
@@ -238,7 +238,7 @@ test "Escape, as a key or as the text system's command, puts the text back and g
         try std.testing.expectEqual(@as(usize, 0), x.commits);
         try std.testing.expectEqual(@as(usize, 0), try fields(&t));
         try std.testing.expect(t.hasText("Studio"));
-        try std.testing.expectEqual(try idOf(&t, .button, "Name"), t.ctx.focus);
+        try std.testing.expectEqual(try idOf(&t, .button, "Name"), t.ctx.focusedId());
     }
 }
 
@@ -256,7 +256,7 @@ test "Tab away keeps the new text, and the keyboard goes on" {
     t.settle(1);
     try std.testing.expectEqual(@as(usize, 1), x.commits);
     try std.testing.expectEqualStrings("Lab", x.text());
-    try std.testing.expectEqual(try idOf(&t, .button, "Other"), t.ctx.focus);
+    try std.testing.expectEqual(try idOf(&t, .button, "Other"), t.ctx.focusedId());
 }
 
 test "a click elsewhere keeps the new text: on a box that takes the keyboard, on a button that leaves it where it was, and on nothing" {
@@ -271,10 +271,10 @@ test "a click elsewhere keeps the new text: on a box that takes the keyboard, on
     // there first; the click gives it to the field.
     const r = t.findText("Studio").?;
     t.down(r.x + r.w / 2, r.y + r.h / 2);
-    try std.testing.expectEqual(@as(u64, 0), t.ctx.focus);
+    try std.testing.expectEqual(@as(u64, 0), t.ctx.focusedId());
     t.up();
     t.settle(1);
-    try std.testing.expectEqual(try idOf(&t, .text_field, "Name"), t.ctx.focus);
+    try std.testing.expectEqual(try idOf(&t, .text_field, "Name"), t.ctx.focusedId());
     t.typeText("Lab");
     t.frame();
     // A button that leaves the keyboard where it was, as every button
@@ -284,7 +284,7 @@ test "a click elsewhere keeps the new text: on a box that takes the keyboard, on
     try std.testing.expectEqual(@as(usize, 1), x.commits);
     try std.testing.expectEqual(@as(usize, 1), x.others);
     try std.testing.expectEqualStrings("Lab", x.text());
-    try std.testing.expectEqual(try idOf(&t, .button, "Name"), t.ctx.focus);
+    try std.testing.expectEqual(try idOf(&t, .button, "Name"), t.ctx.focusedId());
     // A box that takes the keyboard.
     focus.setRingShows(.focused);
     try t.clickText("Lab");
@@ -294,7 +294,7 @@ test "a click elsewhere keeps the new text: on a box that takes the keyboard, on
     try clickOn(&t, .button, "Other");
     try std.testing.expectEqual(@as(usize, 2), x.commits);
     try std.testing.expectEqualStrings("Desk", x.text());
-    try std.testing.expectEqual(try idOf(&t, .button, "Other"), t.ctx.focus);
+    try std.testing.expectEqual(try idOf(&t, .button, "Other"), t.ctx.focusedId());
     // Nothing: the keyboard goes nowhere.
     try t.clickText("Desk");
     t.settle(1);
@@ -304,7 +304,7 @@ test "a click elsewhere keeps the new text: on a box that takes the keyboard, on
     t.settle(1);
     try std.testing.expectEqual(@as(usize, 3), x.commits);
     try std.testing.expectEqualStrings("Shelf", x.text());
-    try std.testing.expectEqual(@as(u64, 0), t.ctx.focus);
+    try std.testing.expectEqual(@as(u64, 0), t.ctx.focusedId());
     // A click in the field is the field's.
     try t.clickText("Shelf");
     t.settle(1);
@@ -406,7 +406,7 @@ test "while pending, the text sent shows with Saving… beside it and can't be e
     try std.testing.expectEqualStrings("Lab", e.value);
     try std.testing.expectEqualStrings("Saving…", e.hint);
     // The keyboard stays on it, but neither Enter nor a click edits it.
-    try std.testing.expectEqual(e.id, t.ctx.focus);
+    try std.testing.expectEqual(e.id, t.ctx.focusedId());
     t.key(.enter);
     t.settle(1);
     try t.clickText("Lab");
@@ -439,7 +439,7 @@ test "disabled, it is its text, dimmed, passed by Tab, heard as text, and not ed
     try std.testing.expectEqual(@as(usize, 0), try fields(&t));
     try std.testing.expectEqual(@as(usize, 0), x.commits);
     try std.testing.expect(t.hasText("Studio"));
-    t.ctx.focus = 0;
+    t.ctx.focusId(0);
     t.settle(1);
     var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
     defer arena.deinit();
@@ -450,7 +450,7 @@ test "disabled, it is its text, dimmed, passed by Tab, heard as text, and not ed
     for (t.ctx.nodes.items) |n| dimmed = dimmed or n.style.opacity == focus.dimmed;
     try std.testing.expect(dimmed);
     t.key(.tab);
-    try std.testing.expectEqual(try idOf(&t, .button, "Other"), t.ctx.focus);
+    try std.testing.expectEqual(try idOf(&t, .button, "Other"), t.ctx.focusedId());
     try t.clickText("Studio");
     t.settle(1);
     try std.testing.expectEqual(@as(usize, 0), try fields(&t));
@@ -465,14 +465,14 @@ test "Tab reaches it, Space starts an edit, and the keyboard comes back for Ente
     defer t.deinit();
     t.key(.tab);
     const own = try idOf(&t, .button, "Name");
-    try std.testing.expectEqual(own, t.ctx.focus);
+    try std.testing.expectEqual(own, t.ctx.focusedId());
     try std.testing.expect(t.shortcut(.{ .key = ' ' }));
     t.settle(1);
-    try std.testing.expectEqual(try idOf(&t, .text_field, "Name"), t.ctx.focus);
+    try std.testing.expectEqual(try idOf(&t, .text_field, "Name"), t.ctx.focusedId());
     try std.testing.expectEqualStrings("Studio", x.buf.text());
     t.key(.escape);
     t.settle(1);
-    try std.testing.expectEqual(own, t.ctx.focus);
+    try std.testing.expectEqual(own, t.ctx.focusedId());
     try std.testing.expect(t.shortcut(.{ .key = ui.Shortcut.enter }));
     t.settle(1);
     try std.testing.expectEqual(@as(usize, 1), try fields(&t));
@@ -531,7 +531,7 @@ test "two side by side keep their own state" {
     t.settle(1);
     try std.testing.expectEqual(@as(usize, 0), x.a.commits);
     try std.testing.expect(t.hasText("Can't be empty: kept “Studio”."));
-    try std.testing.expectEqual(try idOf(&t, .text_field, "Second"), t.ctx.focus);
+    try std.testing.expectEqual(try idOf(&t, .text_field, "Second"), t.ctx.focusedId());
     t.typeText("Lab");
     t.frame();
     t.key(.enter);
@@ -540,7 +540,7 @@ test "two side by side keep their own state" {
     try std.testing.expectEqualStrings("Lab", x.b.text());
     try std.testing.expectEqualStrings("Studio", x.a.text());
     try std.testing.expect(t.hasText("Can't be empty: kept “Studio”."));
-    try std.testing.expectEqual(try idOf(&t, .button, "Second"), t.ctx.focus);
+    try std.testing.expectEqual(try idOf(&t, .button, "Second"), t.ctx.focusedId());
 }
 
 test "Enter starts an edit even when the tooltip and a new error grow the state store" {
@@ -549,7 +549,7 @@ test "Enter starts an edit even when the tooltip and a new error grow the state 
     var t: ui.Tester = undefined;
     try start(&x, &t);
     defer t.deinit();
-    t.ctx.focus = try idOf(&t, .button, "Name");
+    t.ctx.focusId(try idOf(&t, .button, "Name"));
     // Leave one entry for the tooltip. The error then moves the store
     // before the control records that Enter started an edit.
     const cap = t.ctx.memory.capacity();

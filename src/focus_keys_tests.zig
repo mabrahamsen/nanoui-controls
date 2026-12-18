@@ -97,7 +97,7 @@ test "a screen reader's press on the swatch at the keys chooses it" {
     defer t.deinit();
     t.key(.tab);
     t.settle(1);
-    t.ctx.input.a11y_press = t.ctx.focus;
+    t.ctx.input.a11y_press = t.ctx.focusedId();
     t.frame();
     t.ctx.input.a11y_press = 0;
     t.settle(1);

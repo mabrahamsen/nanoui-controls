@@ -321,7 +321,7 @@ test "having lost the keyboard, the keys start again from the selected row" {
     t.settle(1);
     try std.testing.expectEqualStrings("sent", m.selected.?);
     m.selected = "inbox";
-    t.ctx.focus = 0;
+    t.ctx.focusId(0);
     t.settle(1);
     try std.testing.expect(!m.focused);
     // Back by Tab: the keys start from "Inbox", not the heading they left.
@@ -381,7 +381,7 @@ test "a disabled row is dimmed, takes no click, is passed by the keys, and is sa
     try t.clickText("Offline");
     t.settle(1);
     try std.testing.expectEqualStrings("inbox", x.selected.?);
-    t.ctx.focus = 0;
+    t.ctx.focusId(0);
     t.key(.tab);
     t.settle(1);
     t.key(.down);

@@ -14,7 +14,6 @@
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const focus = @import("focus.zig");
-const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const measure = @import("measure.zig");
@@ -49,8 +48,9 @@ pub fn button(c: *ui.Context, index: u32, opts: ButtonOptions) ui.Interaction {
 /// control passes on with `focusOn(c, own.id)`.
 pub const take = focus.take;
 /// Gives box `id` the keyboard, or none with 0: a click a control passes
-/// on to the box `take` made.
-pub const focusOn = core.focusOn;
+/// on to the box `take` made. It is nanoui's `c.focusId`, which spends
+/// the key and typing that led to it.
+pub const focusOn = ui.focusId;
 /// As `take`, only while the control wants the keyboard: not while it is
 /// disabled or has nothing in it.
 pub const takeIf = focus.takeIf;

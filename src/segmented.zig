@@ -14,7 +14,7 @@
 //! each of its values in their order.
 const std = @import("std");
 const parts = @import("parts.zig");
-const core = @import("core.zig");
+const measure = @import("measure.zig");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
@@ -119,7 +119,7 @@ fn textSize(opts: Options) f32 {
 
 /// An option's room for its label, in points: the label in semibold.
 fn labelWidth(c: *ui.Context, choice: Choice, size: f32) f32 {
-    return core.laidWidth(c, choice.label, .{ .size = size, .weight = .semibold });
+    return measure.textWidth(c, choice.label, .{ .size = size, .weight = .semibold });
 }
 
 /// How wide `segmented` lays out `choice`, in points: what it draws, as
@@ -130,7 +130,7 @@ fn optionWidth(c: *ui.Context, choice: Choice, opts: Options) f32 {
     var w: f32 = labelWidth(c, choice, size);
     var n: f32 = 1;
     if (choice.icon.len > 0) {
-        w += core.iconWidth(c, choice.icon, size * k, .regular) orelse size * k;
+        w += measure.iconWidth(c, choice.icon, size * k, .regular);
         n += 1;
     }
     if (choices_mod.dotted(choice)) {

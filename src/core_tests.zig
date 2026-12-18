@@ -35,13 +35,11 @@ test "the next index is the box a call makes, and the last the box it made" {
     try std.testing.expect(t.ctx.nodes.items[x.at].text_input);
 }
 
-test "a text field renamed is heard by its new name, and a box described as another id is found there" {
+test "a box described as another id is found there" {
     const T = struct {
         buf: ui.TextBuffer = .{},
         fn view(x: *@This(), c: *ui.Context) void {
-            const at = core.nextIndex(c);
             _ = ui.textField(c, &x.buf, .{ .placeholder = "Type here", .width = .{ .px = 100 } });
-            core.rename(c, at, "Server name");
             const d = ui.div(c).w(20).h(20);
             ui.access.describe(c, d.index, .{ .role = .button, .label = "Other" });
             core.describeAs(c, d.index, 42);
@@ -57,13 +55,9 @@ test "a text field renamed is heard by its new name, and a box described as anot
     var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
     defer arena.deinit();
     const list = try elements(&t, &arena);
-    var named = false;
     var moved = false;
-    for (list) |e| {
-        named = named or std.mem.eql(u8, e.label, "Server name");
-        moved = moved or (std.mem.eql(u8, e.label, "Other") and e.id == 42);
-    }
-    try std.testing.expect(named and moved);
+    for (list) |e| moved = moved or (std.mem.eql(u8, e.label, "Other") and e.id == 42);
+    try std.testing.expect(moved);
     try std.testing.expect(core.described(&t.ctx).len >= 2);
 }
 
@@ -85,8 +79,6 @@ test "the stops for Tab are the last frame's, in order" {
     try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 200, .height = 80 });
     defer t.deinit();
     t.settle(1);
-    try std.testing.expect(core.wasStop(&t.ctx, x.a) and core.wasStop(&t.ctx, x.b));
-    try std.testing.expect(!core.wasStop(&t.ctx, 0) and !core.wasStop(&t.ctx, 12345));
     const ids = core.stops(&t.ctx);
     const ia = std.mem.indexOfScalar(u64, ids, x.a).?;
     const ib = std.mem.indexOfScalar(u64, ids, x.b).?;
@@ -154,20 +146,6 @@ test "a field composing is told, and an op taken from the typing reaches no fiel
     try std.testing.expectEqualStrings("日ace", x.buf.text());
 }
 
-test "a symbol's width is nanoui's, and a name it doesn't know has none" {
-    var t: ui.Tester = undefined;
-    const T = struct {
-        fn view(_: *@This(), _: *ui.Context) void {}
-    };
-    var x: T = .{};
-    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 100, .height = 40 });
-    defer t.deinit();
-    t.settle(1);
-    const w = core.iconWidth(&t.ctx, "magnifyingglass", 14, .regular);
-    if (w) |v| try std.testing.expect(v > 0 and v < 40);
-    try std.testing.expect(core.iconWidth(&t.ctx, "no.such.symbol.here", 14, .regular) == null);
-}
-
 test "the hand shows over what asks for it" {
     const T = struct {
         fn view(_: *@This(), c: *ui.Context) void {
@@ -232,7 +210,7 @@ test "state kept in a box is found again after boxes are made in it, and after n
     try std.testing.expectEqual(x.before, x.after);
 }
 
-test "the keyboard given to a box is nanoui's, and none with 0" {
+test "the keyboard moved to a box is there, and on none with 0" {
     const T = struct {
         id: u64 = 0,
         fn view(x: *@This(), c: *ui.Context) void {
@@ -246,11 +224,11 @@ test "the keyboard given to a box is nanoui's, and none with 0" {
     try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 100, .height = 100 });
     defer t.deinit();
     t.settle(1);
-    core.focusOn(&t.ctx, x.id);
+    core.moveFocus(&t.ctx, x.id);
     t.settle(1);
-    try std.testing.expectEqual(x.id, core.focused(&t.ctx));
-    core.focusOn(&t.ctx, 0);
-    try std.testing.expectEqual(@as(u64, 0), core.focused(&t.ctx));
+    try std.testing.expectEqual(x.id, t.ctx.focusedId());
+    core.moveFocus(&t.ctx, 0);
+    try std.testing.expectEqual(@as(u64, 0), t.ctx.focusedId());
 }
 
 test "a box's children are the boxes made in it, in order" {
@@ -294,21 +272,6 @@ test "reduced motion is either of nanoui's flags" {
     t.ctx.reduce_motion = false;
     t.ctx.reduced_motion = true;
     try std.testing.expect(core.reducedMotion(&t.ctx));
-}
-
-test "text is measured as nanoui lays it out, and wraps to its lines" {
-    var x: struct {
-        fn view(_: *@This(), _: *ui.Context) void {}
-    } = .{};
-    var t: ui.Tester = undefined;
-    try t.init(std.testing.allocator, .init(&x, @TypeOf(x).view), .{ .width = 10, .height = 10 });
-    defer t.deinit();
-    const style: ui.TextStyle = .{ .size = 13 };
-    const w = core.textWidth(&t.ctx, "Backup finished", style);
-    try std.testing.expect(w > core.textWidth(&t.ctx, "Backup", style));
-    try std.testing.expect(core.lineHeight(&t.ctx, style) > 0);
-    try std.testing.expectEqual(@as(usize, 1), core.lineCount(&t.ctx, "Backup finished", style, w + 1));
-    try std.testing.expect(core.lineCount(&t.ctx, "Backup finished", style, w / 2) >= 2);
 }
 
 test "the hand for one box is set and put back, and the keyboard's use is nanoui's" {

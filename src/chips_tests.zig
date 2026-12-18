@@ -214,13 +214,13 @@ test "a chip's × keeps the keyboard as the box narrows and the chip moves to an
     defer t.deinit();
     for (0..3) |_| t.key(.tab);
     t.settle(1);
-    const focused = t.ctx.focus;
+    const focused = t.ctx.focusedId();
     try std.testing.expect(focused != 0);
     try std.testing.expectEqual(t.findText("9:00").?.y, t.findText("noon").?.y);
     x.width = 150;
     t.frame();
     try std.testing.expect(t.findText("noon").?.y > t.findText("9:00").?.y);
-    try std.testing.expectEqual(focused, t.ctx.focus);
+    try std.testing.expectEqual(focused, t.ctx.focusedId());
     t.key(.enter);
     t.settle(1);
     try std.testing.expectEqual(@as(?usize, 2), x.removed);
@@ -269,7 +269,7 @@ test "a chip turns on and off by a click and by the keys, and is a checkbox to a
     try std.testing.expectEqual(ui.access.Role.checkbox, list[0].role);
     try std.testing.expect(list[0].selected);
     try std.testing.expectEqualStrings("on", list[0].value);
-    t.ctx.focus = 0;
+    t.ctx.focusId(0);
     t.key(.tab);
     try std.testing.expect(t.shortcut(.{ .key = ' ' }));
     t.settle(1);

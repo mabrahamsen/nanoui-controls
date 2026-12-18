@@ -17,7 +17,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const core = @import("core.zig");
+const measure = @import("measure.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const focus = @import("focus.zig");
@@ -79,8 +79,8 @@ pub fn pager(c: *ui.Context, page: *usize, pages: usize, opts: Options) bool {
     }
     // A press on its buttons, which leaves nothing with the keyboard,
     // gives the keyboard to the pager, as the grid's rows do.
-    if (c.input.pressed and core.focused(c) == 0) if (it.rect) |r| if (r.contains(c.input.mouse)) {
-        core.focusOn(c, it.id);
+    if (c.input.pressed and c.focusedId() == 0) if (it.rect) |r| if (r.contains(c.input.mouse)) {
+        c.focusId(it.id);
     };
     if (page.* != before) c.changed = true;
     return page.* != before;
@@ -119,7 +119,7 @@ fn slot(k: usize, current: usize, pages: usize, around: usize) ?usize {
 fn slotWidth(c: *ui.Context, pages: usize, size: theme.Size, k: f32) f32 {
     const style: ui.TextStyle = .{ .size = design.text(size), .weight = .medium };
     var digit: f32 = 0;
-    for ("0123456789") |d| digit = @max(digit, core.textWidth(c, &.{d}, style));
+    for ("0123456789") |d| digit = @max(digit, measure.textWidth(c, &.{d}, style));
     var digits: f32 = 1;
     var p = pages;
     while (p >= 10) : (p /= 10) digits += 1;

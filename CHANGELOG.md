@@ -2,6 +2,20 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## Unreleased
+
+Built on nanoui 0.16.0, which an app using these controls must pin too.
+
+### Added
+
+- `inputBox` takes `spelling`: misspelled words are underlined while the field has the keyboard, and a screen reader is told of them (checked on macOS). A secret is never checked.
+
+### Changed
+
+- `custom.focusOn` is nanoui's `c.focusId`: it spends the key or typing that led to it, so the box given the keyboard doesn't take it too.
+- The controls take a text field's name, the keyboard and the size of text and symbols from nanoui's public calls (`TextFieldOptions.label`, `c.focusedId`, `c.focusId`, `c.wasFocusable`, `ui.measureText`, `ui.measureIcon`), where they reached into nanoui before. Nothing else changes.
+- With nanoui starting every build of a frame from the window's theme, a theme made from `c.theme` (a fainter shadow, a mixed color) needs nothing to keep it from being made twice in a frame. The gallery no longer keeps the window's theme for it, and the guide no longer warns of it.
+
 ## 0.20.0
 
 ### Added

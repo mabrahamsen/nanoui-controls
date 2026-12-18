@@ -53,7 +53,7 @@ fn start(x: *Files, t: *ui.Tester, width: f32) !void {
 fn atFocus(t: *ui.Tester, arena: std.mem.Allocator) !?ui.access.Element {
     var list: std.ArrayList(ui.access.Element) = .empty;
     try ui.access.tree(&t.ctx, arena, &list);
-    for (list.items) |e| if (e.id == t.ctx.focus) return e;
+    for (list.items) |e| if (e.id == t.ctx.focusedId()) return e;
     return null;
 }
 
@@ -151,7 +151,7 @@ test "a screen reader's press on the title at the keys sorts by it, and a click 
     defer arena.deinit();
     t.key(.tab);
     t.settle(1);
-    t.ctx.input.a11y_press = t.ctx.focus;
+    t.ctx.input.a11y_press = t.ctx.focusedId();
     t.frame();
     t.ctx.input.a11y_press = 0;
     t.settle(1);

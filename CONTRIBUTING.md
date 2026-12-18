@@ -66,8 +66,11 @@ The release workflow then checks that the tag is the version in `build.zig.zon` 
 The library pins the latest nanoui release. Upgrade it with:
 
 ```sh
-zig fetch --save "git+https://github.com/justrach/nanoui?ref=vX.Y.Z"
-(cd tests/consumer && zig fetch --save "git+https://github.com/justrach/nanoui?ref=vX.Y.Z")
+commit=$(git ls-remote https://github.com/justrach/nanoui "refs/tags/vX.Y.Z^{}" | cut -f1)
+zig fetch --save=nanoui "git+https://github.com/justrach/nanoui?ref=vX.Y.Z#$commit"
+(cd tests/consumer && zig fetch --save=nanoui "git+https://github.com/justrach/nanoui?ref=vX.Y.Z#$commit")
 ```
+
+Name the tag's commit: given only `?ref=` of an annotated tag, `zig fetch` can pin nanoui's `main` instead. The commit after `#` in `build.zig.zon` must be the tag's.
 
 `tests/consumer` is an app that uses the library as apps do, with only its published module and a nanoui of its own made with an option of its own; it pins the same release. Update the README's requirements and say so in the changelog: apps must move to the same nanoui release.

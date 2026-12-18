@@ -74,7 +74,7 @@ pub fn button(c: *ui.Context, title: []const u8, opts: Options) ui.Interaction {
     var d = ui.div(c).row().itemsCenter().justifyCenter().gap(size * 0.45 * k).control().h(h).rounded(shape_mod.corner(t.radius) * k);
     d = if (opts.fill) d.wFull() else if (title.len == 0) d.w(h) else d.px(size * 0.95 * k);
     const n = c.node(d.index);
-    const was = core.focused(c);
+    const was = c.focusedId();
     var it = if (opts.disabled) focus.disabled(c, d.index) else focus.button(c, d.index, opts.tab_stop);
     if (opts.keep_keyboard) focus.keepKeyboard(c, &it, was);
     {
@@ -185,7 +185,7 @@ test "a button is reached by Tab, pressed with Enter or Space, and named by its 
     try std.testing.expectEqual(@as(usize, 2), named);
     // Disabled, Tab passes it by, to the ✕.
     x.disabled = true;
-    t.ctx.focus = 0;
+    t.ctx.focusId(0);
     t.settle(1);
     t.key(.tab);
     t.key(.enter);
@@ -257,12 +257,12 @@ test "a click on a button doesn't count twice, and with .keyboard leaves the key
     t.settle(1);
     t.key(.tab);
     t.settle(1);
-    const field = t.ctx.focus;
+    const field = t.ctx.focusedId();
     try std.testing.expect(field != 0);
     try t.clickText("Go");
     t.settle(1);
     try std.testing.expectEqual(@as(usize, 1), x.clicked);
-    try std.testing.expectEqual(field, t.ctx.focus);
+    try std.testing.expectEqual(field, t.ctx.focusedId());
 }
 
 test {

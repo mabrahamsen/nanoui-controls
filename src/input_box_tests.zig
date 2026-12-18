@@ -1,7 +1,7 @@
 //! The input box's tests: its glow, its buttons named and working and
 //! giving the field the keyboard back, a clear that empties it, a plain
-//! box, a disabled one, its width, two boxes, and a secret kept from a
-//! screen reader.
+//! box, a disabled one, its width, two boxes, a secret kept from a screen
+//! reader, and spelling.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
@@ -286,4 +286,41 @@ test "two input boxes each glow for their own field" {
     t.settle(1);
     try std.testing.expectEqual(@as(?ui.Color, tk.primary.alpha(0.7)), x.borders[0]);
     try std.testing.expectEqual(@as(?ui.Color, tk.border), x.borders[1]);
+}
+
+const Spelled = struct {
+    buf: ui.TextBuffer = .{},
+    words: []const []const u8 = &.{"teh"},
+    spelling: bool = true,
+    shown: bool = false,
+    secret: bool = false,
+
+    fn view(x: *Spelled, c: *ui.Context) void {
+        c.spell_check = ui.text_spell.wordList(&x.words);
+        _ = inputBox(c, &x.buf, .{ .label = "Note", .spelling = x.spelling, .shown = if (x.secret) &x.shown else null });
+    }
+};
+
+/// The misspellings the field with the keyboard tells a screen reader of.
+fn misspelled(t: *ui.Tester) usize {
+    return if (t.ctx.focused_text) |f| f.misspellings.len else 0;
+}
+
+test "with spelling, a misspelled word is marked; without, or in a secret, none is" {
+    var x: Spelled = .{};
+    defer x.buf.deinit();
+    x.buf.set("teh cat");
+    x.buf.focus();
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Spelled.view), .{ .width = 400, .height = 80 });
+    defer t.deinit();
+    t.settle(1);
+    try std.testing.expectEqual(@as(usize, 1), misspelled(&t));
+    x.spelling = false;
+    t.settle(1);
+    try std.testing.expectEqual(@as(usize, 0), misspelled(&t));
+    x.spelling = true;
+    x.secret = true;
+    t.settle(1);
+    try std.testing.expectEqual(@as(usize, 0), misspelled(&t));
 }

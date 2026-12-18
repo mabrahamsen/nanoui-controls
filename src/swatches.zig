@@ -122,8 +122,7 @@ pub fn swatches(c: *ui.Context, colors: []const Swatch, selected: *?usize, opts:
         if (it.clicked) {
             selected.* = i;
             // Taking the keyboard shows in the ring, drawn again at once.
-            if (core.focused(c) != own.id) c.changed = true;
-            core.focusOn(c, own.id);
+            c.focusId(own.id);
         }
         if (opts.tooltips) tips.show(c, it, sw.label, .{});
         ui.access.describe(c, dot.index, .{ .role = .radio_button, .label = sw.label, .hint = opts.label, .selected = chosen, .enabled = !opts.disabled });
@@ -306,7 +305,7 @@ test "disabled swatches take no clicks or keys, and none at all don't take Tab" 
     t.settle(1);
     try std.testing.expect(x.field_focused);
     x.empty = true;
-    t.ctx.focus = 0;
+    t.ctx.focusId(0);
     t.settle(1);
     t.key(.tab);
     t.settle(1);

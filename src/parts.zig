@@ -127,11 +127,11 @@ pub fn dots(c: *ui.Context, text: []const u8) []const u8 {
 /// it taking the keyboard from where it was: for a box that listens only
 /// for its tooltip, or is disabled.
 pub fn still(c: *ui.Context, box: ui.Div) ui.Interaction {
-    const was = core.focused(c);
+    const was = c.focusedId();
     const hand = core.handOnClick(c, false);
     defer _ = core.handOnClick(c, hand);
     const it = box.interaction();
-    core.focusOn(c, was);
+    core.moveFocus(c, was);
     return it;
 }
 
@@ -230,7 +230,7 @@ pub fn oneLine(c: *ui.Context, text: []const u8, style: ui.TextStyle) u32 {
 pub fn centeredText(c: *ui.Context, text: []const u8, style: ui.TextStyle) void {
     const outer = ui.div(c).column().wFull().itemsCenter();
     defer outer.end();
-    const full = @ceil(core.textWidth(c, text, style)) + 1;
+    const full = @ceil(measure.textWidth(c, text, style)) + 1;
     // The room as the last frame laid it out; in the first, the text's own.
     const space = if (measure.lastSize(c, outer.index)) |s| s.w else full;
     const lines = @max(1, @ceil(full / @max(space, 1)));
