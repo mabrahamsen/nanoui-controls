@@ -143,8 +143,7 @@ pub const CardChoice = struct {
         if (cc.own.focused and keys_on == i and cc.own.clicked) it.clicked = true;
         if (it.hovered and !off and !on) core.hand(c, true);
         if (it.clicked and !off) {
-            if (core.focused(c) != cc.own.id) c.changed = true;
-            core.focusOn(c, cc.own.id);
+            c.focusId(cc.own.id);
             if (!on) {
                 cc.index.set(i);
                 cc.changed = true;

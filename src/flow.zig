@@ -287,14 +287,14 @@ test "a cell keeps the keyboard in it when the flow wraps it onto another row" {
     t.settle(1);
     for (0..3) |_| t.key(.tab);
     t.settle(1);
-    const focus = t.ctx.focus;
+    const focus = t.ctx.focusedId();
     try std.testing.expectEqual(t.findText("0").?.y, t.findText("2").?.y);
     // One to a row: the third moves to the third row, and keeps the keyboard.
     x.width = 200;
     t.frame();
     try std.testing.expect(t.findText("2").?.y > t.findText("1").?.y);
     try std.testing.expect(t.findText("1").?.y > t.findText("0").?.y);
-    try std.testing.expectEqual(focus, t.ctx.focus);
+    try std.testing.expectEqual(focus, t.ctx.focusedId());
     t.key(.enter);
     t.settle(1);
     try std.testing.expectEqual([3]usize{ 0, 0, 1 }, x.clicked);

@@ -5,7 +5,7 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const core = @import("core.zig");
+const measure = @import("measure.zig");
 const theme = @import("theme.zig");
 const shape_mod = @import("shape.zig");
 const design = @import("design.zig");
@@ -147,8 +147,7 @@ pub const Group = struct {
     /// keyboard, drawn again at once.
     pub fn click(g: *Group, c: *ui.Context, i: usize, hit: ui.Interaction) void {
         if (g.disabled or g.choices[i].disabled or !hit.clicked) return;
-        if (core.focused(c) != g.own.id) c.changed = true;
-        core.focusOn(c, g.own.id);
+        c.focusId(g.own.id);
         if (g.index.* == i) return;
         g.index.* = i;
         g.changed = true;
@@ -232,7 +231,7 @@ fn figureStyle(ink: ?ui.Color) ui.TextStyle {
 
 /// How wide `badge` lays out `choice`'s badge, in points.
 pub fn badgeWidth(c: *ui.Context, choice: Choice, max_count: usize, k: f32) f32 {
-    const inner = if (choice.loading) badge_spinner * k else core.laidWidth(c, figure(c, choice.count orelse 0, max_count), figureStyle(null));
+    const inner = if (choice.loading) badge_spinner * k else measure.textWidth(c, figure(c, choice.count orelse 0, max_count), figureStyle(null));
     return @max(badge_min_w * k, inner + 2 * badge_px * k);
 }
 

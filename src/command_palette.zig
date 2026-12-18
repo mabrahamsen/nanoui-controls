@@ -14,7 +14,6 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const labels = @import("labels.zig");
@@ -168,7 +167,7 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
         return null;
     };
     const opening = palette.open and !palette.was_open;
-    if (opening) palette.before = core.focused(c);
+    if (opening) palette.before = c.focusedId();
     defer settle(c, palette);
     const t = theme.tokens(c);
     const k = opts.scale;
@@ -223,10 +222,8 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
         defer row.end();
         ui.icon(c, "magnifyingglass", .{ .size = text * k, .color = t.muted });
         // The keyboard stays in the query while it is open.
-        if (live and (palette.query.last_id == 0 or core.focused(c) != palette.query.last_id)) palette.query.focus();
-        const at = core.nextIndex(c);
-        _ = ui.textField(c, &palette.query, .{ .placeholder = opts.placeholder, .width = .fill, .size = text + 1, .bare = true });
-        if (core.made(c, at) and opts.label.len > 0) core.rename(c, at, opts.label);
+        if (live and (palette.query.last_id == 0 or c.focusedId() != palette.query.last_id)) palette.query.focus();
+        _ = ui.textField(c, &palette.query, .{ .placeholder = opts.placeholder, .label = opts.label, .width = .fill, .size = text + 1, .bare = true });
         if (live) palette.composition.end(c, &palette.query);
     }
     rule(c);
@@ -388,8 +385,8 @@ fn settle(c: *ui.Context, palette: *CommandPalette) void {
     defer palette.was_open = palette.open;
     if (!palette.was_open or palette.open) return;
     c.changed = true;
-    const there = core.wasStop(c, palette.before);
-    if (there) core.focusOn(c, palette.before) else if (core.focused(c) == palette.query.last_id) core.focusOn(c, 0);
+    const there = c.wasFocusable(palette.before);
+    if (there) c.focusId(palette.before) else if (c.focusedId() == palette.query.last_id) c.focusId(0);
 }
 
 /// Keeps Tab and Shift-Tab in the query: as a key, a shortcut or an
@@ -463,7 +460,7 @@ fn words(c: *ui.Context, item: Item, typed: []const []const u8, room_w: f32, tex
     const room = ui.div(c).row().w(0).grow().itemsCenter().gap(gap);
     defer room.end();
     const space = if (measure.lastSize(c, room.index)) |s| s.w else room_w;
-    const title_w = @min(@ceil(core.textWidth(c, item.title, title_style)) + 1, space);
+    const title_w = @min(@ceil(measure.textWidth(c, item.title, title_style)) + 1, space);
     {
         const box = ui.div(c).row().w(title_w);
         defer box.end();

@@ -97,7 +97,7 @@ test "the group is one stop for Tab, and disabled, Tab passes it by and nothing 
     t.settle(1);
     try std.testing.expect(x.after_focused);
     x.disabled = true;
-    t.ctx.focus = 0;
+    t.ctx.focusId(0);
     t.settle(1);
     t.key(.tab);
     t.settle(1);

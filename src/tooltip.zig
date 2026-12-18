@@ -10,6 +10,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const core = @import("core.zig");
+const measure = @import("measure.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const shape_mod = @import("shape.zig");
@@ -129,15 +130,15 @@ fn draw(ptr: *const anyopaque, c: *ui.Context) void {
     // One line, or wrapped to the narrower of `max_width` and the window
     // where it is longer: its height from its lines.
     const room = @max(1, @min(max_width, c.size.w - 2 * edge) - 2 * pad_x);
-    const natural = @ceil(core.textWidth(c, h.text, s));
+    const natural = @ceil(measure.textWidth(c, h.text, s));
     var width = natural;
     var lines: f32 = 1;
     if (natural > room) {
         s.wrap = true;
         width = room;
-        lines = @floatFromInt(@max(1, core.lineCount(c, h.text, s, room)));
+        lines = @floatFromInt(@max(1, measure.lineCount(c, h.text, s, room)));
     }
-    const size: ui.Size = .{ .w = width + 2 * pad_x, .h = core.lineHeight(c, s) * lines + 2 * pad_y };
+    const size: ui.Size = .{ .w = width + 2 * pad_x, .h = measure.lineHeight(c, s) * lines + 2 * pad_y };
     const at = place(h.anchor, size, c.size, h.placement);
     const f = ui.motion.present(c, c.print("hint-{x}", .{h.id}), true, .{ .initial = .{ .opacity = 0, .scale = 0.96 }, .transition = .{ .tween = .{ .duration = design.motion.quick } } }) orelse return;
     var d = ui.div(c).fixed().offset(at.x, at.y).layer(design.layer.tooltip).px(pad_x).py(pad_y).rounded(shape_mod.corner(6)).bg(t.foreground).shadow(design.floating.of(t, 1)).motion(f);

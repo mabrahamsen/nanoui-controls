@@ -1,11 +1,12 @@
 //! What the controls take from nanoui beyond its public calls, each behind
 //! a function of its own: the only file that reads or writes nanoui's
 //! `Context` past what its calls offer. A nanoui release that changes one
-//! of these shows here, and the list is what to ask nanoui for: a text
-//! field's name, a description given again, giving a box the keyboard and
-//! where it was, whether the keyboard is in use, an icon's width, measuring
-//! text, a box's children, a field's typing taken, an input method's text and a command taken from the typing, the hand for one box,
-//! reduced motion read once. Not a control of its own.
+//! of these shows here, and the list is what to ask nanoui for: a
+//! description given again, moving the keyboard without spending the
+//! frame's keys, whether the keyboard is in use, the stops for Tab, a box's
+//! children, a field's typing taken, an input method's text and a command
+//! taken from the typing, the hand for one box, reduced motion read once.
+//! Not a control of its own.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
@@ -56,20 +57,6 @@ pub fn described(c: *ui.Context) []ui.A11yItem {
     return c.a11y_items.items;
 }
 
-/// Gives box `index`, which nanoui described already, `label` as its name
-/// instead: nanoui keeps a box's first description, and names a text field
-/// by its placeholder.
-pub fn rename(c: *ui.Context, index: u32, label: []const u8) void {
-    var i = c.a11y_items.items.len;
-    while (i > 0) {
-        i -= 1;
-        const item = &c.a11y_items.items[i];
-        if (item.node_index != index) continue;
-        item.label = c.alloc().dupe(u8, label) catch label;
-        return;
-    }
-}
-
 /// Gives the element described for box `index` the id `id`: a screen
 /// reader then finds it where the keyboard is, on the box with that id.
 pub fn describeAs(c: *ui.Context, index: u32, id: u64) void {
@@ -81,14 +68,12 @@ pub fn describeAs(c: *ui.Context, index: u32, id: u64) void {
 
 // The keyboard (`c.focus`, `c.last_focusable_ids`).
 
-/// The id of the box with the keyboard, or 0.
-pub fn focused(c: *const ui.Context) u64 {
-    return c.focus;
-}
-
-/// Gives box `id` the keyboard, or none with 0: as a click a control
-/// takes for itself, or the keyboard given back where it was.
-pub fn focusOn(c: *ui.Context, id: u64) void {
+/// Moves the keyboard to box `id`, or to none with 0, and does nothing
+/// else: to put it back where a press in this build moved it, or to follow
+/// a control whose box took another id. nanoui's `c.focusId`, which gives
+/// the keyboard as a click does, spends the frame's key and typing and
+/// builds the view again, which these must not.
+pub fn moveFocus(c: *ui.Context, id: u64) void {
     c.focus = id;
 }
 
@@ -107,12 +92,6 @@ pub fn keyboardInUse(c: *const ui.Context) bool {
 /// The ids of the boxes Tab could stop at in the last frame, in order.
 pub fn stops(c: *const ui.Context) []const u64 {
     return c.last_focusable_ids.items;
-}
-
-/// Whether box `id` could take the keyboard in the last frame: to give
-/// the keyboard back to it, if it is still there.
-pub fn wasStop(c: *const ui.Context, id: u64) bool {
-    return id != 0 and std.mem.indexOfScalar(u64, c.last_focusable_ids.items, id) != null;
 }
 
 // Input.
@@ -203,39 +182,6 @@ pub fn windowState(c: *ui.Context, comptime T: type, key: []const u8) *T {
     c.stack.items = stack[0..1];
     ui.key(c, key);
     return c.state(T, key);
-}
-
-// Text and symbols.
-
-/// How wide nanoui lays out `text` in `style`.
-pub fn textWidth(c: *ui.Context, text: []const u8, style: ui.TextStyle) f32 {
-    return c.text.width(text, style);
-}
-
-/// How wide nanoui lays out a line of `text` in `style` in a box of its
-/// own: its width rounded up, to the pixel when nanoui snaps text to
-/// pixels, to the point when not.
-pub fn laidWidth(c: *ui.Context, text: []const u8, style: ui.TextStyle) f32 {
-    const w = c.text.width(text, style);
-    if (c.pixel_snap and c.pixel_snap_text) return @ceil(@max(w, 0) * c.scale - 0.001) / c.scale;
-    return @ceil(w);
-}
-
-/// The height of a line of text in `style`.
-pub fn lineHeight(c: *ui.Context, style: ui.TextStyle) f32 {
-    return c.text.lineHeight(style);
-}
-
-/// How many lines `text` in `style` wraps to in `room` points.
-pub fn lineCount(c: *ui.Context, text: []const u8, style: ui.TextStyle, room: f32) usize {
-    return c.text.wrapAttributed(text, style, &.{}, room).len;
-}
-
-/// How wide nanoui lays out the symbol `name` at `size` and `weight`, or
-/// null where it has none.
-pub fn iconWidth(c: *ui.Context, name: []const u8, size: f32, weight: ui.Weight) ?f32 {
-    const sp = c.text.atlas.symbol(name, size, @backingInt(weight)) orelse return null;
-    return sp.w + 2 * sp.x;
 }
 
 // Overlays.

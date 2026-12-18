@@ -16,7 +16,6 @@
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
-const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const focus = @import("focus.zig");
@@ -41,6 +40,11 @@ pub const Options = struct {
     /// A Paste button.
     paste: bool = false,
     mono: bool = false,
+    /// Underlines misspelled words while it has the keyboard, and tells a
+    /// screen reader of them, as nanoui's `textField` does (checked on
+    /// macOS): for prose. Off for names, paths, code and secrets; a secret
+    /// is never checked.
+    spelling: bool = false,
     /// The text's size on the type scale; `text_size` in points, over it.
     size: theme.Size = .md,
     text_size: ?f32 = null,
@@ -106,11 +110,7 @@ pub fn inputBox(c: *ui.Context, buffer: *ui.TextBuffer, opts: Options) Result {
         ui.access.describe(c, at, .{ .role = .text_field, .label = name, .value = if (hidden) "" else text, .enabled = false });
         return .{};
     }
-    // The field is the next box: its index, to name it.
-    const at = core.nextIndex(c);
-    const field = ui.textField(c, buffer, .{ .placeholder = opts.placeholder, .width = .fill, .size = size, .mono = opts.mono, .password = hidden, .bare = true, .caret_color = col });
-    // nanoui names a field by its placeholder.
-    if (core.made(c, at) and opts.label.len > 0) core.rename(c, at, opts.label);
+    const field = ui.textField(c, buffer, .{ .placeholder = opts.placeholder, .label = opts.label, .width = .fill, .size = size, .mono = opts.mono, .password = hidden, .spelling = opts.spelling and !hidden, .bare = true, .caret_color = col });
     if (field.focused != had.on) {
         had.on = field.focused;
         c.frameIn(0);

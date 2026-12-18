@@ -330,7 +330,7 @@ test "Backspace and Cmd+Up go back, and Escape is reported, while the grid has t
     t.key(.escape);
     try std.testing.expectEqual(@as(usize, 1), x.escapes);
     // Without the keyboard, they are someone else's.
-    t.ctx.focus = 0;
+    t.ctx.focusId(0);
     t.key(.backspace);
     try std.testing.expectEqual(@as(usize, 2), x.backs);
 }

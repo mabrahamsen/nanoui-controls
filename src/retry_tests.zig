@@ -85,7 +85,7 @@ test "Close dismisses only, and the keyboard goes back to a stop that is still t
     t.settle(1);
     try std.testing.expect(!x.shown);
     try std.testing.expectEqual(@as(usize, 0), x.retries);
-    try std.testing.expect(t.ctx.focus == 0 or @import("core.zig").wasStop(&t.ctx, t.ctx.focus));
+    try std.testing.expect(t.ctx.focusedId() == 0 or t.ctx.wasFocusable(t.ctx.focusedId()));
 }
 
 test "an icon button's name is its label, else its tooltip, never its symbol" {

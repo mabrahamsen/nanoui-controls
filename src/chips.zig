@@ -13,6 +13,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const core = @import("core.zig");
+const measure = @import("measure.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const focus = @import("focus.zig");
@@ -117,11 +118,7 @@ pub fn chipInput(c: *ui.Context, chips: []const []const u8, buffer: *ui.TextBuff
     {
         const f = ui.div(c).row().w(opts.field_width * k).grow();
         defer f.end();
-        // The field is the next box: its index, to name it.
-        const at = core.nextIndex(c);
-        const r = ui.textField(c, buffer, .{ .bare = true, .width = .fill, .size = style.size, .mono = opts.mono, .placeholder = if (chips.len == 0 and opts.inherited.len == 0) opts.placeholder else opts.add_placeholder });
-        // nanoui names a field by its placeholder.
-        if (core.made(c, at) and opts.label.len > 0) core.rename(c, at, opts.label);
+        const r = ui.textField(c, buffer, .{ .bare = true, .width = .fill, .size = style.size, .mono = opts.mono, .placeholder = if (chips.len == 0 and opts.inherited.len == 0) opts.placeholder else opts.add_placeholder, .label = opts.label });
         result.focused = r.focused;
         // Text an input method is composing can still change: a separator
         // in it ends a chip once it is committed.
@@ -215,7 +212,7 @@ fn chip_(c: *ui.Context, v: []const u8, s: ChipLook) bool {
     const py: f32 = 2;
     // A chip that closes is as tall as one that doesn't, without its
     // padding down, so the × takes clicks from its top to its bottom.
-    const line = core.lineHeight(c, .{ .size = s.style.size, .mono = s.style.mono, .weight = .regular });
+    const line = measure.lineHeight(c, .{ .size = s.style.size, .mono = s.style.mono, .weight = .regular });
     // The label in a shade of its color that reads on the tint: an
     // invalid chip's danger, an inherited one's muted text.
     const box = pill_mod.inked(c, v, .{

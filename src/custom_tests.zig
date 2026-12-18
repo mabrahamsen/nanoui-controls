@@ -144,7 +144,7 @@ const List = struct {
             const row = ui.div(c).row().p(4).control();
             if (row.clicked()) {
                 x.chosen = i;
-                c.focus = own.id;
+                controls.custom.focusOn(c, own.id);
             }
             ui.text(c, c.print("Row {d}", .{i}), .{});
             row.end();

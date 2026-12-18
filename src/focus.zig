@@ -62,10 +62,10 @@ pub fn showRing(c: *const ui.Context, focused: bool) bool {
 /// moved it, to the box (a Tab stop) or to none (a box that isn't one),
 /// as a press on a button beside an editor leaves the editor typing.
 pub fn keepKeyboard(c: *ui.Context, it: *ui.Interaction, was: u64) void {
-    const now = core.focused(c);
+    const now = c.focusedId();
     if (!c.input.pressed or now == was or !it.hovered) return;
     if (now != it.id and now != 0) return;
-    core.focusOn(c, was);
+    core.moveFocus(c, was);
     it.focused = false;
 }
 
@@ -76,9 +76,9 @@ pub fn keepKeyboard(c: *ui.Context, it: *ui.Interaction, was: u64) void {
 pub fn disabled(c: *ui.Context, index: u32) ui.Interaction {
     const hand = core.handOnClick(c, false);
     defer _ = core.handOnClick(c, hand);
-    const was = core.focused(c);
+    const was = c.focusedId();
     const it = c.interact(index, .{});
-    core.focusOn(c, was);
+    core.moveFocus(c, was);
     return .{ .id = it.id, .rect = it.rect, .hovered = it.hovered, .pressed = false, .clicked = false, .focused = false };
 }
 
@@ -90,7 +90,7 @@ pub fn disabled(c: *ui.Context, index: u32) ui.Interaction {
 /// `showRing` says.
 pub fn button(c: *ui.Context, index: u32, focusable: bool) ui.Interaction {
     const style = c.node(index).style;
-    const was = core.focused(c);
+    const was = c.focusedId();
     var it = c.interact(index, .{ .focusable = focusable });
     if (ring_shows == .focused) return it;
     keepKeyboard(c, &it, was);
@@ -138,7 +138,7 @@ pub fn keysOf(c: *ui.Context, keys: []const Key) void {
 pub const dimmed = 0.45;
 
 /// A box of no size, made in the open `box`, that takes the keyboard for
-/// it: from Tab, from a click the control passes on (`core.focusOn(c, own.id)`),
+/// it: from Tab, from a click the control passes on (`c.focusId(own.id)`),
 /// or from `c.focusNext` just before `box` was made, which names `box`
 /// and is moved to it. It has no size, as `box` taking clicks would take
 /// them from what is in it, such as a scrollbar.
@@ -171,8 +171,8 @@ pub fn takeAt(c: *ui.Context, named: u64, wants: bool, at: u64) ui.Interaction {
     kept.id = c.peekId(key);
     ui.key(c, key);
     var own = grab(c, named, wants);
-    if (wants and last != 0 and core.focused(c) == last and last != own.id) {
-        core.focusOn(c, own.id);
+    if (wants and last != 0 and c.focusedId() == last and last != own.id) {
+        core.moveFocus(c, own.id);
         own.focused = true;
     }
     return own;
@@ -204,8 +204,7 @@ pub fn byKeys(c: *const ui.Context, it: ui.Interaction) bool {
 pub fn stepBack(c: *ui.Context, id: u64) void {
     const ids = core.stops(c);
     const at = std.mem.indexOfScalar(u64, ids, id) orelse return;
-    core.focusOn(c, if (at > 0) ids[at - 1] else 0);
-    c.changed = true;
+    c.focusId(if (at > 0) ids[at - 1] else 0);
 }
 
 /// The box of no size that takes the keyboard (`takeIf`), and the
@@ -219,8 +218,8 @@ fn grab(c: *ui.Context, named: u64, wants: bool) ui.Interaction {
     // nanoui says a box is focused while the keyboard is on it, until the
     // frame ends, whether it still takes the keyboard or not.
     if (!wants) own.focused = false;
-    if (wants and core.focused(c) == named) {
-        core.focusOn(c, own.id);
+    if (wants and c.focusedId() == named) {
+        core.moveFocus(c, own.id);
         own.focused = true;
     }
     return own;

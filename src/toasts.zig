@@ -374,11 +374,11 @@ const Stops = struct {
         defer core.endKey(c);
         const before = &c.state(struct { id: u64 = 0 }, "toasts-keys").id;
         if (s.closed) |at| {
-            const there = core.wasStop(c, before.*);
-            core.focusOn(c, if (at < s.n) s.firsts[at] else if (at > 0) s.firsts[at - 1] else if (there) before.* else 0);
+            const there = c.wasFocusable(before.*);
+            c.focusId(if (at < s.n) s.firsts[at] else if (at > 0) s.firsts[at - 1] else if (there) before.* else 0);
             c.changed = true;
         }
-        if (core.focused(c) != 0 and std.mem.indexOfScalar(u64, s.all[0..s.all_n], core.focused(c)) == null) before.* = core.focused(c);
+        if (c.focusedId() != 0 and std.mem.indexOfScalar(u64, s.all[0..s.all_n], c.focusedId()) == null) before.* = c.focusedId();
     }
 };
 

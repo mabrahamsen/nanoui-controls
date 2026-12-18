@@ -5,6 +5,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const core = @import("core.zig");
+const measure = @import("measure.zig");
 const theme = @import("theme.zig");
 const grid_mod = @import("grid.zig");
 const Column = grid_mod.Column;
@@ -269,12 +270,12 @@ pub fn natural(c: *ui.Context, index: u32) f32 {
         if (ch.style.absolute) continue;
         count += 1;
         const cw = switch (ch.content) {
-            .text => |t| core.textWidth(c, t.str, t.style),
+            .text => |t| measure.textWidth(c, t.str, t.style),
             // Without a frame, an icon is as wide as nanoui lays out its
             // symbol, or its size where it has none.
             .icon => |ic| switch (ch.style.width) {
                 .px => |px| px,
-                else => core.iconWidth(c, ic.name, ic.size, ic.weight) orelse ic.size,
+                else => measure.iconWidth(c, ic.name, ic.size, ic.weight),
             },
             else => switch (ch.style.width) {
                 .px => |px| if (across and ch.style.grow > 0) @max(px, natural(c, child)) else px,

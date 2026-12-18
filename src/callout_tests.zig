@@ -315,7 +315,7 @@ const Form = struct {
 fn focused(t: *ui.Tester, arena: std.mem.Allocator) ![]const u8 {
     var list: std.ArrayList(ui.access.Element) = .empty;
     try ui.access.tree(&t.ctx, arena, &list);
-    for (list.items) |e| if (e.id == t.ctx.focus) return e.label;
+    for (list.items) |e| if (e.id == t.ctx.focusedId()) return e.label;
     return "";
 }
 
@@ -341,13 +341,13 @@ test "closed from the keys, a callout leaves the keyboard on the stop before it,
     try std.testing.expectEqualStrings("After", try focused(&t, arena.allocator()));
     // Closed by the pointer, the keyboard is left as the click left it.
     x.shown = true;
-    t.ctx.focus = 0;
+    t.ctx.focusId(0);
     t.settle(1);
     const close = (try elementNamed(&t, arena.allocator(), "Close")).?;
     t.click(close.rect.x + close.rect.w / 2, close.rect.y + close.rect.h / 2);
     t.settle(1);
     try std.testing.expect(!x.shown);
-    try std.testing.expectEqual(@as(u64, 0), t.ctx.focus);
+    try std.testing.expectEqual(@as(u64, 0), t.ctx.focusedId());
 }
 
 fn elementNamed(t: *ui.Tester, arena: std.mem.Allocator, name: []const u8) !?ui.access.Element {

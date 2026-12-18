@@ -119,7 +119,7 @@ test "a folding panel folds by a click and by the keys, and says whether it is o
     list = try elements(&t, &arena);
     try std.testing.expectEqualStrings("collapsed", list[0].value);
     // Tab reaches the head, and Enter and Space flip it.
-    t.ctx.focus = 0;
+    t.ctx.focusId(0);
     t.key(.tab);
     t.key(.enter);
     t.settle(1);

@@ -254,12 +254,12 @@ test "a click on a toast's button leaves the keyboard in the field, and Tab reac
     t.settle(1);
     t.key(.tab);
     t.settle(1);
-    const field = t.ctx.focus;
+    const field = t.ctx.focusedId();
     try std.testing.expect(field != 0);
     try t.clickText("Undo");
     t.settle(1);
     try std.testing.expectEqual(@as(usize, 1), x.undone);
-    try std.testing.expectEqual(field, t.ctx.focus);
+    try std.testing.expectEqual(field, t.ctx.focusedId());
     // Tab goes on from the field to the other toast's close button, and
     // Enter presses it.
     t.key(.tab);
@@ -299,7 +299,7 @@ test "a toast's time stops while one of its buttons has the keyboard" {
     t.frame();
     try std.testing.expect(!x.list.items()[0].leaving);
     // The keyboard elsewhere, its time runs out.
-    t.ctx.focus = 0;
+    t.ctx.focusId(0);
     t.frame();
     t.time += 5;
     t.frame();
@@ -483,7 +483,7 @@ test "closed from the keys, a toast gives the keyboard to the next toast's butto
     t.settle(1);
     t.key(.tab);
     t.settle(1);
-    const field = t.ctx.focus;
+    const field = t.ctx.focusedId();
     try std.testing.expect(field != 0);
     // To the first toast's Undo, which Enter presses: the keyboard goes on
     // to the next toast's ✕.
@@ -496,7 +496,7 @@ test "closed from the keys, a toast gives the keyboard to the next toast's butto
     var list: std.ArrayList(ui.access.Element) = .empty;
     try ui.access.tree(&t.ctx, arena.allocator(), &list);
     var on: []const u8 = "";
-    for (list.items) |e| if (e.id == t.ctx.focus) {
+    for (list.items) |e| if (e.id == t.ctx.focusedId()) {
         on = e.label;
     };
     try std.testing.expectEqualStrings("Close", on);
@@ -504,7 +504,7 @@ test "closed from the keys, a toast gives the keyboard to the next toast's butto
     t.key(.enter);
     t.settle(1);
     try std.testing.expectEqual(@as(usize, 0), x.list.n);
-    try std.testing.expectEqual(field, t.ctx.focus);
+    try std.testing.expectEqual(field, t.ctx.focusedId());
 }
 
 test "toasts being measured, unseen, are not in the Tab order: only the buttons a screen reader is told of are, in a tall window and a short one" {

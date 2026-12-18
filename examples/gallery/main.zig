@@ -76,9 +76,6 @@ const Gallery = struct {
     launched: ?f64 = null,
     /// What the theme sets (`look.zig`), from a look and the Theme view.
     theme: look_mod.Theme = .{},
-    /// The window's theme as this frame gave it, which each build of the
-    /// frame puts the theme on.
-    given: look_mod.Given = .{},
     /// The command palette, and its items while it is shown.
     palette: controls.CommandPalette = .{},
     commands: palette.List = .{},
@@ -112,7 +109,7 @@ const Gallery = struct {
 
     fn view(g: *Gallery, c: *ui.Context) void {
         if (c.shortcut(look_mod.key)) g.run(.{ .look = g.theme.look.next() });
-        g.theme.apply(c, &g.given);
+        g.theme.apply(c);
         const t = controls.custom.tokens(c);
         const root = ui.div(c).row().sizeFull().bg(t.background);
         defer root.end();

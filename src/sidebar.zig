@@ -376,7 +376,7 @@ pub fn SidebarOf(comptime Key: type) type {
                     if (ci.clicked) {
                         o.* = !o.*;
                         c.changed = true;
-                        core.focusOn(c, sb.own);
+                        c.focusId(sb.own);
                         sb.kept.cursor = hash;
                     }
                 }
@@ -392,7 +392,7 @@ pub fn SidebarOf(comptime Key: type) type {
             });
             if (at_cursor) focus.atKeys(c, sb.own, row_box.index);
             if (it.clicked) {
-                core.focusOn(c, sb.own);
+                c.focusId(sb.own);
                 sb.kept.cursor = hash;
                 if (!on) sb.choose(key);
                 if (open) |o| if (!o.*) {
@@ -460,7 +460,7 @@ pub fn SidebarOf(comptime Key: type) type {
                 if (it.clicked) {
                     open.* = !open.*;
                     c.changed = true;
-                    core.focusOn(c, sb.own);
+                    c.focusId(sb.own);
                     sb.kept.cursor = hash;
                 }
                 if (!sb.folding) {

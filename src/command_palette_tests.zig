@@ -95,7 +95,7 @@ fn panelStyle(t: *ui.Tester) ?ui.Style {
 }
 
 fn inQuery(x: *const App, t: *const ui.Tester) bool {
-    return x.palette.query.last_id != 0 and t.ctx.focus == x.palette.query.last_id;
+    return x.palette.query.last_id != 0 and t.ctx.focusedId() == x.palette.query.last_id;
 }
 
 test "its key opens it with the keyboard in the query, listed under groups, and closes it, giving the keyboard back" {
@@ -105,7 +105,7 @@ test "its key opens it with the keyboard in the query, listed under groups, and 
     try start(&t, &x);
     defer t.deinit();
     t.key(.tab);
-    const behind = t.ctx.focus;
+    const behind = t.ctx.focusedId();
     try testing.expect(behind != 0);
     // ⌘K, which nanoui reads as Ctrl+K off the Mac.
     try testing.expect(t.shortcut(cmd_k));
@@ -126,7 +126,7 @@ test "its key opens it with the keyboard in the query, listed under groups, and 
     try testing.expect(x.palette.isShown());
     t.settle(1);
     try testing.expect(!x.palette.isShown());
-    try testing.expectEqual(behind, t.ctx.focus);
+    try testing.expectEqual(behind, t.ctx.focusedId());
     try testing.expectEqual(@as(?usize, null), x.chosen);
 }
 
