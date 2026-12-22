@@ -19,6 +19,7 @@ if (controls.editableText(c, device.name, &s.name_field, .{ .label = "Name", .si
 - **`error_text`** is why the caller refused the last text: under it in the theme's danger color, in a shade that reads on the background, while it isn't being edited, and said once to a screen reader as it appears. The caller clears it. A new edit can start in the frame the error appears, even with the pointer over the text.
 - **`pending`:** while the caller's change is out, the text sent shows in the old one's place with `pending_text` ("Saving…") beside it, muted, and it can't be edited, until the caller answers by changing its text, or refusing with `error_text`, and clears `pending`. The keyboard stays on it meanwhile. A `pending` this control didn't send shows the caller's text.
 - **`disabled`:** drawn as its text, dimmed as the controls dim, not reached by Tab. An edit underway when it is disabled, or when `pending` comes, puts the text back.
+- `spelling` underlines misspelled words while the text is edited and tells a screen reader of them, as [`inputBox`](input_box.md)'s does (checked on macOS): for prose, not for paths or code.
 - `size` or `text_size`, `weight` and `mono` style the text, at rest and in the field alike. `width` is a `ui.Length`: `.fill`, the default, takes the parent's width, or in a row the room the rest leaves; `.auto` is as wide as its text, and grows with it while it is edited; a width in points is multiplied by `scale`.
 
 ## What a screen reader hears

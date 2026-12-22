@@ -35,6 +35,10 @@ pub const Options = struct {
     mono: bool = false,
     /// Shown muted while the text is empty.
     placeholder: []const u8 = "",
+    /// Misspelled words are underlined while the text is edited, and a
+    /// screen reader is told of them, as nanoui's text field does (checked
+    /// on macOS): for prose, not for names of files, paths or code.
+    spelling: bool = false,
     /// The parent's width, or in a row the room the rest leaves; `.auto`
     /// is as wide as its text, and grows with it while it is edited. A
     /// width in points is multiplied by `scale`.
@@ -137,7 +141,7 @@ pub fn editableText(c: *ui.Context, text: []const u8, buffer: *ui.TextBuffer, op
         // A press on the frame's room keeps the keyboard in the field.
         _ = parts.still(c, frame);
         const at = core.nextIndex(c);
-        const r = ui.textField(c, buffer, .{ .placeholder = opts.placeholder, .label = opts.label, .width = .fill, .size = style.size, .weight = style.weight, .mono = style.mono, .bare = true });
+        const r = ui.textField(c, buffer, .{ .placeholder = opts.placeholder, .label = opts.label, .width = .fill, .size = style.size, .weight = style.weight, .mono = style.mono, .spelling = opts.spelling, .bare = true });
         if (core.made(c, at)) s.field = c.node(at).id;
         if (r.submitted) {
             c.focusId(own);

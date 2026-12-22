@@ -33,104 +33,140 @@ fn drawn(t: *ui.Tester) Drawn {
     return d;
 }
 
-/// Lets the window draw as a window does when nothing moves the pointer:
-/// a frame at each time a frame is asked for, `seconds` long. Returns how
-/// many frames were drawn.
-fn idle(t: *ui.Tester, seconds: f64) usize {
-    const end = t.time + seconds;
-    var frames: usize = 0;
-    while (t.time < end) {
-        const later = t.ctx.frame_in orelse break;
-        t.time += @max(later, 1e-3);
-        t.frame();
-        frames += 1;
+/// One of what moves, alone in its window, or nothing, with a frame the
+/// app asks for in 5 s before or after it.
+const Alone = struct {
+    kind: Kind,
+    gone: bool = false,
+    app: enum { none, before, after } = .none,
+
+    const Kind = enum { spinner, sweep, placeholder };
+    /// How long each takes between steps.
+    fn step(k: Kind) f64 {
+        return switch (k) {
+            .spinner => loading.dot_seconds,
+            .sweep => loading.sweep_step,
+            .placeholder => loading.breathe_step,
+        };
     }
-    return frames;
+
+    fn view(x: *Alone, c: *ui.Context) void {
+        if (x.app == .before) c.frameIn(5);
+        if (!x.gone) switch (x.kind) {
+            .spinner => loading.spinner(c, .{ .size = 14 }),
+            .sweep => loading.progress(c, null, .{ .width = .{ .px = 100 } }),
+            .placeholder => loading.placeholder(c, .{ .height = 12 }),
+        };
+        if (x.app == .after) c.frameIn(5);
+    }
+
+    /// What it drew last that moves: the bright dot's place, where the bar
+    /// runs, how far the placeholder has faded.
+    fn at(x: *const Alone, t: *ui.Tester) f32 {
+        return switch (x.kind) {
+            .spinner => drawn(t).head,
+            .placeholder => for (t.ctx.nodes.items) |n| {
+                if (n.style.height == .px and n.style.height.px == 12) break n.style.opacity;
+            } else std.math.nan(f32),
+            .sweep => for (t.ctx.nodes.items) |n| {
+                if (n.style.absolute and n.style.background != null) break n.style.offset.x;
+            } else std.math.nan(f32),
+        };
+    }
+};
+
+test "a spinner, a bar not knowing how far along it is and a placeholder each move alone in an idle window, only on the frames they ask for, and stop as they go" {
+    for (std.enums.values(Alone.Kind)) |kind| {
+        errdefer std.debug.print("{t}\n", .{kind});
+        var x: Alone = .{ .kind = kind };
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, Alone.view), .{ .width = 200, .height = 60 });
+        defer t.deinit();
+        t.settle(1);
+        var lowest: f32 = std.math.inf(f32);
+        var highest: f32 = -std.math.inf(f32);
+        var last = x.at(&t);
+        var moved: usize = 0;
+        const steps = 40;
+        for (0..steps) |_| {
+            // The next frame is one it asked for: nothing else moves here.
+            try std.testing.expect(!t.ctx.animating);
+            const wait = t.ctx.frame_in orelse return error.NoFrameAskedFor;
+            try std.testing.expect(wait <= Alone.step(kind) + 1e-3);
+            t.time += wait;
+            t.frame();
+            const now = x.at(&t);
+            if (now != last) moved += 1;
+            last = now;
+            lowest = @min(lowest, now);
+            highest = @max(highest, now);
+        }
+        // A step a frame, but for a frame woken a little early or where a
+        // placeholder turns; and all the way.
+        try std.testing.expect(moved >= steps - 4);
+        const way: f32 = switch (kind) {
+            .spinner => 7,
+            .sweep => 100,
+            .placeholder => 0.5,
+        };
+        try std.testing.expect(highest - lowest >= way);
+        // Gone, it asks for no more frames.
+        x.gone = true;
+        t.frame();
+        try std.testing.expect(!t.ctx.animating and t.ctx.frame_in == null);
+    }
 }
 
-test "a spinner runs round and a placeholder breathes in an idle window, on frames they ask for" {
+test "a frame the app asks for later doesn't hold any of them, asked before it or after, and under Reduce Motion is left as asked" {
+    for (std.enums.values(Alone.Kind)) |kind| for ([_]@FieldType(Alone, "app"){ .before, .after }) |app| {
+        errdefer std.debug.print("{t}, the app's {t}\n", .{ kind, app });
+        var x: Alone = .{ .kind = kind, .app = app };
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, Alone.view), .{ .width = 200, .height = 60 });
+        defer t.deinit();
+        t.settle(1);
+        const first = x.at(&t);
+        for (0..3) |_| {
+            const wait = t.ctx.frame_in.?;
+            try std.testing.expect(wait <= Alone.step(kind) + 1e-3);
+            t.time += wait;
+            t.frame();
+        }
+        try std.testing.expect(x.at(&t) != first);
+        t.ctx.reduce_motion = true;
+        t.frame();
+        try std.testing.expectEqual(@as(f32, 5), t.ctx.frame_in.?);
+        try std.testing.expect(!t.ctx.animating);
+    };
+}
+
+test "under Reduce Motion a spinner and a placeholder hold still, the bright dot at the top" {
     var p: Page = .{};
     var t: ui.Tester = undefined;
     try t.init(std.testing.allocator, .init(&p, Page.view), .{ .width = 200, .height = 100 });
     defer t.deinit();
-    t.settle(1);
-    // Nothing draws a frame at every refresh: they ask for the next.
-    try std.testing.expect(!t.ctx.animating);
-    try std.testing.expect(t.ctx.frame_in != null);
-    var heads: [8]bool = @splat(false);
-    var lowest: f32 = 1;
-    const frames = idle(&t, 1.6);
-    for (0..40) |_| {
-        _ = idle(&t, 0.05);
-        const d = drawn(&t);
-        heads[@intFromFloat(d.head)] = true;
-        lowest = @min(lowest, d.placeholder);
-    }
-    // The bright dot goes all the way round, the placeholder fades.
-    for (heads) |h| try std.testing.expect(h);
-    try std.testing.expect(lowest < 0.5);
-    // At most 24 frames a second, the placeholder's.
-    try std.testing.expect(frames <= 40);
-}
-
-/// A page that asks for a frame in 5 s, before or after a spinner.
-const Timed = struct {
-    first: bool,
-    fn view(x: *Timed, c: *ui.Context) void {
-        if (x.first) c.frameIn(5);
-        loading.spinner(c, .{ .size = 14 });
-        if (!x.first) c.frameIn(5);
-    }
-};
-
-test "a frame the app asks for later doesn't hold the spinner, whether asked before it or after" {
-    for ([_]bool{ true, false }) |first| {
-        var x: Timed = .{ .first = first };
-        var t: ui.Tester = undefined;
-        try t.init(std.testing.allocator, .init(&x, Timed.view), .{ .width = 100, .height = 40 });
-        defer t.deinit();
-        t.settle(1);
-        try std.testing.expect(t.ctx.frame_in.? <= loading.dot_seconds + 1e-3);
-    }
-}
-
-test "under Reduce Motion a spinner and a placeholder hold still, and leave the app's frames as asked" {
-    var x: Timed = .{ .first = false };
-    var t: ui.Tester = undefined;
-    try t.init(std.testing.allocator, .init(&x, Timed.view), .{ .width = 100, .height = 40 });
-    defer t.deinit();
     t.ctx.reduce_motion = true;
     t.settle(1);
-    try std.testing.expectEqual(@as(f32, 5), t.ctx.frame_in.?);
-    var p: Page = .{};
-    var u: ui.Tester = undefined;
-    try u.init(std.testing.allocator, .init(&p, Page.view), .{ .width = 200, .height = 100 });
-    defer u.deinit();
-    u.ctx.reduce_motion = true;
-    u.settle(1);
-    try std.testing.expect(u.ctx.frame_in == null and !u.ctx.animating);
-    const d = drawn(&u);
+    try std.testing.expect(t.ctx.frame_in == null and !t.ctx.animating);
+    const d = drawn(&t);
     try std.testing.expectEqual(@as(f32, 0), d.head);
     try std.testing.expectEqual(@as(f32, 1), d.placeholder);
 }
-test "a bar not knowing how far along it is moves 30 steps a second alone in an idle window, and stands lit in its middle under Reduce Motion" {
-    const T = struct {
-        fn view(_: *@This(), c: *ui.Context) void {
-            loading.progress(c, null, .{ .width = .{ .px = 100 } });
-        }
-    };
-    var x: T = .{};
+
+test "a bar not knowing how far along it is stands lit in its middle under Reduce Motion" {
+    var x: Alone = .{ .kind = .sweep };
     var t: ui.Tester = undefined;
-    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 200, .height = 40 });
+    try t.init(std.testing.allocator, .init(&x, Alone.view), .{ .width = 200, .height = 40 });
     defer t.deinit();
-    t.settle(1);
-    // Not every refresh: the frame its next step is drawn in.
-    try std.testing.expect(!t.ctx.animating);
-    try std.testing.expect(t.ctx.frame_in != null and t.ctx.frame_in.? <= loading.sweep_step + 0.001);
-    t.ctx.reduce_motion = true;
     t.ctx.reduced_motion = true;
     t.settle(1);
     try std.testing.expect(!t.ctx.animating and t.ctx.frame_in == null);
+    const accent = @import("theme.zig").Tokens.fromTheme(t.ctx.theme).primary;
+    const lit = for (t.ctx.nodes.items) |n| {
+        if (n.style.background) |b| if (std.meta.eql(b, accent)) break n.rect;
+    } else return error.NotLit;
+    try std.testing.expectApproxEqAbs(50, lit.x + lit.w / 2, 0.6);
+    try std.testing.expectApproxEqAbs(40, lit.w, 0.6);
 }
 
 test "a spinner and a bar with a label are heard as progress indicators, the bar with how far along" {

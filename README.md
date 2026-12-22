@@ -107,7 +107,7 @@ Each control has a page in [docs](docs/README.md): how it is used, its options, 
 
 ## Gallery
 
-[`examples/gallery`](examples/gallery/main.zig) is a window, Gallery, with every control of the library's in an app, by family: data, charts, input, status, navigation and layout, and a Theme view that sets what a theme can, live. [docs/gallery.md](docs/gallery.md) says what each view shows.
+[`examples/gallery`](https://github.com/mabrahamsen/nanoui-controls/blob/main/examples/gallery/main.zig) is a window, Gallery, with every control of the library's in an app, by family: data, charts, input, status, navigation and layout, and a Theme view that sets what a theme can, live. [docs/gallery.md](docs/gallery.md) says what each view shows.
 
 ```sh
 zig build gallery
@@ -131,8 +131,8 @@ While the library is 0.x, a minor release may change the API and a patch release
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](https://github.com/mabrahamsen/nanoui-controls/blob/main/CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE). The DejaVu fonts in [`tests/fonts`](tests/fonts), which only the snapshot tests use, have [their own license](tests/fonts/LICENSE).
+[MIT](LICENSE). The DejaVu fonts in [`tests/fonts`](https://github.com/mabrahamsen/nanoui-controls/tree/main/tests/fonts), which only the snapshot tests use, have [their own license](https://github.com/mabrahamsen/nanoui-controls/blob/main/tests/fonts/LICENSE).

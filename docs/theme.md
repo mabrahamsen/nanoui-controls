@@ -17,3 +17,20 @@ _ = controls.button(c, "Restart", .{ .size = size });
 ```
 
 `controls.Size` (`xs` to `lg`) and `controls.Status` (neutral, info, success, warning, danger) are the controls' own, so one value sizes or colors any of them. A size's text and height are on the controls' type scale; a control of the app's own gets its text in points from `controls.custom.textSize(size)` (see [Controls of your own](custom.md)).
+
+## Testing what moves
+
+A spinner, a progress bar not yet known and a placeholder move in steps, each asking for the frame its next step is drawn in, so `ctx.animating` is false while they run and a tester's `settle` stops at the first. To test a view with one, go on to the frame it asks for (`ctx.frame_in`), as an idle window does, and look at what is drawn:
+
+```zig
+// An idle window for a second: a frame only when one is asked for.
+const until = t.time + 1;
+var frames: usize = 0;
+while (t.time < until) : (frames += 1) {
+    t.time += t.ctx.frame_in orelse break;
+    t.frame();
+}
+try std.testing.expect(!t.ctx.animating and frames >= 9);
+```
+
+Give each a test of its own: beside another, or beside anything of the app's that asks for frames, one that asks for none would seem to move. Take it away, and nothing asks for a frame any more. Under Reduce Motion (`t.ctx.reduce_motion`) they ask for none.

@@ -2,6 +2,16 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## Unreleased
+
+### Added
+
+- `editableText` takes `spelling`, as `inputBox` does: misspelled words are underlined while the text is edited, and a screen reader is told of them (checked on macOS).
+
+### Fixed
+
+- The README's and the guide's links to what the package leaves out (the gallery, the contributing guide, the tests' fonts) lead to the repository, so they work in the unpacked package too.
+
 ## 0.21.0
 
 Built on nanoui 0.16.0, which an app using these controls must pin too.

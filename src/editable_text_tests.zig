@@ -565,3 +565,26 @@ test "Enter starts an edit even when the tooltip and a new error grow the state 
     t.settle(1);
     try std.testing.expectEqual(@as(usize, 1), try fields(&t));
 }
+
+test "with spelling, a misspelled word is marked while the text is edited, and without it none is" {
+    const T = struct {
+        buf: ui.TextBuffer = .{},
+        spelling: bool,
+        words: []const []const u8 = &.{"teh"},
+        fn view(x: *@This(), c: *ui.Context) void {
+            c.spell_check = ui.text_spell.wordList(&x.words);
+            _ = editableText(c, "teh cat", &x.buf, .{ .spelling = x.spelling });
+        }
+    };
+    for ([_]bool{ true, false }) |spelling| {
+        var x: T = .{ .spelling = spelling };
+        defer x.buf.deinit();
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 320, .height = 80 });
+        defer t.deinit();
+        t.settle(1);
+        try t.clickText("teh cat");
+        t.settle(1);
+        try std.testing.expectEqual(@as(usize, if (spelling) 1 else 0), t.ctx.focused_text.?.misspellings.len);
+    }
+}

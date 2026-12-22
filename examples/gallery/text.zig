@@ -100,7 +100,7 @@ pub const Text = struct {
             const col = ui.div(c).column().wFull().gap(0);
             defer col.end();
             if (controls.editableText(c, x.name(), &x.name_field, .{ .label = "Server name", .size = .lg, .weight = .semibold, .pending = x.asking, .error_text = x.refusal })) |v| x.ask(c, v);
-            if (controls.editableText(c, x.note_store[0..x.note_len], &x.note_field, .{ .label = "Note", .placeholder = "Add a note", .allow_empty = true, .size = .sm, .edit_text = "Edit the note" })) |v| {
+            if (controls.editableText(c, x.note_store[0..x.note_len], &x.note_field, .{ .label = "Note", .placeholder = "Add a note", .allow_empty = true, .spelling = true, .size = .sm, .edit_text = "Edit the note" })) |v| {
                 x.note_len = @min(v.len, x.note_store.len);
                 @memcpy(x.note_store[0..x.note_len], v[0..x.note_len]);
             }
