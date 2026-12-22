@@ -162,10 +162,11 @@ pub fn dropOp(c: *ui.Context, i: usize) void {
     }
 }
 
-/// Takes each `command` out of this frame's typing, so no text field sees
-/// it. Should the frame's arena fail, they stay.
-pub fn dropCommand(c: *ui.Context, command: ui.Command) void {
-    const ops = c.input.ops;
+/// Takes each `command` out of this frame's typing, when it is the text
+/// field `field`'s or no field's (`Input.opsFor`), so no field sees it.
+/// Should the frame's arena fail, they stay.
+pub fn dropCommand(c: *ui.Context, field: u64, command: ui.Command) void {
+    const ops = c.input.opsFor(field);
     var found: usize = 0;
     for (ops) |op| {
         if (op == .command and op.command == command) found += 1;

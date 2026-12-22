@@ -462,3 +462,30 @@ test "a key is written as the Mac writes it, and as other platforms do, Command 
     try testing.expectEqualStrings("Alt+F5", palette_mod.keyTextOn(c, .{ .key = ui.Shortcut.f(5), .alt = true }, false));
     try testing.expectEqualStrings("Ctrl+Space", palette_mod.keyTextOn(c, .{ .key = ' ', .ctrl = true }, false));
 }
+
+test "commands and an input method's text for another field leave the palette be" {
+    var x: App = .{};
+    defer x.palette.deinit();
+    var t: ui.Tester = undefined;
+    try start(&t, &x);
+    defer t.deinit();
+    x.palette.show();
+    t.settle(1);
+    try testing.expect(inQuery(&x, &t));
+    const query = x.palette.query.last_id;
+    for ([_]ui.Command{ .insert_newline, .cancel, .move_down, .insert_tab }) |command| {
+        const active = x.palette.active;
+        t.ctx.input.ops_field = query ^ 1;
+        t.textOps(&.{.{ .command = command }});
+        try testing.expect(x.palette.open and x.chosen == null);
+        try testing.expectEqual(active, x.palette.active);
+    }
+    // Its text is composed in that field, and stays in the frame's typing.
+    t.ctx.input.ops_field = query ^ 1;
+    t.textOps(&.{.{ .set_marked = .{ .text = "x", .sel_start = 1, .sel_len = 0 } }});
+    try testing.expect(!x.palette.composition.active);
+    // For the query, they are the palette's.
+    t.ctx.input.ops_field = query;
+    t.textOps(&.{.{ .command = .insert_newline }});
+    try testing.expect(x.chosen != null);
+}

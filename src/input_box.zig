@@ -43,7 +43,7 @@ pub const Options = struct {
     /// Underlines misspelled words while it has the keyboard, and tells a
     /// screen reader of them, as nanoui's `textField` does (checked on
     /// macOS): for prose. Off for names, paths, code and secrets; a secret
-    /// is never checked.
+    /// is never checked, shown or not.
     spelling: bool = false,
     /// The text's size on the type scale; `text_size` in points, over it.
     size: theme.Size = .md,
@@ -110,7 +110,7 @@ pub fn inputBox(c: *ui.Context, buffer: *ui.TextBuffer, opts: Options) Result {
         ui.access.describe(c, at, .{ .role = .text_field, .label = name, .value = if (hidden) "" else text, .enabled = false });
         return .{};
     }
-    const field = ui.textField(c, buffer, .{ .placeholder = opts.placeholder, .label = opts.label, .width = .fill, .size = size, .mono = opts.mono, .password = hidden, .spelling = opts.spelling and !hidden, .bare = true, .caret_color = col });
+    const field = ui.textField(c, buffer, .{ .placeholder = opts.placeholder, .label = opts.label, .width = .fill, .size = size, .mono = opts.mono, .password = hidden, .spelling = opts.spelling and opts.shown == null, .bare = true, .caret_color = col });
     if (field.focused != had.on) {
         had.on = field.focused;
         c.frameIn(0);

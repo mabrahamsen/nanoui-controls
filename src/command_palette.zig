@@ -179,8 +179,8 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
     // composes, Return, Escape, Up and Down are its own.
     var intent: ?keys_mod.Intent = null;
     if (live) {
-        if (!palette.composition.begin(c)) intent = keys_mod.keys(c);
-        keepTab(c);
+        if (!palette.composition.begin(c, palette.query.last_id)) intent = keys_mod.keys(c, palette.query.last_id);
+        keepTab(c, palette.query.last_id);
     }
 
     const dim = ui.motion.present(c, "command-palette-dim", live, .{ .initial = .{ .opacity = 0 }, .exit = .{ .opacity = 0 }, .transition = .{ .tween = .{ .duration = design.motion.dim } } });
@@ -391,14 +391,14 @@ fn settle(c: *ui.Context, palette: *CommandPalette) void {
     if (there) c.focusId(palette.before) else if (c.focusedId() == palette.query.last_id) c.focusId(0);
 }
 
-/// Keeps Tab and Shift-Tab in the query: as a key, a shortcut or an
-/// editing command, none goes on.
-fn keepTab(c: *ui.Context) void {
+/// Keeps Tab and Shift-Tab in the query, whose id is `query`: as a key, a
+/// shortcut or an editing command for it, none goes on.
+fn keepTab(c: *ui.Context, query: u64) void {
     if (c.input.key == .tab) core.takeKey(c);
     if (c.input.shortcut) |s| if (s.key == ui.Shortcut.tab and !s.cmd and !s.ctrl and !s.alt) {
         _ = c.shortcut(s);
     };
-    core.dropCommand(c, .insert_tab);
+    core.dropCommand(c, query, .insert_tab);
 }
 
 /// Whether row `r` is the first of its group, which a heading leads.

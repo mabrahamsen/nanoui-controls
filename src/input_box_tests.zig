@@ -323,4 +323,11 @@ test "with spelling, a misspelled word is marked; without, or in a secret, none 
     x.secret = true;
     t.settle(1);
     try std.testing.expectEqual(@as(usize, 0), misspelled(&t));
+    // Shown, it is a secret still; a plain field again is checked.
+    x.shown = true;
+    t.settle(1);
+    try std.testing.expectEqual(@as(usize, 0), misspelled(&t));
+    x.secret = false;
+    t.settle(1);
+    try std.testing.expectEqual(@as(usize, 1), misspelled(&t));
 }

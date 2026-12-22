@@ -381,8 +381,9 @@ test "a command dropped from the typing reaches no field, each time it comes" {
     const T = struct {
         buf: ui.TextBuffer = .{},
         drop: bool = false,
+        field: ?u64 = null,
         fn view(x: *@This(), c: *ui.Context) void {
-            if (x.drop) core.dropCommand(c, .delete_backward);
+            if (x.drop) core.dropCommand(c, x.field orelse x.buf.last_id, .delete_backward);
             _ = ui.textField(c, &x.buf, .{ .width = .{ .px = 100 } });
         }
     };
@@ -399,6 +400,11 @@ test "a command dropped from the typing reaches no field, each time it comes" {
     try std.testing.expectEqualStrings("c", x.buf.text());
     x.drop = true;
     t.textOps(ops);
+    try std.testing.expectEqualStrings("cabc", x.buf.text());
+    // Typing for this field isn't another's to take from.
+    x.field = x.buf.last_id ^ 1;
+    t.ctx.input.ops_field = x.buf.last_id;
+    t.textOps(&.{ .{ .insert = "d" }, .{ .command = .delete_backward } });
     try std.testing.expectEqualStrings("cabc", x.buf.text());
 }
 

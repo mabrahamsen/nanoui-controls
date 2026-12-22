@@ -33,8 +33,8 @@ test "only core.zig writes to nanoui's input" {
 }
 
 /// Whether a line of source assigns to a context's `input` or a field of
-/// it, or takes its address, by which it could be. A test's own
-/// (`t.ctx.input`) is let be.
+/// it, or takes its address, by which it could be. A tester's own
+/// (`t.ctx.input`) is let be, and no other.
 fn writesInput(line: []const u8) bool {
     const code = line[0 .. std.mem.indexOf(u8, line, "//") orelse line.len];
     var from: usize = 0;
@@ -44,7 +44,7 @@ fn writesInput(line: []const u8) bool {
         while (start > 0 and isPath(code[start - 1])) start -= 1;
         // `.input = ` in a literal names no context.
         if (start == at) continue;
-        if (std.mem.endsWith(u8, code[start..at], "ctx")) continue;
+        if (std.mem.eql(u8, code[start..at], "t.ctx")) continue;
         var end = from;
         while (end < code.len and isPath(code[end])) end += 1;
         // Another name that begins so (`.input_box`).
@@ -69,6 +69,8 @@ test "a write to the input is told from a read" {
         "    g.c.input.chars = \"\";",
         "    c.input.mouse.x += 4;",
         "    c.input = .{};",
+        "    ctx.input.key = null;",
+        "    s.ctx.input.chars = \"\";",
         "    const in = &c.input;",
     }) |line| try std.testing.expect(writesInput(line));
     for ([_][]const u8{

@@ -280,3 +280,80 @@ test "a disabled button takes no activation of any kind, and is still hovered" {
     t.settle(1);
     try std.testing.expect(x.acted > 0);
 }
+
+/// An app that says a message of its own in the frame a toast appears,
+/// before the toast or after it.
+const Said = struct {
+    toasts: controls.Toasts = .{},
+    message: []const u8 = "Name missing",
+    after: bool = false,
+    direct: bool = false,
+    /// The message has come.
+    come: bool = false,
+    ok: ?bool = null,
+
+    fn view(x: *Said, c: *ui.Context) void {
+        if (x.after) _ = controls.toasts(c, &x.toasts, .{});
+        if (x.come and x.ok != true) {
+            if (x.direct) ui.access.announce(c, x.message) else x.ok = custom.announce(c, x.message);
+        }
+        if (!x.after) _ = controls.toasts(c, &x.toasts, .{});
+    }
+
+    /// What a screen reader is told after the frame a toast appears in.
+    fn heard(x: *Said, t: *ui.Tester) ![]const u8 {
+        try t.init(std.testing.allocator, .init(x, Said.view), .{ .width = 700, .height = 400 });
+        _ = x.toasts.show("Sync done", .{});
+        x.come = true;
+        t.ctx.access.screen_reader = true;
+        t.frame();
+        return t.ctx.access.announcement[0..t.ctx.access.announcement_len];
+    }
+};
+
+test "an app's announcement is joined with a control's, before it or after it" {
+    for ([_]bool{ false, true }, [_][]const u8{ "Name missing. Sync done", "Sync done. Name missing" }) |after, want| {
+        var x: Said = .{ .after = after };
+        var t: ui.Tester = undefined;
+        defer t.deinit();
+        try std.testing.expectEqualStrings(want, try x.heard(&t));
+        try std.testing.expectEqual(@as(?bool, true), x.ok);
+    }
+    // nanoui's own replaces what was there.
+    var x: Said = .{ .after = true, .direct = true };
+    var t: ui.Tester = undefined;
+    defer t.deinit();
+    try std.testing.expectEqualStrings("Name missing", try x.heard(&t));
+}
+
+test "an app's announcement that doesn't fit after a control's is refused, for the next frame" {
+    var x: Said = .{ .after = true, .message = &@as([250]u8, @splat('a')) };
+    var t: ui.Tester = undefined;
+    defer t.deinit();
+    try std.testing.expectEqualStrings("Sync done", try x.heard(&t));
+    try std.testing.expectEqual(@as(?bool, false), x.ok);
+    try std.testing.expect(t.ctx.frame_in != null);
+}
+
+test "a control's height is its button's at each size" {
+    for (std.enums.values(controls.Size)) |size| {
+        const Screen = struct {
+            size: controls.Size,
+            box: u32 = 0,
+            fn view(s: *@This(), c: *ui.Context) void {
+                const root = ui.div(c).column().itemsStart();
+                defer root.end();
+                const row = ui.div(c).row();
+                defer row.end();
+                s.box = row.index;
+                _ = controls.button(c, "Go", .{ .size = s.size });
+            }
+        };
+        var s: Screen = .{ .size = size };
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&s, Screen.view), .{ .width = 200, .height = 100 });
+        defer t.deinit();
+        t.settle(1);
+        try std.testing.expectApproxEqAbs(custom.controlHeight(size), t.ctx.rects.get(t.ctx.node(s.box).id).?.h, 0.01);
+    }
+}

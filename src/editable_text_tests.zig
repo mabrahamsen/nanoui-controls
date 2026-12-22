@@ -588,3 +588,21 @@ test "with spelling, a misspelled word is marked while the text is edited, and w
         try std.testing.expectEqual(@as(usize, if (spelling) 1 else 0), t.ctx.focused_text.?.misspellings.len);
     }
 }
+
+test "Escape for another field leaves the text being edited; for its own, it puts the text back" {
+    var x = Pane.of("Draft");
+    defer x.buf.deinit();
+    var t: ui.Tester = undefined;
+    try start(&x, &t);
+    defer t.deinit();
+    try clickOn(&t, .button, "Name");
+    t.typeText("Revised");
+    try std.testing.expectEqual(@as(usize, 1), try fields(&t));
+    const field = x.buf.last_id;
+    t.ctx.input.ops_field = field ^ 1;
+    t.textOps(&.{.{ .command = .cancel }});
+    try std.testing.expectEqual(@as(usize, 1), try fields(&t));
+    t.ctx.input.ops_field = field;
+    t.textOps(&.{.{ .command = .cancel }});
+    try std.testing.expectEqual(@as(usize, 0), try fields(&t));
+}
