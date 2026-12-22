@@ -360,3 +360,64 @@ test "with keys, a row gone from an open group selects nothing, and one in a gro
     try std.testing.expectEqual(@as(?usize, 0), n.selected);
     try std.testing.expectEqualStrings("outer", n.keys[0]);
 }
+
+test "a range starts at the row the caller selected, by a click and by the keys" {
+    var b: Basket = .{ .multi = true, .selected = 1 };
+    b.marked[1] = true;
+    var t: ui.Tester = undefined;
+    try start(&t, &b);
+    defer t.deinit();
+    clickName(&t, "damson", .{ .shift = true });
+    try std.testing.expectEqualSlices(bool, &.{ false, true, true, true, false }, &b.marked);
+    // It goes on from there, the other way too.
+    clickName(&t, "apple", .{ .shift = true });
+    try std.testing.expectEqualSlices(bool, &.{ true, true, false, false, false }, &b.marked);
+    // The caller moves the selection: the next range starts there.
+    b.selected = 2;
+    b.marked = .{ false, false, true, false, false };
+    t.settle(1);
+    t.setMods(.{ .shift = true });
+    t.key(.down);
+    t.settle(1);
+    try std.testing.expectEqualSlices(bool, &.{ false, false, true, true, false }, &b.marked);
+    t.key(.down);
+    t.settle(1);
+    try std.testing.expectEqualSlices(bool, &.{ false, false, true, true, true }, &b.marked);
+}
+
+test "rows the caller adds, selects and flags in one frame keep their flags, beside those there were" {
+    var b: Basket = .{ .multi = true, .shown = 3 };
+    var t: ui.Tester = undefined;
+    try start(&t, &b);
+    defer t.deinit();
+    b.shown = 5;
+    b.selected = 4;
+    b.marked = .{ false, false, false, true, true };
+    t.settle(2);
+    try std.testing.expectEqual(@as(?usize, 4), b.selected);
+    try std.testing.expectEqualSlices(bool, &.{ false, false, false, true, true }, &b.marked);
+    // One added to a selection that stays, whose row moves.
+    b = .{ .multi = true, .shown = 3 };
+    t.settle(1);
+    clickName(&t, "apple", .{});
+    b.reverse();
+    b.shown = 4;
+    b.selected = 3;
+    b.marked[3] = true;
+    t.settle(2);
+    try std.testing.expectEqualSlices(bool, &.{ false, false, true, true }, b.marked[0..4]);
+}
+
+test "a flag left over past the rows there were is cleared as they come back, wherever the selection is" {
+    var b: Basket = .{ .multi = true };
+    var t: ui.Tester = undefined;
+    try start(&t, &b);
+    defer t.deinit();
+    b.shown = 3;
+    t.settle(1);
+    clickName(&t, "banana", .{});
+    b.marked[4] = true;
+    b.shown = 5;
+    t.settle(1);
+    try std.testing.expectEqualSlices(bool, &.{ false, true, false, false, false }, &b.marked);
+}

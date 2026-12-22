@@ -155,8 +155,12 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
         // scrolls them.
         c.node(box.index).style.min_height = 0;
     }
+    // Copied in here and written back by `end`.
+    const kept = lay_mod.state(c, Kept).*;
+    // Whether the caller moved `selected` since the grid last drew.
+    const moved = if (opts.selected) |s| !std.meta.eql(s.*, if (kept.at) |i| @as(?usize, i) else null) else false;
     const by = select.byKey(c, &opts);
-    const followed = select.followKeys(c, opts);
+    const followed = select.followKeys(c, opts, by.moved);
     if (opts.keys == null) rows.follow(c, opts);
     // A selection past the rows shown moves back to the last of them. A
     // caller's key there stays the caller's: no row is selected while it
@@ -170,8 +174,6 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
             c.changed = true;
         }
     };
-    // Copied in here and written back by `end`.
-    const kept = lay_mod.state(c, Kept).*;
     const press: Press = if (c.input.down) lay_mod.state(c, Press).* else .{};
     const opening = lay_mod.state(c, rows.Opening).*;
     // Said as it starts loading; after what else is said in the frame,
@@ -191,11 +193,17 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
     if (opts.loading) |l| if (opts.count > 0) loading_mod.line(c, opts, l);
     var g: Grid = .{ .c = c, .box = box, .columns = columns, .opts = opts, .lay = lay, .anchor = kept.anchor, .press = press, .sorted = head.sorted, .focused = own.focused, .own = own.id, .fit = head.fit, .titles = head.titles, .card = card, .lost = followed.lost | by.lost, .print = followed.print, .key_at = by.at, .pressed = own.clicked, .loading_said = loading_said, .base = if (opts.card) |s| s.fill orelse t.surface else t.background };
     if (followed.anchor) |a| g.anchor = a;
+    // Shift selects from the row selected: the caller's own, once it moved
+    // it, and any row selected while there is nowhere a range began.
     if (by.moved) g.anchor = by.at;
+    if (moved) g.anchor = opts.selected.?.*;
     rows.fadeFrom(&g, opening);
     const row_gap = lay_mod.rowGap(opts);
     if (g.anchor) |a| if (a >= opts.count) {
         g.anchor = null;
+    };
+    if (g.anchor == null) if (opts.selected) |s| {
+        g.anchor = s.*;
     };
     const pitch = (lay_mod.rowHeight(opts) + row_gap) * k;
     const before = if (opts.selected) |s| s.* else null;
@@ -263,7 +271,7 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
 /// What the grid keeps between frames: where Shift-click and Shift with
 /// the keys select from, the row `jump` scrolls to next, how far the
 /// columns are scrolled sideways, and whether its loading was said.
-const Kept = struct { anchor: ?usize = null, jump_to: ?usize = null, sx: f32 = 0, loading: bool = false };
+const Kept = struct { anchor: ?usize = null, at: ?u32 = null, jump_to: ?usize = null, sx: f32 = 0, loading: bool = false };
 
 /// A row held down: which, where the pointer went down, and whether it
 /// has moved far enough to drag.
@@ -514,7 +522,7 @@ pub const Grid = struct {
         if (g.plain) |p| p.end();
         widths_mod.apply(g);
         if (g.opts.scroll_x and g.lay.maxScroll() > 0) lay_mod.sideBar(g.c, g.opts, &g.lay);
-        lay_mod.state(g.c, Kept).* = .{ .anchor = g.anchor, .jump_to = g.jump_to, .sx = g.lay.sx, .loading = g.loading_said };
+        lay_mod.state(g.c, Kept).* = .{ .anchor = g.anchor, .at = if (g.opts.selected) |s| (if (s.*) |i| std.math.cast(u32, i) else null) else null, .jump_to = g.jump_to, .sx = g.lay.sx, .loading = g.loading_said };
         lay_mod.state(g.c, Press).* = g.press;
         select.keepKeys(g);
         g.chosen = select.chosen(g);

@@ -149,12 +149,13 @@ pub const Followed = struct {
 
 /// Keeps the selection on its rows' keys when the rows changed under it
 /// (`Options.keys`), at the start of the grid. A caller that moved the
-/// selection itself keeps its own.
-pub fn followKeys(c: *ui.Context, opts: Options) Followed {
+/// selection itself keeps its own; with `selected_key`, `key_moved` says it
+/// did (`ByKey.moved`).
+pub fn followKeys(c: *ui.Context, opts: Options, key_moved: bool) Followed {
     const ks = opts.keys orelse return .{};
     const s = opts.selected orelse return .{};
     const was = lay_mod.state(c, KeyFollow).*;
-    if (opts.selection) |m| return followMarked(c, ks, s, m, was, opts.selected_key == null);
+    if (opts.selection) |m| return followMarked(c, ks, s, m, was, opts.selected_key == null, key_moved);
     // With `selected_key`, the caller's key says where the selection is.
     if (opts.selected_key != null) return .{};
     if (s.* != was.at or was.key == 0) return .{};
@@ -229,8 +230,11 @@ fn foldedOver(gs: groups_mod.Groups, ks: []const []const u8, over: Over) ?usize 
 /// row selected before is selected again where it is now, and one that is
 /// gone is dropped. `selection` is left as it is when the caller changed
 /// it since the grid last did, and `selected` too, or without `own`, when
-/// the caller keeps it as a key: what the caller sets is its own.
-fn followMarked(c: *ui.Context, ks: []const []const u8, s: *?usize, m: []bool, was: KeyFollow, own: bool) Followed {
+/// the caller keeps it as a key: what the caller sets is its own. A flag
+/// past the rows there were is one left over from when there were more,
+/// and is cleared, unless the caller moved the selection to a row there
+/// that it flagged, as when it adds rows and selects them: those stand.
+fn followMarked(c: *ui.Context, ks: []const []const u8, s: *?usize, m: []bool, was: KeyFollow, own: bool, key_moved: bool) Followed {
     const print = keysPrint(ks);
     if (was.print == 0 or print == was.print) return .{ .print = print };
     var at: std.AutoHashMapUnmanaged(u64, usize) = .empty;
@@ -238,7 +242,10 @@ fn followMarked(c: *ui.Context, ks: []const []const u8, s: *?usize, m: []bool, w
     at.ensureTotalCapacity(a, @intCast(ks.len)) catch @panic("grid: out of memory");
     for (ks, 0..) |key, i| at.putAssumeCapacity(keyHash(key), i);
     if (!marksChanged(c, m, was)) {
-        @memset(m, false);
+        const rows = @min(lay_mod.state(c, Marks).rows, m.len);
+        const moved = if (own) s.* != was.at else key_moved;
+        const added = if (s.*) |i| moved and i >= rows and i < m.len and m[i] else false;
+        @memset(if (added) m[0..rows] else m, false);
         var n: usize = 0;
         while (n < was.marked) : (n += per_marked) {
             const chunk = lay_mod.stateAt(c, Marked, n / per_marked).*;

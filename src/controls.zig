@@ -341,4 +341,5 @@ test {
     _ = @import("retry_tests.zig");
     _ = @import("contrast_tests.zig");
     _ = @import("labels.zig");
+    _ = @import("letters.zig");
 }

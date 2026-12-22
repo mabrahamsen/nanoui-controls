@@ -16,6 +16,9 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ### Fixed
 
+- In a grid with `selection`, Shift-click and Shift with the keys start from the row the app selected. They left it out, or started from the row last clicked.
+- A row an app adds to a grid with `keys` and `selection`, selects and flags in one frame keeps its flag when nothing was selected before.
+- Typing in the sidebar finds a row by a letter outside ASCII in either case ("å" finds "Ålesund"), and the same letter typed again goes to the next.
 - On an interactive chart that takes `chosen`, Left with no point marked landed on the reading before the newest. It lands on the newest, as Right and End do.
 - The README's and the guide's links to what the package leaves out (the gallery, the contributing guide, the tests' fonts) lead to the repository, so they work in the unpacked package too.
 
