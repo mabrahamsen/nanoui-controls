@@ -348,7 +348,7 @@ pub fn SidebarOf(comptime Key: type) type {
                 if (narrow) count_mod.badge(c, opts, text, k, count_col);
             }
             if (narrow) {
-                tips.show(c, it, if (opts.value_text.len > 0) c.print("{s} — {s}", .{ label, opts.value_text }) else label, .{ .placement = .right });
+                tips.showAt(c, it, at_cursor and focus.showRing(c, true), if (opts.value_text.len > 0) c.print("{s} — {s}", .{ label, opts.value_text }) else label, .{ .placement = .right });
             } else {
                 const style: ui.TextStyle = .{
                     .size = text,
@@ -472,7 +472,7 @@ pub fn SidebarOf(comptime Key: type) type {
                 // Narrowed, the chevron alone, centered, its title in a tooltip.
                 if (sb.opts.icons_only) {
                     _ = head.justifyCenter();
-                    tips.show(c, it, title, .{ .placement = .right });
+                    tips.showAt(c, it, at_cursor and focus.showRing(c, true), title, .{ .placement = .right });
                 } else {
                     ui.text(c, title, .{ .size = text - 1.5, .weight = .semibold, .color = col });
                     ui.spacer(c);
