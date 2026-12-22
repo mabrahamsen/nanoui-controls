@@ -2,6 +2,16 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## Unreleased
+
+### Added
+
+- `ToastsOptions.insets` keeps room clear at the window's edges, such as a footer's height, so its buttons can be read and clicked under a toast that stays. The stack keeps within what is left.
+
+### Changed
+
+- A seventh toast pushes out one that is leaving, else the oldest whose time runs out, and the oldest only when all of them stay. Before, it pushed out the oldest, even a failure shown until it is closed.
+
 ## 0.21.0
 
 Built on nanoui 0.16.0, which an app using these controls must pin too.

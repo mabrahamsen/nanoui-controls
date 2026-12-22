@@ -4,7 +4,8 @@
 //! (not while the pointer rests on it) or stays until closed, and slides
 //! out, the rest gliding into its place; with reduced motion they come and
 //! go at once. A screen reader hears each as it comes. The stack keeps
-//! within the window's height: a toast that doesn't fit waits, its time
+//! within the window's height, less what the app keeps clear (`insets`, a
+//! footer's): a toast that doesn't fit waits, its time
 //! not running, until those before it go.
 //!
 //! The app keeps the toasts (`Toasts`) and draws them once a frame, last,
@@ -29,7 +30,8 @@ const focus = @import("focus.zig");
 const measure = @import("measure.zig");
 const shape_mod = @import("shape.zig");
 
-/// The most toasts kept at once: one more pushes out the oldest.
+/// The most toasts kept at once: one more pushes out one leaving, else the
+/// oldest whose time runs out, else the oldest.
 pub const max = 6;
 /// The most bytes of a title, a text and an action kept; past them, a
 /// toast's texts are cut short at a character's start.
@@ -128,7 +130,8 @@ pub const Toasts = struct {
             return x.id;
         };
         if (t.n == max) {
-            std.mem.copyForwards(Toast, t.list[0 .. max - 1], t.list[1..max]);
+            const i = t.leastMissed();
+            std.mem.copyForwards(Toast, t.list[i .. max - 1], t.list[i + 1 .. max]);
             t.n -= 1;
         }
         var x: Toast = .{ .id = t.next_id, .tag = opts.tag, .payload = opts.payload, .status = opts.status, .seconds = opts.seconds, .time_bar = opts.time_bar, .left = opts.seconds };
@@ -142,6 +145,15 @@ pub const Toasts = struct {
         t.list[t.n] = x;
         t.n += 1;
         return x.id;
+    }
+
+    /// The toast one more pushes out: one sliding out already, else the
+    /// oldest that would go by itself, else, all of them staying until
+    /// they are closed, the oldest.
+    fn leastMissed(t: *const Toasts) usize {
+        for (t.items(), 0..) |x, i| if (x.leaving) return i;
+        for (t.items(), 0..) |x, i| if (x.seconds > 0) return i;
+        return 0;
     }
 
     /// Closes toast `id`: it slides out, and is gone once it has.
@@ -176,6 +188,12 @@ pub const Options = struct {
     /// narrows the toasts to fit.
     width: f32 = 340,
     margin: f32 = 16,
+    /// Room kept clear at the window's edges, past which the margin
+    /// starts: a footer's height at the bottom, so its buttons can be
+    /// read and clicked under a toast that stays. In points as the frame
+    /// lays them out, as a box is measured, so `scale` doesn't multiply
+    /// them.
+    insets: ui.Edges = .{},
     /// The text's size: the type scale's at `size` and half a point;
     /// `text_size` in points, over it. The title is the text's size, in
     /// its weight.
@@ -203,7 +221,9 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
     const t = theme.tokens(c);
     const k = opts.scale;
     const m = opts.margin * k;
-    const w = @max(0, @min(opts.width * k, c.size.w - 2 * m));
+    // The part of the window the toasts have.
+    const area: ui.Size = .{ .w = @max(0, c.size.w - opts.insets.left - opts.insets.right), .h = @max(0, c.size.h - opts.insets.top - opts.insets.bottom) };
+    const w = @max(0, @min(opts.width * k, area.w - 2 * m));
     const size = opts.text_size orelse design.text(opts.size) + 0.5;
     const top = opts.corner == .top_right or opts.corner == .top_center or opts.corner == .top_left;
     // They come from the side they sit at, or from below or above when
@@ -214,9 +234,9 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
         .bottom_center => .{ .y = 24 * k, .opacity = 0 },
         .top_center => .{ .y = -24 * k, .opacity = 0 },
     };
-    // A layer over the window that takes no pointer itself, the toasts at
+    // A layer over that part that takes no pointer itself, the toasts at
     // the corner's edge of it.
-    var layer = ui.div(c).fixed().offset(0, 0).w(c.size.w).h(c.size.h).layer(opts.layer).column().p(m);
+    var layer = ui.div(c).fixed().offset(opts.insets.left, opts.insets.top).w(area.w).h(area.h).layer(opts.layer).column().p(m);
     layer = if (top) layer else layer.justifyEnd();
     layer = switch (opts.corner) {
         .bottom_right, .top_right => layer.itemsEnd(),
@@ -231,8 +251,8 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
     var gone: ?u32 = null;
     var stops: Stops = .{};
     var soonest: f32 = std.math.inf(f32);
-    // The room down the window, and what the toasts shown take of it.
-    const room = c.size.h - 2 * m;
+    // The room down that part, and what the toasts shown take of it.
+    const room = area.h - 2 * m;
     const gap = 8 * k;
     var used: f32 = 0;
     var full = false;
@@ -401,4 +421,5 @@ fn timeBar(c: *ui.Context, toast: *const Toast, w: f32, k: f32) void {
 
 test {
     _ = @import("toasts_tests.zig");
+    _ = @import("toasts_insets_tests.zig");
 }
