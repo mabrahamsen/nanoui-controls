@@ -34,7 +34,7 @@ pub fn keys(c: *ui.Context) ?Intent {
             else => null,
         };
         if (intent) |found| {
-            c.input.key = null;
+            core.takeKey(c);
             return found;
         }
     }

@@ -340,3 +340,87 @@ test "window state is shared across boxes and leaves the next box's key alone" {
     t.frame();
     try std.testing.expect(x.ok);
 }
+
+test "a key and characters taken reach nothing built after, and a key set does" {
+    const T = struct {
+        take: bool = false,
+        set: ?core.Key = null,
+        key: ?core.Key = null,
+        chars: usize = 0,
+        fn view(x: *@This(), c: *ui.Context) void {
+            if (x.take) {
+                core.takeKey(c);
+                core.takeChars(c);
+            }
+            if (x.set) |key| core.setKey(c, key);
+            // What a control built after them sees, in the frame it comes.
+            if (c.input.key) |key| x.key = key;
+            x.chars += c.input.chars.len;
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 200, .height = 80 });
+    defer t.deinit();
+    t.settle(1);
+    t.key(.down);
+    t.typeText("ab");
+    try std.testing.expectEqual(core.Key.down, x.key.?);
+    try std.testing.expect(x.chars > 0);
+    x = .{ .take = true };
+    t.key(.down);
+    t.typeText("ab");
+    try std.testing.expect(x.key == null);
+    try std.testing.expectEqual(@as(usize, 0), x.chars);
+    x = .{ .set = .home };
+    t.key(.down);
+    try std.testing.expectEqual(core.Key.home, x.key.?);
+}
+
+test "a command dropped from the typing reaches no field, each time it comes" {
+    const T = struct {
+        buf: ui.TextBuffer = .{},
+        drop: bool = false,
+        fn view(x: *@This(), c: *ui.Context) void {
+            if (x.drop) core.dropCommand(c, .delete_backward);
+            _ = ui.textField(c, &x.buf, .{ .width = .{ .px = 100 } });
+        }
+    };
+    var x: T = .{};
+    defer x.buf.deinit();
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 200, .height = 80 });
+    defer t.deinit();
+    t.settle(1);
+    t.click(50, 10);
+    t.settle(1);
+    const ops: []const ui.TextOp = &.{ .{ .insert = "a" }, .{ .command = .delete_backward }, .{ .insert = "b" }, .{ .command = .delete_backward }, .{ .insert = "c" } };
+    t.textOps(ops);
+    try std.testing.expectEqualStrings("c", x.buf.text());
+    x.drop = true;
+    t.textOps(ops);
+    try std.testing.expectEqualStrings("cabc", x.buf.text());
+}
+
+test "what is to be announced is what was given last, cut to the room nanoui has" {
+    const T = struct {
+        first: bool = false,
+        last: bool = false,
+        cut: usize = 0,
+        fn view(x: *@This(), c: *ui.Context) void {
+            ui.access.announce(c, "Saved");
+            x.first = std.mem.eql(u8, core.announced(c), "Saved");
+            ui.access.announce(c, "Backup failed");
+            x.last = std.mem.eql(u8, core.announced(c), "Backup failed");
+            ui.access.announce(c, &@as([core.announcement_room + 1]u8, @splat('a')));
+            x.cut = core.announced(c).len;
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 200, .height = 80 });
+    defer t.deinit();
+    t.settle(1);
+    try std.testing.expect(x.first and x.last);
+    try std.testing.expectEqual(@as(usize, core.announcement_room), x.cut);
+}

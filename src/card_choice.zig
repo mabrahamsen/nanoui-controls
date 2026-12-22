@@ -225,7 +225,7 @@ pub const CardChoice = struct {
             .end => cc.seek(cc.labels.len, -1),
             else => return,
         };
-        c.input.key = null;
+        core.takeKey(c);
         const i = to orelse return;
         if (now == i) return;
         cc.index.set(i);

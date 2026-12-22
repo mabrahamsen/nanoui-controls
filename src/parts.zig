@@ -166,12 +166,11 @@ const Joined = struct { frame: u64 = 0, hash: u64 = 0 };
 /// nanoui has it.
 pub fn say(c: *ui.Context, text: []const u8) bool {
     if (text.len == 0) return true;
-    const a = &c.access;
-    const room = a.announcement.len;
-    const before = a.announcement[0..a.announcement_len];
+    const room = core.announcement_room;
+    const before = core.announced(c);
     const joined = core.windowState(c, Joined, "nanoui-controls-announcement");
     const ours = joined.frame == c.frame and joined.hash == std.hash.Wyhash.hash(0, before);
-    var buf: @TypeOf(a.announcement) = undefined;
+    var buf: [room]u8 = undefined;
     var n: usize = 0;
     if (ours and before.len > 0) {
         var ended = false;

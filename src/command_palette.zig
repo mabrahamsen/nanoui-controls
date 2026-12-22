@@ -19,6 +19,7 @@ const design = @import("design.zig");
 const labels = @import("labels.zig");
 const parts = @import("parts.zig");
 const focus = @import("focus.zig");
+const core = @import("core.zig");
 const surface = @import("surface.zig");
 const shape_mod = @import("shape.zig");
 const measure = @import("measure.zig");
@@ -392,23 +393,11 @@ fn settle(c: *ui.Context, palette: *CommandPalette) void {
 /// Keeps Tab and Shift-Tab in the query: as a key, a shortcut or an
 /// editing command, none goes on.
 fn keepTab(c: *ui.Context) void {
-    if (c.input.key == .tab) c.input.key = null;
+    if (c.input.key == .tab) core.takeKey(c);
     if (c.input.shortcut) |s| if (s.key == ui.Shortcut.tab and !s.cmd and !s.ctrl and !s.alt) {
         _ = c.shortcut(s);
     };
-    const ops = c.input.ops;
-    var tabs: usize = 0;
-    for (ops) |op| {
-        if (op == .command and op.command == .insert_tab) tabs += 1;
-    }
-    if (tabs == 0) return;
-    const rest = c.alloc().alloc(ui.TextOp, ops.len - tabs) catch return;
-    var n: usize = 0;
-    for (ops) |op| if (!(op == .command and op.command == .insert_tab)) {
-        rest[n] = op;
-        n += 1;
-    };
-    c.input.ops = rest;
+    core.dropCommand(c, .insert_tab);
 }
 
 /// Whether row `r` is the first of its group, which a heading leads.

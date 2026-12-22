@@ -94,7 +94,7 @@ pub fn swatches(c: *ui.Context, colors: []const Swatch, selected: *?usize, opts:
         // Used up, even at an end, so a control after it doesn't take it
         // too, as the grid's keys are.
         switch (key) {
-            .left, .right, .up, .down, .home, .end => c.input.key = null,
+            .left, .right, .up, .down, .home, .end => core.takeKey(c),
             else => {},
         }
     };

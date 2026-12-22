@@ -30,7 +30,7 @@ fn space(c: *ui.Context) bool {
     if (naming(c)) return false;
     if (c.shortcut(.{ .key = ' ' })) return true;
     if (!std.mem.eql(u8, c.input.chars, " ")) return false;
-    c.input.chars = "";
+    core.takeChars(c);
     return true;
 }
 
@@ -42,7 +42,7 @@ fn typed(c: *ui.Context, list: anytype, at: ?usize) ?usize {
     const chars = c.input.chars;
     if (chars.len == 0 or (std.mem.eql(u8, chars, " ") and !naming(c))) return null;
     const text = typing_mod.useTyping(c, true, typing(c), list.len) orelse return null;
-    c.input.chars = "";
+    core.takeChars(c);
     const again = text.len > 1 and std.mem.allEqual(u8, text, text[0]);
     const from = if (at) |a| (if (text.len == 1 or again) a + 1 else a) else 0;
     return typedTo(list, from, if (again) text[0..1] else text);
@@ -112,7 +112,7 @@ pub fn keys(sb: anytype) void {
             },
             else => return,
         }
-        c.input.key = null;
+        core.takeKey(c);
     }
     if (enter) if (at) |a| {
         const e = list[a];

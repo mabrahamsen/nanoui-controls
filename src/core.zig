@@ -4,8 +4,9 @@
 //! of these shows here, and the list is what to ask nanoui for: a
 //! description given again, moving the keyboard without spending the
 //! frame's keys, whether the keyboard is in use, the stops for Tab, a box's
-//! children, a field's typing taken, an input method's text and a command
-//! taken from the typing, the hand for one box, reduced motion read once.
+//! children, what is to be announced, a key and typing taken, an input
+//! method's text and a command taken from the typing, the hand for one
+//! box, reduced motion read once.
 //! Not a control of its own.
 const std = @import("std");
 const nanoui = @import("nanoui");
@@ -94,7 +95,40 @@ pub fn stops(c: *const ui.Context) []const u64 {
     return c.last_focusable_ids.items;
 }
 
-// Input.
+/// How many bytes nanoui says after a frame (`ui.access.announce`): a
+/// longer announcement is cut.
+pub const announcement_room = @typeInfo(@FieldType(@FieldType(ui.Context, "access"), "announcement")).array.len;
+
+/// What is to be said after this frame so far (`c.access.announcement`),
+/// a control's or the app's own. The last given replaces what was there,
+/// and it stays until it is said, which can be after another build.
+pub fn announced(c: *const ui.Context) []const u8 {
+    return c.access.announcement[0..c.access.announcement_len];
+}
+
+// Input. Controls read it as it is (`c.input`), and change it only here
+// (tests/source.zig holds them to it).
+
+/// A key, as `c.input.key` has it.
+pub const Key = @typeInfo(@FieldType(@FieldType(ui.Context, "input"), "key")).optional.child;
+
+/// Takes this frame's key, so nothing built after sees it: a control has
+/// answered it.
+pub fn takeKey(c: *ui.Context) void {
+    c.input.key = null;
+}
+
+/// Makes `key` this frame's key: a shortcut a control took, to be
+/// answered as the key it is.
+pub fn setKey(c: *ui.Context, key: Key) void {
+    c.input.key = key;
+}
+
+/// Takes the characters typed this frame, so nothing built after sees
+/// them: a Space that chose, a name typed to find a row.
+pub fn takeChars(c: *ui.Context) void {
+    c.input.chars = "";
+}
 
 /// Takes what an input method gives the text field `field` this frame,
 /// so it doesn't reach the field: as an edit is put down. Its text goes to
@@ -126,6 +160,24 @@ pub fn dropOp(c: *ui.Context, i: usize) void {
         @memcpy(rest[i..], ops[i + 1 ..]);
         c.input.ops = rest;
     }
+}
+
+/// Takes each `command` out of this frame's typing, so no text field sees
+/// it. Should the frame's arena fail, they stay.
+pub fn dropCommand(c: *ui.Context, command: ui.Command) void {
+    const ops = c.input.ops;
+    var found: usize = 0;
+    for (ops) |op| {
+        if (op == .command and op.command == command) found += 1;
+    }
+    if (found == 0) return;
+    const rest = c.alloc().alloc(ui.TextOp, ops.len - found) catch return;
+    var n: usize = 0;
+    for (ops) |op| if (!(op == .command and op.command == command)) {
+        rest[n] = op;
+        n += 1;
+    };
+    c.input.ops = rest;
 }
 
 /// Shows the hand over what the pointer is on, or not.

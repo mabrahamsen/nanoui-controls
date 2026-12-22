@@ -103,7 +103,7 @@ pub fn button(c: *ui.Context, index: u32, focusable: bool) ui.Interaction {
 }
 
 /// A key, as `c.input.key` has it.
-pub const Key = @typeInfo(@FieldType(@FieldType(ui.Context, "input"), "key")).optional.child;
+pub const Key = core.Key;
 
 /// Takes the shortcut nanoui offers for a key in `keys` before the key
 /// itself (on the Mac, every key, while no text field has the keyboard),
@@ -131,7 +131,7 @@ pub fn keysOf(c: *ui.Context, keys: []const Key) void {
         else => return,
     };
     if (std.mem.indexOfScalar(Key, keys, key) == null or !c.shortcut(s)) return;
-    c.input.key = key;
+    core.setKey(c, key);
 }
 
 /// The opacity of something disabled: there, but not now.

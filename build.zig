@@ -39,6 +39,18 @@ pub fn build(b: *std.Build) void {
     run_guide.has_side_effects = true;
     test_step.dependOn(&run_guide.step);
 
+    // What the library's source is held to, read from `src/` as it runs
+    // (tests/source.zig).
+    const source = b.addTest(.{ .root_module = b.createModule(.{
+        .root_source_file = b.path("tests/source.zig"),
+        .target = target,
+        .optimize = optimize,
+    }) });
+    const run_source = b.addRunArtifact(source);
+    run_source.setCwd(b.path("."));
+    run_source.has_side_effects = true;
+    test_step.dependOn(&run_source.step);
+
     // The snapshot tests draw with nanoui's own text and CPU renderer, so
     // a drawing is the same on any machine (tests/snapshots.zig).
     const update = b.option(bool, "update-snapshots", "Write the snapshot tests' PNGs instead of comparing them") orelse false;
