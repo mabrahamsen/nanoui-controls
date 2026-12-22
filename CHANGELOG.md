@@ -7,6 +7,7 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 ### Added
 
 - `ToastsOptions.insets` keeps room clear at the window's edges, such as a footer's height, so its buttons can be read and clicked under a toast that stays. The stack keeps within what is left.
+- `editableText` takes `spelling`, as `inputBox` does: misspelled words are underlined while the text is edited, and a screen reader is told of them (checked on macOS).
 
 ### Changed
 
@@ -16,6 +17,7 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 ### Fixed
 
 - On an interactive chart that takes `chosen`, Left with no point marked landed on the reading before the newest. It lands on the newest, as Right and End do.
+- The README's and the guide's links to what the package leaves out (the gallery, the contributing guide, the tests' fonts) lead to the repository, so they work in the unpacked package too.
 
 ## 0.21.0
 

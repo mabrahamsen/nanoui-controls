@@ -709,6 +709,72 @@ fn within(example: []const u8, in: []const u8) ?[]const u8 {
     return null;
 }
 
+test "a spinner's frames in an idle window are followed as the guide says" {
+    const controls = @import("nanoui_controls");
+    const ui = @import("nanoui").ui;
+    const View = struct {
+        fn view(_: *@This(), c: *ui.Context) void {
+            controls.spinner(c, .{});
+        }
+    };
+    var x: View = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, View.view), .{ .width = 100, .height = 40 });
+    defer t.deinit();
+    t.settle(1);
+    // guide: docs/theme.md 2
+    // An idle window for a second: a frame only when one is asked for.
+    const until = t.time + 1;
+    var frames: usize = 0;
+    while (t.time < until) : (frames += 1) {
+        t.time += t.ctx.frame_in orelse break;
+        t.frame();
+    }
+    try std.testing.expect(!t.ctx.animating and frames >= 9);
+    // end
+}
+
+test "the pages link to files the package has, or to the repository" {
+    const io = std.testing.io;
+    const gpa = std.testing.allocator;
+    const cwd = std.Io.Dir.cwd();
+    var docs = try cwd.openDir(io, "docs", .{ .iterate = true });
+    defer docs.close(io);
+    try expectLinks("", "README.md");
+    var it = docs.iterate();
+    while (try it.next(io)) |entry| if (std.mem.endsWith(u8, entry.name, ".md")) {
+        const path = try std.fmt.allocPrint(gpa, "docs/{s}", .{entry.name});
+        defer gpa.free(path);
+        try expectLinks("docs/", path);
+    };
+}
+
+/// Fails on a link of page `path` to a file that isn't there, or that
+/// `build.zig.zon`'s `paths` leave out; `dir` is what its links start
+/// from.
+fn expectLinks(dir: []const u8, path: []const u8) !void {
+    const io = std.testing.io;
+    const gpa = std.testing.allocator;
+    const page = try std.Io.Dir.cwd().readFileAlloc(io, path, gpa, .limited(1 << 20));
+    defer gpa.free(page);
+    var at: usize = 0;
+    while (std.mem.indexOfPos(u8, page, at, "](")) |open| {
+        const end = std.mem.indexOfScalarPos(u8, page, open, ')') orelse break;
+        at = end;
+        const whole = page[open + 2 .. end];
+        const link = whole[0 .. std.mem.indexOfScalar(u8, whole, '#') orelse whole.len];
+        if (link.len == 0 or std.mem.indexOf(u8, link, "://") != null) continue;
+        const up = std.mem.startsWith(u8, link, "../");
+        const file = try std.fmt.allocPrint(gpa, "{s}{s}", .{ if (up) "" else dir, if (up) link[3..] else link });
+        defer gpa.free(file);
+        errdefer std.debug.print("{s} links to {s}\n", .{ path, whole });
+        try std.Io.Dir.cwd().access(io, file, .{});
+        for ([_][]const u8{ "src/", "docs/", "README.md", "CHANGELOG.md", "LICENSE", "build.zig" }) |kept| {
+            if (std.mem.startsWith(u8, file, kept)) break;
+        } else return error.LeftOutOfThePackage;
+    }
+}
+
 test "every example on the pages is the one compiled here" {
     const io = std.testing.io;
     const gpa = std.testing.allocator;
