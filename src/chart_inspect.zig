@@ -54,10 +54,11 @@ const Slots = struct {
     fn move(s: Slots, c: *ui.Context, cur: *Cursor) bool {
         focus.keysOf(c, &.{ .left, .right, .home, .end });
         if (cur.slot != null) focus.keysOf(c, &.{.escape});
+        // From no point, either way lands on the newest.
         const at = cur.slot orelse s.count - 1;
         const step: usize = if (c.input.shift) 10 else 1;
         const to: ?usize = switch (c.input.key orelse return false) {
-            .left => @max(s.first, at -| step),
+            .left => if (cur.slot == null) at else @max(s.first, at -| step),
             .right => @min(s.count - 1, at +| step),
             .home => s.first,
             .end => s.count - 1,

@@ -54,6 +54,25 @@ test "a point follows its key through a full, short or ring history until it rol
     }
 }
 
+test "from no point, Left lands on the newest reading, as Right and End do, and so after Escape" {
+    for (0..3) |i| {
+        var x: History = .{};
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, History.view), .{ .width = 300, .height = 100 });
+        defer t.deinit();
+        t.key(.tab);
+        try expect(x.chosen == null);
+        for (0..2) |_| {
+            if (i == 0) t.key(.left) else if (i == 1) t.key(.right) else t.key(.end);
+            try equal(4, x.chosen.?);
+            t.key(.left);
+            try equal(3, x.chosen.?);
+            t.key(.escape);
+            try expect(x.chosen == null);
+        }
+    }
+}
+
 test "Escape releases a point once and the next Escape reaches the dialog" {
     var x: History = .{};
     var t: ui.Tester = undefined;
