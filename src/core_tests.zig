@@ -182,6 +182,32 @@ test "a tooltip asked for is drawn once the view is built" {
     try std.testing.expect(t.hasText("drawn after"));
 }
 
+test "a tooltip asked for is told from another's, the app's own too" {
+    const T = struct {
+        a: u8 = 0,
+        b: u8 = 0,
+        none: bool = true,
+        own: bool = true,
+        other: bool = false,
+        apps: bool = false,
+        fn draw(_: *const anyopaque, _: *ui.Context) void {}
+        fn view(x: *@This(), c: *ui.Context) void {
+            x.none = core.otherTooltip(c, null);
+            core.tooltip(c, &x.a, draw);
+            x.own = core.otherTooltip(c, &x.a);
+            x.other = core.otherTooltip(c, &x.b);
+            c.tooltip.request.?.draw = null;
+            x.apps = core.otherTooltip(c, &x.a);
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 200, .height = 80 });
+    defer t.deinit();
+    t.settle(1);
+    try std.testing.expect(!x.none and !x.own and x.other and x.apps);
+}
+
 test "state kept in a box is found again after boxes are made in it, and after nanoui's store moves" {
     const T = struct {
         before: u32 = 0,
