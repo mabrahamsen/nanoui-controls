@@ -25,7 +25,7 @@
 **Status**
 
 - **Status** is a backup service at a glance ([`status.zig`](https://github.com/mabrahamsen/nanoui-controls/blob/main/examples/gallery/status.zig)): a header, readings written by `format`, pills of each kind, callouts to close and bring back, panels side by side and one that folds, icon tiles for its machines, and a notice while its server is stopped or connecting.
-- **Feedback** is what the controls say while something happens ([`feedback.zig`](https://github.com/mabrahamsen/nanoui-controls/blob/main/examples/gallery/feedback.zig)): buttons that raise toasts (one with Undo, one that fails and stays, one pressed twice that shows once), spinners at three sizes, an upload whose progress isn't known and then is, placeholder rows while snapshots load, and tooltips, with a `hint` on why a button can't be used now.
+- **Feedback** is what the controls say while something happens ([`feedback.zig`](https://github.com/mabrahamsen/nanoui-controls/blob/main/examples/gallery/feedback.zig)): buttons that raise toasts (one with Undo, one that fails and stays, one pressed twice that shows once), a footer they keep clear of, spinners at three sizes, an upload whose progress isn't known and then is, placeholder rows while snapshots load, and tooltips, with a `hint` on why a button can't be used now.
 
 **Navigation and layout**
 

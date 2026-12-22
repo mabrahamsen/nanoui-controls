@@ -621,6 +621,20 @@ const Toasts1 = struct {
     }
 };
 
+const Toasts2 = struct {
+    const ui = @import("nanoui").ui;
+    const controls = @import("nanoui_controls");
+    const State = struct {
+        toasts: controls.Toasts = .{},
+        fn act(_: *@This(), _: controls.ToastHit) void {}
+    };
+    fn frame(c: *ui.Context, s: *State, footer_height: f32) void {
+        // guide: docs/toasts.md 2
+        if (controls.toasts(c, &s.toasts, .{ .insets = .{ .bottom = footer_height } })) |hit| s.act(hit);
+        // end
+    }
+};
+
 // guide: README.md 2
 const Readme2 = struct {
     const ui = @import("nanoui").ui;
@@ -651,7 +665,7 @@ const examples = .{
     Keyboard.setUp,      Keyboard.frame,         Notice1.frame,             Pager1.frame,     Panel1.frame,
     Pill1.frame,         Shape1.setUp,           Sidebar1.frame,            Sidebar2.frame,   Format1.frame,
     Splitter1.frame,     Surface1.frame,         Swatches1.frame,           Theme1.frame,     Toasts1.frame,
-    Readme2.frame,       Charts.plot,
+    Toasts2.frame,       Readme2.frame,          Charts.plot,
 };
 
 test "every example compiles" {

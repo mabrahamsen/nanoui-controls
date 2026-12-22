@@ -6,11 +6,13 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ### Added
 
+- `ToastsOptions.insets` keeps room clear at the window's edges, such as a footer's height, so its buttons can be read and clicked under a toast that stays. The stack keeps within what is left.
 - `editableText` takes `spelling`, as `inputBox` does: misspelled words are underlined while the text is edited, and a screen reader is told of them (checked on macOS).
 
 ### Changed
 
 - A tooltip shows at the keyboard as it does under the pointer: half a second after the focus ring comes to a button with a `tooltip`, to what a `hint` explains, to a swatch, or to a row of a sidebar narrowed to its icons. Escape or a press puts it away, and the pointer's comes first.
+- A seventh toast pushes out one that is leaving, else the oldest whose time runs out, and the oldest only when all of them stay. Before, it pushed out the oldest, even a failure shown until it is closed.
 
 ### Fixed
 

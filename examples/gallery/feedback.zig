@@ -2,7 +2,8 @@
 //! happens. Its buttons raise toasts in the corner: "Delete a run" one
 //! with Undo and a bar for how long it stays, "Back up now" one that
 //! fails and stays until it is closed, and "Save" one that, pressed
-//! twice, shows once. Spinners turn at a few sizes. "Upload" counts the
+//! twice, shows once. A footer's height is kept clear of them, so "Save
+//! schedule", which fails, can be pressed again. Spinners turn at a few sizes. "Upload" counts the
 //! files with a bar that doesn't know how far along it is, then fills
 //! one that does; a check of the repository runs on without knowing.
 //! Placeholders stand in for the snapshots while they load, again on
@@ -45,7 +46,11 @@ pub const Feedback = struct {
     };
 
     pub fn view(x: *Feedback, c: *ui.Context) void {
+        const whole = ui.div(c).column().sizeFull();
+        defer whole.end();
         {
+            const body = ui.div(c).column().wFull().h(0).grow();
+            defer body.end();
             const p = page.open(c, "Feedback", "What the controls say while something happens.");
             defer p.end();
             x.toastsSection(c);
@@ -54,12 +59,28 @@ pub const Feedback = struct {
             x.placeholders(c);
             x.tooltips(c);
         }
-        if (controls.toasts(c, &x.toasts, .{})) |hit| if (hit.tag == undo_tag) {
+        // The toasts stay over the footer, so one that stays leaves its
+        // buttons to click.
+        const footer_height = x.footer(c);
+        if (controls.toasts(c, &x.toasts, .{ .insets = .{ .bottom = footer_height } })) |hit| if (hit.tag == undo_tag) {
             x.undone += 1;
         };
     }
 
     pub fn deinit(_: *Feedback) void {}
+
+    /// The view's footer, its buttons raising toasts over it; returns its
+    /// height.
+    fn footer(x: *Feedback, c: *ui.Context) f32 {
+        const t = controls.custom.tokens(c);
+        ui.div(c).wFull().h(1).bg(t.border).end();
+        const foot = page.row(c).px(28).py(10);
+        defer foot.end();
+        ui.text(c, "The schedule has changes", .{ .size = 13, .color = t.muted });
+        if (controls.button(c, "Save schedule", .{ .size = .sm, .variant = .primary }).clicked) _ = x.toasts.show("The server didn't answer.", .{ .status = .danger, .title = "Schedule not saved", .seconds = 0 });
+        if (controls.button(c, "Revert", .{ .size = .sm }).clicked) _ = x.toasts.show("Put the schedule back.", .{});
+        return if (controls.custom.lastSize(c, foot.index)) |s| s.h + 1 else 0;
+    }
 
     fn toastsSection(x: *Feedback, c: *ui.Context) void {
         const t = controls.custom.tokens(c);
