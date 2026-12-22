@@ -12,6 +12,7 @@ const design = @import("design.zig");
 const loading = @import("loading.zig");
 const tips = @import("tooltip.zig");
 const focus = @import("focus.zig");
+const core = @import("core.zig");
 const parts = @import("parts.zig");
 
 /// An option of a segmented group or a tab strip.
@@ -160,7 +161,7 @@ pub const Group = struct {
         if (!g.own.focused or g.disabled or g.choices.len == 0) return;
         const k = Keys.read(c);
         if (!k.any()) return;
-        c.input.key = null;
+        core.takeKey(c);
         const to = k.moved(g.index.*, g.choices);
         if (to == g.index.*) return;
         g.index.* = to;

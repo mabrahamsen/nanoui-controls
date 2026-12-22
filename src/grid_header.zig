@@ -17,6 +17,7 @@ const Layout = lay_mod.Layout;
 const shown = lay_mod.shown;
 const widths_mod = @import("grid_widths.zig");
 const focus = @import("focus.zig");
+const core = @import("core.zig");
 const shape_mod = @import("shape.zig");
 
 /// What happened in the header this frame.
@@ -145,7 +146,7 @@ fn useKeys(c: *ui.Context, columns: []const Column, opts: Options, l: *Layout, o
         else => return keys,
     }
     // Used up, even at an end.
-    c.input.key = null;
+    core.takeKey(c);
     c.changed = true;
     if (keys.at != at) reveal(l, keys.at.?);
     return keys;
@@ -161,7 +162,7 @@ fn placeOf(cols: []const usize, col: ?usize) ?usize {
 fn space(c: *ui.Context) bool {
     if (c.shortcut(.{ .key = ' ' })) return true;
     if (!std.mem.eql(u8, c.input.chars, " ")) return false;
-    c.input.chars = "";
+    core.takeChars(c);
     return true;
 }
 

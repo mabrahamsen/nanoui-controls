@@ -4,6 +4,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const focus = @import("focus.zig");
+const core = @import("core.zig");
 const builtin = @import("builtin");
 const Grid = @import("grid.zig").Grid;
 
@@ -58,7 +59,7 @@ pub fn useKeys(c: *ui.Context, focused: bool, selected: ?*?usize, count: usize, 
             else => return .{},
         }
         keys.extend = c.input.shift;
-        c.input.key = null;
+        core.takeKey(c);
         c.changed = true;
     }
     if (to) |n| s.* = n;
@@ -119,6 +120,6 @@ pub fn otherKeys(g: *Grid) void {
         },
         else => return,
     }
-    c.input.key = null;
+    core.takeKey(c);
     c.changed = true;
 }

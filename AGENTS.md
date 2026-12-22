@@ -22,6 +22,7 @@ zig build gallery                                    # run the gallery of the co
 - `docs/`: the guide, a page for each control or family (`choices.md`, `chips.md`, `charts.md`) and for what they share (`theme.md`, `keyboard.md`, `shape.md`, `surface.md`, `format.md`, `custom.md`), listed in `docs/README.md`.
 - `tests/snapshots.zig`, `tests/snapshots/*.png`, `tests/fonts`: the snapshot tests, their drawings and the fonts they draw with.
 - `tests/guide.zig`: the README's and the guide's examples, compiled and checked against their pages by `zig build test`.
+- `tests/source.zig`: what the library's own source is held to, read from `src/` by `zig build test`: only `core.zig` writes to nanoui's input.
 - `tests/consumer/`: an app of its own that uses only the published module and its own nanoui, made with an option of its own and handed to the library (`cd tests/consumer && zig build test`).
 - `examples/gallery/`: the gallery, Gallery, an app with every control in views by family picked from a sidebar (`overview.zig`; `grid.zig`, `groups.zig`; `charts.zig`; `form.zig`, `choices.zig`, `text.zig`; `status.zig`, `feedback.zig`; `sidebar.zig`, `layout.zig`; `theme_view.zig`), each a page as `page.zig` lays it out, a command palette that goes to them (`palette.zig`), what a theme sets, from a look and by hand (`look.zig`), the menu a right-click opens (`menu.zig`), a stepper for a number (`stepper.zig`), and its icon (`icon.png`, `icon.ico`), which `tools/gallery-icon.swift` draws.
 - `build.zig.zon`: the version and the pinned nanoui release.

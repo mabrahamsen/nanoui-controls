@@ -16,6 +16,7 @@ const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
 const focus = @import("focus.zig");
+const core = @import("core.zig");
 
 /// The pane a splitter resizes: the one before it, or the one after it.
 pub const Pane = enum { start, end };
@@ -114,7 +115,7 @@ pub fn splitter(c: *ui.Context, width: *f32, opts: Options) bool {
             .end => width.* = bound(if (opts.pane == .start) opts.max else opts.min, width.*),
             else => {},
         }
-        if (back or on or key == .home or key == .end) c.input.key = null;
+        if (back or on or key == .home or key == .end) core.takeKey(c);
     };
     width.* = std.math.clamp(width.*, opts.min, @max(opts.min, opts.max));
     c.adjustable(d.index, .{ .role = .splitter, .label = opts.label, .value = c.print("{d:.0}", .{width.*}), .enabled = !opts.disabled });

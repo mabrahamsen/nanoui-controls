@@ -65,7 +65,7 @@ const Slots = struct {
             .escape => if (cur.slot != null) null else return false,
             else => return false,
         };
-        c.input.key = null;
+        core.takeKey(c);
         if (cur.slot != to) c.changed = true;
         cur.slot = to;
         return true;

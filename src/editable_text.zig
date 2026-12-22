@@ -123,7 +123,7 @@ pub fn editableText(c: *ui.Context, text: []const u8, buffer: *ui.TextBuffer, op
             if (inField(c, s)) c.focusId(own);
             stop(c, s);
         } else if (inField(c, s) and escaped(c)) {
-            c.input.key = null;
+            core.takeKey(c);
             core.takeTyping(c, s.field);
             c.focusId(own);
             stop(c, s);

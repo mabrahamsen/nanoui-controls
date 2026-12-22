@@ -310,7 +310,7 @@ pub fn groupKeys(g: *Grid) void {
             const open = gs.open[h.group];
             if (c.shortcut(.{ .key = ui.Shortcut.enter }) or c.shortcut(.{ .key = ' ' })) return toggle(g, h.group);
             if (std.mem.eql(u8, c.input.chars, " ")) {
-                c.input.chars = "";
+                core.takeChars(c);
                 return toggle(g, h.group);
             }
             focus.keysOf(c, &.{ .enter, .left, .right });
@@ -329,7 +329,7 @@ pub fn groupKeys(g: *Grid) void {
                 },
                 else => return,
             }
-            c.input.key = null;
+            core.takeKey(c);
             c.changed = true;
         },
         .row => |r| {
@@ -340,7 +340,7 @@ pub fn groupKeys(g: *Grid) void {
             var to = gs.locate(.{ .heading = .{ .group = r.group, .depth = 0 } });
             if (to == i) to = if (gs.parent(r.group)) |p| gs.locate(.{ .heading = .{ .group = p, .depth = 0 } }) else null;
             if (to) |j| g.pick(j, .only);
-            c.input.key = null;
+            core.takeKey(c);
             c.changed = true;
         },
     }

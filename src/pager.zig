@@ -21,6 +21,7 @@ const measure = @import("measure.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const focus = @import("focus.zig");
+const core = @import("core.zig");
 const buttons = @import("buttons.zig");
 const shape_mod = @import("shape.zig");
 
@@ -138,7 +139,7 @@ fn keys(c: *ui.Context, page: *usize, pages: usize) void {
             .end => page.* = pages - 1,
             else => return,
         }
-        c.input.key = null;
+        core.takeKey(c);
     }
 }
 
