@@ -6,6 +6,7 @@ const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const core = @import("core.zig");
 const focus = @import("focus.zig");
+const letters = @import("letters.zig");
 const typing_mod = @import("grid_keys.zig");
 
 /// The text typed to move to a row, kept by a key of its own: use it at
@@ -36,26 +37,20 @@ fn space(c: *ui.Context) bool {
 
 /// Where typing moves the keys: to the first entry after them whose label
 /// begins with the text typed, or with a letter typed again, the next
-/// that begins with it. The characters are the sidebar's; a Space only
+/// that begins with it, case and marks aside (`letters.beginning`). The
+/// characters are the sidebar's; a Space only
 /// while a name is being typed ("New Y" finds "New York").
 fn typed(c: *ui.Context, list: anytype, at: ?usize) ?usize {
     const chars = c.input.chars;
     if (chars.len == 0 or (std.mem.eql(u8, chars, " ") and !naming(c))) return null;
     const text = typing_mod.useTyping(c, true, typing(c), list.len) orelse return null;
     core.takeChars(c);
-    const again = text.len > 1 and std.mem.allEqual(u8, text, text[0]);
-    const from = if (at) |a| (if (text.len == 1 or again) a + 1 else a) else 0;
-    return typedTo(list, from, if (again) text[0..1] else text);
-}
-
-/// The first entry from `from`, round to it again, whose label begins
-/// `text`, ignoring case, as the grid's typing does.
-fn typedTo(list: anytype, from: usize, text: []const u8) ?usize {
-    for (0..list.len) |n| {
-        const i = (from + n) % list.len;
-        if (std.ascii.startsWithIgnoreCase(list[i].label, text)) return i;
-    }
-    return null;
+    // A letter, new or typed again, goes on from the entry at the keys; a
+    // name being typed stays on it while it fits.
+    const again = letters.repeated(text);
+    const one = again != null or letters.isOne(text);
+    const from = if (at) |a| (if (one) a + 1 else a) else 0;
+    return letters.beginning(list, from, again orelse text);
 }
 
 /// Where the keys are among the entries drawn: the entry they moved

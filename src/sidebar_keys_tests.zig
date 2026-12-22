@@ -100,3 +100,34 @@ test "the keys' row takes the app's focus ring, when it sets one" {
     };
     try std.testing.expectEqual(@as(usize, 1), ringed);
 }
+
+test "typing finds a row by a letter outside ASCII, in either case, and the next as it is typed again" {
+    const Screen = struct {
+        selected: ?[]const u8 = "oslo",
+        fn view(x: *@This(), c: *ui.Context) void {
+            const box = ui.div(c).column().w(220).h(400);
+            defer box.end();
+            var sb = @import("sidebar.zig").sidebar(c, "places", x.selected, .{});
+            sb.item("archive", "Archive", .{});
+            sb.item("oslo", "Oslo", .{});
+            sb.item("alesund", "Ålesund", .{});
+            sb.item("as", "Ås", .{});
+            if (sb.end()) |key| x.selected = key;
+        }
+    };
+    var x: Screen = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Screen.view), .{ .width = 300, .height = 420 });
+    defer t.deinit();
+    t.settle(1);
+    t.key(.tab);
+    for ([_][]const u8{ "alesund", "as", "alesund" }) |want| {
+        t.typeText("å");
+        try std.testing.expectEqualStrings(want, x.selected.?);
+    }
+    // After a pause, a name: "Ås" from its two letters.
+    t.advance(2);
+    t.typeText("Å");
+    t.typeText("s");
+    try std.testing.expectEqualStrings("as", x.selected.?);
+}

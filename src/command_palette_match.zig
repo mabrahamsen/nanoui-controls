@@ -10,6 +10,10 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const Item = @import("command_palette.zig").Item;
+const letters_mod = @import("letters.zig");
+const isMark = letters_mod.isMark;
+const same = letters_mod.same;
+const startsWith = letters_mod.startsWith;
 
 /// The longest word matched loosely, in characters: a longer one (a path
 /// pasted) matches only where the title holds it whole, and lights no
@@ -159,47 +163,6 @@ pub fn holds(text: []const u8, word: []const u8) ?i32 {
     return found;
 }
 
-/// Whether `text` begins with `prefix`, letter by letter, case and marks
-/// aside. Both are UTF-8.
-fn startsWith(text: []const u8, prefix: []const u8) bool {
-    var ti = std.unicode.Utf8View.initUnchecked(text).iterator();
-    var pi = std.unicode.Utf8View.initUnchecked(prefix).iterator();
-    while (nextLetter(&pi)) |want| {
-        const got = nextLetter(&ti) orelse return false;
-        if (!same(got, want)) return false;
-    }
-    return true;
-}
-
-/// The next character of `it` that isn't a mark on the one before.
-fn nextLetter(it: *std.unicode.Utf8Iterator) ?u21 {
-    while (it.nextCodepoint()) |cp| if (!isMark(cp)) return cp;
-    return null;
-}
-
-/// Whether `cp` is a mark written after its letter, which it combines
-/// with (U+0301, an acute): set aside, as a letter's marks are.
-fn isMark(cp: u21) bool {
-    return switch (cp) {
-        0x300...0x36F, 0x1AB0...0x1AFF, 0x1DC0...0x1DFF, 0x20D0...0x20FF, 0xFE20...0xFE2F => true,
-        else => false,
-    };
-}
-
-/// The byte after the marks that start at `i` in `s`, which is UTF-8:
-/// `i` itself where none do.
-pub fn pastMarks(s: []const u8, i: usize) usize {
-    var at = i;
-    while (at < s.len) {
-        const n = std.unicode.utf8ByteSequenceLength(s[at]) catch return at;
-        if (at + n > s.len) return at;
-        const cp = std.unicode.utf8Decode(s[at .. at + n]) catch return at;
-        if (!isMark(cp)) return at;
-        at += n;
-    }
-    return at;
-}
-
 /// A letter of a text, and the byte it starts at.
 const Letter = struct { cp: u21, at: u16 };
 
@@ -280,53 +243,6 @@ fn score(t: []const Letter, at: []const usize) i32 {
     return s;
 }
 
-fn same(a: u21, b: u21) bool {
-    return a == b or fold(a) == fold(b);
-}
-
-/// `cp` small, and a Latin letter with a mark as the plain letter (é as
-/// e, ø as o, ł as l, š as s); Greek and Cyrillic small too, a Greek
-/// vowel's accent set aside, and a final sigma as a sigma.
-fn fold(cp: u21) u21 {
-    if (cp < 128) return std.ascii.toLower(@intCast(cp));
-    return switch (cp) {
-        0xC0...0xC6, 0xE0...0xE6 => 'a',
-        0xC7, 0xE7 => 'c',
-        0xC8...0xCB, 0xE8...0xEB => 'e',
-        0xCC...0xCF, 0xEC...0xEF => 'i',
-        0xD0, 0xF0 => 'd',
-        0xD1, 0xF1 => 'n',
-        0xD2...0xD6, 0xD8, 0xF2...0xF6, 0xF8 => 'o',
-        0xD9...0xDC, 0xF9...0xFC => 'u',
-        0xDD, 0xFD, 0xFF => 'y',
-        0xDE => 0xFE,
-        0xDF => 's',
-        0x100...0x17F => latin_extended_a[cp - 0x100],
-        0x391...0x3A1, 0x3A3...0x3A9 => cp + 0x20,
-        0x3C2 => 0x3C3,
-        0x386, 0x3AC => 0x3B1,
-        0x388, 0x3AD => 0x3B5,
-        0x389, 0x3AE => 0x3B7,
-        0x38A, 0x3AA, 0x3AF, 0x3CA, 0x390 => 0x3B9,
-        0x38C, 0x3CC => 0x3BF,
-        0x38E, 0x3AB, 0x3CD, 0x3CB, 0x3B0 => 0x3C5,
-        0x38F, 0x3CE => 0x3C9,
-        0x400...0x40F => cp + 0x50,
-        0x410...0x42F => cp + 0x20,
-        // The pairs after them, the capital first; from Ӂ to ӎ the small
-        // one first.
-        0x460...0x481, 0x48A...0x4BF, 0x4D0...0x4FF => cp | 1,
-        0x4C1...0x4CE => if (cp & 1 == 1) cp + 1 else cp,
-        else => cp,
-    };
-}
-
-/// U+0100 to U+017F, each as its plain small letter: Ā to ą as a, …, ſ
-/// as s; Ĳ as i and Œ as o.
-const latin_extended_a: *const [0x80]u8 = "aaaaaa" ++ "cccccccc" ++ "dddd" ++ "eeeeeeeeee" ++ "gggggggg" ++ "hhhh" ++
-    "iiiiiiiiii" ++ "ii" ++ "jj" ++ "kkk" ++ "llllllllll" ++ "nnnnnnnnn" ++ "oooooo" ++ "oo" ++ "rrrrrr" ++
-    "ssssssss" ++ "tttttt" ++ "uuuuuuuuuuuu" ++ "ww" ++ "yyy" ++ "zzzzzz" ++ "s";
-
 const testing = std.testing;
 
 /// The byte offsets of `word`'s letters where it matches `text`.
@@ -402,6 +318,4 @@ test "a mark written after its letter is set aside, in the word and in the text,
     try testing.expectEqual(@as(?i32, 10), holds("Cre\u{0300}me bru\u{0302}le\u{0301}e", "brulee"));
     try testing.expectEqual(@as(?i32, 10), holds("Crème brûlée", "bru\u{0302}le\u{0301}e"));
     try testing.expectEqual(@as(?i32, 10), holds("Cre\u{0300}me bru\u{0302}le\u{0301}e", "brûlée"));
-    try testing.expectEqual(@as(usize, 3), pastMarks(decomposed, 1));
-    try testing.expectEqual(@as(usize, 3), pastMarks(decomposed, 3));
 }

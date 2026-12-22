@@ -24,6 +24,7 @@ const surface = @import("surface.zig");
 const shape_mod = @import("shape.zig");
 const measure = @import("measure.zig");
 const match = @import("command_palette_match.zig");
+const letters = @import("letters.zig");
 const keys_mod = @import("command_palette_keys.zig");
 const Surface = surface.Surface;
 
@@ -481,7 +482,7 @@ fn lit(c: *ui.Context, title: []const u8, typed: []const []const u8, ink: ui.Col
         var end = @min(i + n, title.len);
         if (on[i]) {
             // A letter lit with the marks written after it.
-            end = match.pastMarks(title, end);
+            end = letters.pastMarks(title, end);
             const last = if (spans.items.len > 0) &spans.items[spans.items.len - 1] else null;
             if (last != null and last.?.end == i) last.?.end = @intCast(end) else spans.append(a, .{ .start = @intCast(i), .end = @intCast(end), .color = ink, .weight = .semibold }) catch break;
         }
