@@ -197,6 +197,13 @@ pub fn tooltip(c: *ui.Context, ptr: *const anyopaque, call: *const fn (ptr: *con
     };
 }
 
+/// Whether a tooltip other than `mine` (what `tooltip` was given) has been
+/// asked for this frame, a control's or the app's own.
+pub fn otherTooltip(c: *const ui.Context, mine: ?*const anyopaque) bool {
+    const asked = c.tooltip.request orelse return false;
+    return if (asked.draw) |d| d.ptr != mine else true;
+}
+
 test {
     _ = @import("core_tests.zig");
 }

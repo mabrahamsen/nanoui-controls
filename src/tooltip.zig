@@ -1,6 +1,9 @@
 //! The controls' tooltips: a word or two over what the pointer rests on,
-//! in the theme's text color with its background for ink. It shows once the pointer has rested for `delay` (a
+//! or what the keyboard is on, in the theme's text color with its
+//! background for ink. It shows once the pointer has rested for `delay` (a
 //! chart's at once), goes when it leaves, and waits again after a press.
+//! At the keyboard (`showAt`), it shows once the ring has stayed as long,
+//! while it stays, until Escape or a press. The pointer's comes first.
 //! It is drawn once the view is built, in nanoui's tooltip (one a frame,
 //! over everything), so it never moves or renames the boxes after it, and
 //! it takes neither clicks nor the keyboard. Not a control of its own.
@@ -14,6 +17,7 @@ const measure = @import("measure.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const shape_mod = @import("shape.zig");
+const focus = @import("focus.zig");
 
 /// Which side of what it explains it goes: above, or to the right (a
 /// collapsed sidebar's). Turned to the other side where it wouldn't fit.
@@ -21,7 +25,8 @@ pub const Placement = enum { top, right };
 
 pub const Options = struct {
     placement: Placement = .top,
-    /// Seconds the pointer rests before it shows.
+    /// Seconds the pointer rests, or the keyboard's ring stays, before it
+    /// shows.
     delay: f32 = 0.5,
 };
 
@@ -38,11 +43,13 @@ const pad_y = 4;
 const max_width = 280;
 
 /// Explains what `trigger` is or why it can't be used now ("Refreshing
-/// already"): `text` shows beside it while the pointer rests on it, and a
-/// screen reader hears it in the hint of what describes its box, before
-/// the pointer comes. Called after the call that made and described the
-/// box, such as a button's; it adds no box that takes the pointer or
-/// Tab. Empty text shows nothing.
+/// already"): `text` shows beside it while the pointer rests on it, or the
+/// keyboard is on it with its ring showing, and a screen reader hears it
+/// in the hint of what describes its box, before either comes. Called
+/// after the call that made and described the box, such as a button's: a
+/// box not described by then (`ui.access.describe`) shows it, and a screen
+/// reader doesn't hear it. It adds no box that takes the pointer or Tab.
+/// Empty text shows nothing.
 pub fn hint(c: *ui.Context, trigger: ui.Interaction, text: []const u8, opts: Options) void {
     if (text.len == 0) return;
     const items = core.described(c);
@@ -55,7 +62,7 @@ pub fn hint(c: *ui.Context, trigger: ui.Interaction, text: []const u8, opts: Opt
             item.hint = @import("parts.zig").both(c, item.hint, text);
         break;
     }
-    show(c, trigger, text, opts);
+    showAt(c, trigger, focus.showRing(c, trigger.focused), text, opts);
 }
 
 /// A whole hint, or one of the explanations already joined in it.
@@ -79,8 +86,7 @@ pub fn show(c: *ui.Context, trigger: ui.Interaction, text: []const u8, opts: Opt
     wait.seen = c.frame;
     // Leave Escape for the dialog. While the pointer rests where it
     // was, keep the hint away, even one with no delay.
-    const escape = c.input.key == .escape or (if (c.input.shortcut) |s| s.key == ui.Shortcut.escape else false);
-    if (escape and wait.shown) wait.dismissed = c.input.mouse;
+    if (escaped(c) and wait.shown) wait.dismissed = c.input.mouse;
     if (wait.dismissed) |at| {
         if (std.meta.eql(at, c.input.mouse)) {
             // A move inside this same box must wake an idle window.
@@ -100,11 +106,48 @@ pub fn show(c: *ui.Context, trigger: ui.Interaction, text: []const u8, opts: Opt
         if (!pressed) c.frameIn(opts.delay - waited);
         return;
     }
-    const h = c.alloc().create(Hint) catch return;
-    h.* = .{ .id = trigger.id, .text = c.alloc().dupe(u8, text) catch return, .anchor = anchor, .placement = opts.placement };
-    // nanoui's tooltip, bare: its box is the hint's own, placed by it.
     wait.shown = true;
+    _ = ask(c, trigger.id, anchor, text, opts);
+}
+
+/// As `show`, and while the keyboard is on `trigger` with its ring showing
+/// (`keyed`): the button that has it, or the entry at a control's keys.
+/// Another tooltip asked for in the frame, the pointer's, stays. Escape
+/// puts it away, still for the dialog to take, and so does a press from
+/// the keys, until the keyboard comes back.
+pub fn showAt(c: *ui.Context, trigger: ui.Interaction, keyed: bool, text: []const u8, opts: Options) void {
+    show(c, trigger, text, opts);
+    if (text.len == 0 or !keyed) return;
+    const anchor = trigger.rect orelse return;
+    const wait = c.state(Keyed, c.print("hint-at-keys-{x}", .{trigger.id}));
+    if (wait.seen == null or wait.seen.? + 1 < c.frame) wait.* = .{ .since = c.time };
+    wait.seen = c.frame;
+    if (trigger.clicked or (escaped(c) and wait.shown)) wait.dismissed = true;
+    wait.shown = false;
+    if (wait.dismissed) return;
+    const waited: f32 = @floatCast(c.time - wait.since);
+    if (waited + 1e-4 < opts.delay) {
+        c.frameIn(opts.delay - waited);
+        return;
+    }
+    wait.shown = true;
+    if (core.otherTooltip(c, core.windowState(c, Last, "hint-at-keys").at)) return;
+    const at = ask(c, trigger.id, anchor, text, opts);
+    core.windowState(c, Last, "hint-at-keys").at = at;
+}
+
+/// Escape was pressed, whoever takes it.
+fn escaped(c: *const ui.Context) bool {
+    return c.input.key == .escape or (if (c.input.shortcut) |s| s.key == ui.Shortcut.escape else false);
+}
+
+/// Asks for the tooltip `text` beside `anchor`, over any asked for before
+/// it: nanoui's, bare, as its box is the hint's own, placed by it.
+fn ask(c: *ui.Context, id: u64, anchor: ui.Rect, text: []const u8, opts: Options) ?*const anyopaque {
+    const h = c.alloc().create(Hint) catch return null;
+    h.* = .{ .id = id, .text = c.alloc().dupe(u8, text) catch return null, .anchor = anchor, .placement = opts.placement };
     core.tooltip(c, h, draw);
+    return h;
 }
 
 /// What a hint keeps between frames: when the pointer came to rest.
@@ -114,6 +157,19 @@ const Wait = struct {
     shown: bool = false,
     dismissed: ?ui.Point = null,
 };
+
+/// What a hint at the keyboard keeps: when the ring came to it.
+const Keyed = struct {
+    since: f64 = 0,
+    seen: ?u64 = null,
+    shown: bool = false,
+    dismissed: bool = false,
+};
+
+/// The keyboard's tooltip last asked for, which the same box's next one (a
+/// `hint` after a button's own tooltip) takes the place of, as the
+/// pointer's does.
+const Last = struct { at: ?*const anyopaque = null };
 
 const Hint = struct {
     id: u64,
@@ -175,4 +231,5 @@ pub fn place(anchor: ui.Rect, size: ui.Size, window: ui.Size, placement: Placeme
 
 test {
     _ = @import("tooltip_tests.zig");
+    _ = @import("tooltip_keys_tests.zig");
 }

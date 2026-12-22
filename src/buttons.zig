@@ -39,8 +39,8 @@ pub const Options = struct {
     /// What a screen reader calls it; empty takes its title, or else its
     /// `tooltip`. A button showing only an icon needs this or a `tooltip`.
     label: []const u8 = "",
-    /// Shown when the pointer rests on it, and heard by a screen reader
-    /// as its hint, unless it is its name.
+    /// Shown when the pointer rests on it or the keyboard is on it, and
+    /// heard by a screen reader as its hint, unless it is its name.
     tooltip: []const u8 = "",
     disabled: bool = false,
     /// A click leaves the keyboard where it was, whatever
@@ -119,7 +119,7 @@ pub fn button(c: *ui.Context, title: []const u8, opts: Options) ui.Interaction {
         if (opts.icon.len > 0) ui.icon(c, opts.icon, .{ .size = size * k, .weight = .medium, .color = fg, .frame = if (title.len == 0 and !opts.fill) h else null });
         if (title.len > 0) ui.text(c, title, .{ .size = size, .weight = .medium, .color = fg });
     }
-    if (opts.tooltip.len > 0) tips.show(c, it, opts.tooltip, .{});
+    if (opts.tooltip.len > 0) tips.showAt(c, it, focus.showRing(c, it.focused), opts.tooltip, .{});
     // Disabled: hovered, for its tooltip, and no activation of any kind.
     if (opts.disabled) it = .{ .id = it.id, .rect = it.rect, .hovered = it.hovered, .pressed = false, .clicked = false, .focused = false };
     if (it.clicked) c.changed = true;

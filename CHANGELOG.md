@@ -8,8 +8,13 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 - `editableText` takes `spelling`, as `inputBox` does: misspelled words are underlined while the text is edited, and a screen reader is told of them (checked on macOS).
 
+### Changed
+
+- A tooltip shows at the keyboard as it does under the pointer: half a second after the focus ring comes to a button with a `tooltip`, to what a `hint` explains, to a swatch, or to a row of a sidebar narrowed to its icons. Escape or a press puts it away, and the pointer's comes first.
+
 ### Fixed
 
+- On an interactive chart that takes `chosen`, Left with no point marked landed on the reading before the newest. It lands on the newest, as Right and End do.
 - The README's and the guide's links to what the package leaves out (the gallery, the contributing guide, the tests' fonts) lead to the repository, so they work in the unpacked package too.
 
 ## 0.21.0
