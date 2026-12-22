@@ -228,12 +228,14 @@ fn foldedOver(gs: groups_mod.Groups, ks: []const []const u8, over: Over) ?usize 
 
 /// Follows `selection` and `selected` by key, when the rows changed: each
 /// row selected before is selected again where it is now, and one that is
-/// gone is dropped. `selection` is left as it is when the caller changed
-/// it since the grid last did, and `selected` too, or without `own`, when
-/// the caller keeps it as a key: what the caller sets is its own. A flag
-/// past the rows there were is one left over from when there were more,
-/// and is cleared, unless the caller moved the selection to a row there
-/// that it flagged, as when it adds rows and selects them: those stand.
+/// gone is dropped. Flags the caller only added since the grid last left
+/// `selection` stand beside them, and a selection it set itself is left
+/// as it is (`Change`); `selected` too when the caller changed it, or
+/// without `own`, when the caller keeps it as a key. When it changed no
+/// flag, one past the rows there were is left over from when there were
+/// more, and is cleared, unless the caller moved the selection to a row
+/// there that it flagged, as when it adds rows and selects them: those
+/// stand.
 fn followMarked(c: *ui.Context, ks: []const []const u8, s: *?usize, m: []bool, was: KeyFollow, own: bool, key_moved: bool) Followed {
     const print = keysPrint(ks);
     if (was.print == 0 or print == was.print) return .{ .print = print };
@@ -241,11 +243,23 @@ fn followMarked(c: *ui.Context, ks: []const []const u8, s: *?usize, m: []bool, w
     const a = c.alloc();
     at.ensureTotalCapacity(a, @intCast(ks.len)) catch @panic("grid: out of memory");
     for (ks, 0..) |key, i| at.putAssumeCapacity(keyHash(key), i);
-    if (!marksChanged(c, m, was)) {
-        const rows = @min(lay_mod.state(c, Marks).rows, m.len);
+    const rows = @min(lay_mod.state(c, Marks).rows, m.len);
+    const change = changeOf(c, m, was, rows, &at);
+    if (change == .none) {
         const moved = if (own) s.* != was.at else key_moved;
         const added = if (s.*) |i| moved and i >= rows and i < m.len and m[i] else false;
         @memset(if (added) m[0..rows] else m, false);
+    } else if (change == .added) {
+        // Off where they were, before any is on where it is now.
+        var n: usize = 0;
+        while (n < was.marked) : (n += per_marked) {
+            const chunk = lay_mod.stateAt(c, Marked, n / per_marked).*;
+            for (chunk.at[0..@min(per_marked, was.marked - n)]) |i| if (i < rows) {
+                m[i] = false;
+            };
+        }
+    }
+    if (change != .set) {
         var n: usize = 0;
         while (n < was.marked) : (n += per_marked) {
             const chunk = lay_mod.stateAt(c, Marked, n / per_marked).*;
@@ -259,24 +273,50 @@ fn followMarked(c: *ui.Context, ks: []const []const u8, s: *?usize, m: []bool, w
     return .{ .print = print, .anchor = if (was.anchor != 0) at.get(was.anchor) else null };
 }
 
-/// The caller changed `selection` since the grid last kept its keys: among
-/// the rows there were and are, a row's flag isn't what the grid left.
-fn marksChanged(c: *ui.Context, m: []const bool, was: KeyFollow) bool {
-    const rows = @min(lay_mod.state(c, Marks).rows, m.len);
+/// What the caller did to `selection` since the grid last kept its keys:
+/// nothing; it only turned flags on, beside those the grid left; or it
+/// set the selection itself, for the rows as they are now: it turned one
+/// of the grid's off, or has flagged the rows they moved to already, as a
+/// caller does that keeps the flags with its rows.
+const Change = enum { none, added, set };
+
+/// The `Change` among the first `rows`, those there were and are, with
+/// `at` where each key is now.
+fn changeOf(c: *ui.Context, m: []const bool, was: KeyFollow, rows: usize, at: *const std.AutoHashMapUnmanaged(u64, usize)) Change {
     // The rows the grid left selected among them, each still selected.
     var left: usize = 0;
+    // Whether each that moved is flagged where it is now, and one of them
+    // where none was before: the caller moved the flags.
+    var carried = true;
+    var fresh = false;
+    const before = c.alloc().alloc(bool, m.len) catch @panic("grid: out of memory");
+    @memset(before, false);
     var n: usize = 0;
-    chunks: while (n < was.marked) : (n += per_marked) {
+    while (n < was.marked) : (n += per_marked) {
         const chunk = lay_mod.stateAt(c, Marked, n / per_marked).*;
-        for (chunk.at[0..@min(per_marked, was.marked - n)]) |i| {
-            if (i >= rows) break :chunks;
-            if (!m[i]) return true;
-            left += 1;
+        const len = @min(per_marked, was.marked - n);
+        for (chunk.at[0..len]) |i| {
+            if (i < rows) {
+                if (!m[i]) return .set;
+                left += 1;
+                before[i] = true;
+            }
+        }
+    }
+    n = 0;
+    while (n < was.marked) : (n += per_marked) {
+        const chunk = lay_mod.stateAt(c, Marked, n / per_marked).*;
+        const len = @min(per_marked, was.marked - n);
+        for (chunk.keys[0..len], chunk.at[0..len]) |key, i| {
+            const now = at.get(key) orelse continue;
+            if (now == i) continue;
+            if (!m[now]) carried = false else if (!before[now]) fresh = true;
         }
     }
     var on: usize = 0;
     for (m[0..rows]) |x| on += @intFromBool(x);
-    return on != left;
+    if (on == left) return .none;
+    return if (fresh and carried) .set else .added;
 }
 
 /// Keeps the selected rows' keys for the next frame, in `Grid.end`. With

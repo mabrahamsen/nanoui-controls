@@ -421,3 +421,99 @@ test "a flag left over past the rows there were is cleared as they come back, wh
     t.settle(1);
     try std.testing.expectEqualSlices(bool, &.{ false, true, false, false, false }, &b.marked);
 }
+
+/// Banana and damson selected, then the rows reversed: they are at 3 and 1
+/// now, where the other was.
+fn twoReversed(b: *Basket, t: *ui.Tester) !void {
+    b.* = .{ .multi = true };
+    try start(t, b);
+    clickName(t, "banana", .{});
+    clickName(t, "damson", .{ .adds = true });
+    b.reverse();
+}
+
+test "a flag the caller adds as the rows re-sort stands, and those there were follow their keys" {
+    var b: Basket = .{ .multi = true };
+    var t: ui.Tester = undefined;
+    try start(&t, &b);
+    defer t.deinit();
+    clickName(&t, "banana", .{});
+    b.reverse();
+    b.marked[2] = true;
+    t.settle(2);
+    try std.testing.expectEqualSlices(bool, &.{ false, false, true, true, false }, &b.marked);
+    try std.testing.expectEqualStrings("banana", b.selectedName().?);
+    // One gone from the rows is dropped, not left on the row in its place.
+    b = .{ .multi = true };
+    t.settle(1);
+    clickName(&t, "apple", .{});
+    clickName(&t, "banana", .{ .adds = true });
+    b.names = .{ "apple", "cherry", "damson", "elder", "fig" };
+    b.marked[3] = true;
+    t.settle(2);
+    try std.testing.expectEqualSlices(bool, &.{ true, false, false, true, false }, &b.marked);
+}
+
+test "rows selected together that change places keep their flags, beside one the caller adds" {
+    var b: Basket = undefined;
+    var t: ui.Tester = undefined;
+    try twoReversed(&b, &t);
+    defer t.deinit();
+    b.marked[0] = true;
+    t.settle(2);
+    try std.testing.expectEqualSlices(bool, &.{ true, true, false, true, false }, &b.marked);
+    // And with one selected between them gone.
+    b = .{ .multi = true };
+    t.settle(1);
+    clickName(&t, "banana", .{});
+    clickName(&t, "damson", .{ .shift = true });
+    b.names = .{ "elder", "damson", "fig", "banana", "apple" };
+    b.marked[0] = true;
+    t.settle(2);
+    try std.testing.expectEqualSlices(bool, &.{ true, true, false, true, false }, &b.marked);
+}
+
+test "a caller that clears a flag as the rows change sets the selection itself" {
+    var b: Basket = undefined;
+    var t: ui.Tester = undefined;
+    try twoReversed(&b, &t);
+    defer t.deinit();
+    // Two other rows, one of them where a row selected before was.
+    b.marked = .{ true, true, false, false, false };
+    t.settle(2);
+    try std.testing.expectEqualSlices(bool, &.{ true, true, false, false, false }, &b.marked);
+    // The rows selected are deleted, and the one in their place selected.
+    b = .{ .multi = true };
+    t.settle(1);
+    clickName(&t, "banana", .{});
+    clickName(&t, "cherry", .{ .shift = true });
+    b.names = .{ "apple", "damson", "elder", "banana", "cherry" };
+    b.shown = 3;
+    b.marked = .{ false, true, false, false, false };
+    b.selected = 1;
+    t.settle(2);
+    try std.testing.expectEqualSlices(bool, &.{ false, true, false }, b.marked[0..3]);
+    try std.testing.expectEqualStrings("damson", b.selectedName().?);
+}
+
+test "a caller that moves the flags with its rows keeps them" {
+    var b: Basket = .{ .multi = true };
+    var t: ui.Tester = undefined;
+    try start(&t, &b);
+    defer t.deinit();
+    clickName(&t, "banana", .{});
+    clickName(&t, "cherry", .{ .adds = true });
+    // A row comes first: banana and cherry are at 2 and 3.
+    b.names = .{ "fig", "apple", "banana", "cherry", "damson" };
+    b.marked = .{ false, false, true, true, false };
+    t.settle(2);
+    try std.testing.expectEqualSlices(bool, &.{ false, false, true, true, false }, &b.marked);
+    // And with a row a search hid come back, selected where banana was.
+    b = .{ .multi = true };
+    t.settle(1);
+    clickName(&t, "banana", .{});
+    b.names = .{ "apple", "fig", "banana", "cherry", "damson" };
+    b.marked = .{ false, true, true, false, false };
+    t.settle(2);
+    try std.testing.expectEqualSlices(bool, &.{ false, true, true, false, false }, &b.marked);
+}
