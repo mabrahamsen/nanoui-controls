@@ -13,8 +13,9 @@ pub const Intent = enum { next, previous, page_next, page_previous, choose, clos
 
 /// This frame's key for the palette, taken, so the query field and what
 /// comes after don't act on it too: unmodified, as a shortcut, a key or an
-/// editing command. Not while an input method composes (`Composition`).
-pub fn keys(c: *ui.Context) ?Intent {
+/// editing command for `query`, the query field's id (0 before it is
+/// drawn). Not while an input method composes (`Composition`).
+pub fn keys(c: *ui.Context, query: u64) ?Intent {
     if (c.input.shortcut) |s| {
         const plain: ui.Shortcut = .{ .key = s.key };
         if (std.meta.eql(s.native(), plain.native())) if (ofShortcut(s.key)) |intent| {
@@ -38,7 +39,7 @@ pub fn keys(c: *ui.Context) ?Intent {
             return found;
         }
     }
-    for (c.input.ops, 0..) |op, i| {
+    for (c.input.opsFor(query), 0..) |op, i| {
         if (op != .command) continue;
         const intent = ofCommand(op.command) orelse continue;
         core.dropOp(c, i);
@@ -112,10 +113,10 @@ pub const Composition = struct {
     active: bool = false,
 
     /// Before the query is drawn: whether this frame's keys are the input
-    /// method's, as it composes, starts or ends.
-    pub fn begin(s: *const Composition, c: *const ui.Context) bool {
+    /// method's, as it composes in the field `query`, starts or ends.
+    pub fn begin(s: *const Composition, c: *const ui.Context, query: u64) bool {
         if (s.active) return true;
-        for (c.input.ops) |op| switch (op) {
+        for (c.input.opsFor(query)) |op| switch (op) {
             .set_marked, .unmark => return true,
             else => {},
         };
@@ -180,7 +181,7 @@ test "the keys are read as a shortcut, a key or a command, and taken" {
         fn view(p: *@This(), c: *ui.Context) void {
             const had_key = c.input.key != null;
             const ops = c.input.ops.len;
-            const intent = keys(c) orelse return;
+            const intent = keys(c, 0) orelse return;
             p.seen = intent;
             p.key_taken = had_key and c.input.key == null;
             p.ops_after = if (ops > 0) c.input.ops.len else p.ops_after;

@@ -122,7 +122,7 @@ pub fn editableText(c: *ui.Context, text: []const u8, buffer: *ui.TextBuffer, op
             // It can't be edited now: the text goes back.
             if (inField(c, s)) c.focusId(own);
             stop(c, s);
-        } else if (inField(c, s) and escaped(c)) {
+        } else if (inField(c, s) and escaped(c, s.field)) {
             core.takeKey(c);
             core.takeTyping(c, s.field);
             c.focusId(own);
@@ -237,11 +237,11 @@ fn stop(c: *ui.Context, s: *State) void {
 }
 
 /// Escape was pressed, as a key or as a text field's command (as the
-/// Mac's text system sends it), before the field reads it.
-fn escaped(c: *ui.Context) bool {
+/// Mac's text system sends it) for `field`, before the field reads it.
+fn escaped(c: *ui.Context, field: u64) bool {
     focus.keysOf(c, &.{.escape});
     if (c.input.key == .escape) return true;
-    for (c.input.ops) |op| switch (op) {
+    for (c.input.opsFor(field)) |op| switch (op) {
         .command => |cmd| if (cmd == .cancel) return true,
         else => {},
     };

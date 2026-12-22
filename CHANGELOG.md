@@ -6,6 +6,8 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ### Added
 
+- `custom.announce` says an app's message to a screen reader joined with what the controls say in the same frame. With `ui.access.announce`, a toast in that frame replaced it.
+- `custom.controlHeight` is the height of a control at a `Size`, beside `custom.textSize`.
 - `ToastsOptions.insets` keeps room clear at the window's edges, such as a footer's height, so its buttons can be read and clicked under a toast that stays. The stack keeps within what is left.
 - `editableText` takes `spelling`, as `inputBox` does: misspelled words are underlined while the text is edited, and a screen reader is told of them (checked on macOS).
 
@@ -16,6 +18,8 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ### Fixed
 
+- `inputBox` with `shown` and `spelling` checked a secret's spelling while it was shown.
+- The command palette and `editableText` leave typing that nanoui addresses to another field alone.
 - In a grid with `selection`, Shift-click and Shift with the keys start from the row the app selected. They left it out, or started from the row last clicked.
 - A row an app adds to a grid with `keys` and `selection`, selects and flags in one frame keeps its flag when nothing was selected before.
 - Typing in the sidebar finds a row by a letter outside ASCII in either case ("å" finds "Ålesund"), and the same letter typed again goes to the next.

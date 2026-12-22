@@ -17,6 +17,7 @@ const focus = @import("focus.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const measure = @import("measure.zig");
+const parts = @import("parts.zig");
 const surface_mod = @import("surface.zig");
 const shape_mod = @import("shape.zig");
 
@@ -74,6 +75,16 @@ pub const ringWidth = focus.ringWidth;
 /// The opacity of something disabled, as the controls dim it.
 pub const dimmed = focus.dimmed;
 
+// A screen reader.
+
+/// Says `text` to a screen reader after this frame, joined with what the
+/// controls say in it (a toast, a form's error): nanoui speaks one
+/// announcement a frame, and one made with `ui.access.announce` is
+/// replaced by a control's after it. Call it once for each message, when
+/// it comes. False when it doesn't fit after what is said already:
+/// another frame is drawn, to say it again in.
+pub const announce = parts.say;
+
 // The look.
 
 /// The window theme's colors as the controls name and use them
@@ -84,6 +95,9 @@ pub const Tokens = theme.Tokens;
 /// The text size of a `Size` on the controls' type scale, in points, as
 /// their text is sized.
 pub const textSize = design.text;
+/// The height of a control at a `Size`, in points, as the controls'
+/// buttons and rows are: multiply it by `scale`.
+pub const controlHeight = design.height;
 /// A corner your control chooses itself, in the app's shape (`setShape`),
 /// as the controls' corners are: `corner(t.radius) * scale`.
 pub const corner = shape_mod.corner;
