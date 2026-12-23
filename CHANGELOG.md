@@ -2,7 +2,9 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
-## Unreleased
+## 0.23.0
+
+Built on nanoui 0.16.0, as 0.22.0 is.
 
 ### Added
 
