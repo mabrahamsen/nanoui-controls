@@ -1386,6 +1386,46 @@ test "toasts in a corner, light and dark" {
     try expectView("toasts-dark", .init(&x, Toasting.view), .{ .height = 260, .dark = true });
 }
 
+/// Checkboxes and switches: off, on and mixed, then each disabled, one
+/// with the keyboard, and the sizes.
+const Checks = struct {
+    off: bool = false,
+    on: bool = true,
+
+    fn view(x: *Checks, c: *ui.Context) void {
+        const root = ui.div(c).row().sizeFull().p(12).gap(28);
+        defer root.end();
+        {
+            const col = ui.div(c).column().itemsStart();
+            defer col.end();
+            c.focusNext(false);
+            c.focus_indicated = true;
+            _ = controls.checkbox(c, "Hidden files", &x.on, .{});
+            _ = controls.checkbox(c, "Caches", &x.off, .{});
+            _ = controls.checkbox(c, "Every folder", &x.off, .{ .mixed = true });
+            _ = controls.checkbox(c, "Disabled", &x.off, .{ .disabled = true });
+            _ = controls.checkbox(c, "Disabled, on", &x.on, .{ .disabled = true });
+            _ = controls.checkbox(c, "Small", &x.on, .{ .size = .xs });
+            _ = controls.checkbox(c, "Large", &x.on, .{ .size = .lg });
+        }
+        const col = ui.div(c).column().itemsStart();
+        defer col.end();
+        _ = controls.toggle(c, "Wi-Fi", &x.on, .{});
+        _ = controls.toggle(c, "Bluetooth", &x.off, .{});
+        _ = controls.toggle(c, "", &x.on, .{ .label = "Untitled" });
+        _ = controls.toggle(c, "Disabled", &x.off, .{ .disabled = true });
+        _ = controls.toggle(c, "Disabled, on", &x.on, .{ .disabled = true });
+        _ = controls.toggle(c, "Small", &x.on, .{ .size = .xs });
+        _ = controls.toggle(c, "Large", &x.off, .{ .size = .lg });
+    }
+};
+
+test "checkboxes and switches, off, on, mixed, disabled and at the keys, light and dark" {
+    var x: Checks = .{};
+    try expectView("checkbox", .init(&x, Checks.view), .{});
+    try expectView("checkbox-dark", .init(&x, Checks.view), .{ .dark = true });
+}
+
 /// A chip input with an inherited value and one that doesn't read, a
 /// disabled one, and chips on and off, one with a swatch.
 const Chipping = struct {

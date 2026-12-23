@@ -56,10 +56,10 @@ pub const Settings = struct {
         {
             const row = page.row(c);
             defer row.end();
-            _ = ui.checkbox(c, "Labels by their controls", &s.labels_at_end);
-            _ = ui.checkbox(c, "Lines between rows", &s.lines);
-            _ = ui.checkbox(c, "Sections as cards", &s.cards);
-            _ = ui.checkbox(c, "Controls at the end", &s.controls_at_end);
+            _ = controls.checkbox(c, "Labels by their controls", &s.labels_at_end, .{});
+            _ = controls.checkbox(c, "Lines between rows", &s.lines, .{});
+            _ = controls.checkbox(c, "Sections as cards", &s.cards, .{});
+            _ = controls.checkbox(c, "Controls at the end", &s.controls_at_end, .{});
         }
         // No wider than a settings pane is.
         const pane = ui.div(c).column().wFull().maxW(620);
@@ -80,7 +80,7 @@ pub const Settings = struct {
         f.heading("Backups", .{ .description = "How often to back up, and how many snapshots to keep." });
         {
             const r = f.row("Back up", .{});
-            _ = ui.toggle(c, "", &s.backups);
+            _ = controls.toggle(c, "", &s.backups, .{});
             r.end();
         }
         const off = !s.backups;
@@ -96,7 +96,7 @@ pub const Settings = struct {
         }
         {
             const r = f.row("Notify when done", .{ .disabled = off });
-            _ = ui.toggle(c, "", &s.notify);
+            _ = controls.toggle(c, "", &s.notify, .{ .disabled = off });
             r.end();
         }
         f.note("Snapshots older than a year are thinned to one a month.");

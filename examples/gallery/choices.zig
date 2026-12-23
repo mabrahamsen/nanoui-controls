@@ -5,7 +5,9 @@
 //! strip, open for an Export button at its end, picks what kind of run;
 //! the runs under them follow each. A plain tab strip picks what a run's
 //! details show, a segmented group with icons how the snapshots are
-//! listed (one option not offered yet, its reason in a tooltip), cards
+//! listed (one option not offered yet, its reason in a tooltip),
+//! checkboxes which folders to back up, one over them all, switches (one
+//! disabled, saying why), cards
 //! how long to keep the snapshots, and swatches a label's color, which
 //! the label beside them takes.
 const std = @import("std");
@@ -26,6 +28,9 @@ pub const History = struct {
     detail: usize = 0,
     listing: usize = 0,
     plan: usize = 1,
+    folders: [3]bool = .{ true, true, false },
+    hourly: bool = true,
+    cellular: bool = false,
     color: ?usize = 2,
 
     const Kind = enum { done, failed, running };
@@ -65,6 +70,7 @@ pub const History = struct {
         defer p.end();
         h.filter(c);
         h.details(c);
+        h.onOff(c);
         h.choices(c);
     }
 
@@ -147,6 +153,28 @@ pub const History = struct {
         defer s.end();
         _ = controls.tabStrip(c, &detail_tabs, &h.detail, .{ .label = "Run details" });
         ui.text(c, detail_text[h.detail], .{ .size = 13, .color = t.muted, .mono = h.detail == 2, .wrap = true });
+    }
+
+    /// Checkboxes, one over the others, and switches.
+    fn onOff(h: *History, c: *ui.Context) void {
+        const s = page.section(c, "Checkbox and toggle", "On or off: the folders to back up, under one for them all, and switches; one can't be used on this computer.");
+        defer s.end();
+        const row = ui.div(c).row().gap(48);
+        defer row.end();
+        {
+            const col = ui.div(c).column().itemsStart();
+            defer col.end();
+            const on = std.mem.count(bool, &h.folders, &.{true});
+            var all = on == h.folders.len;
+            if (controls.checkbox(c, "Every folder", &all, .{ .mixed = on > 0 and !all })) h.folders = @splat(all);
+            const under = ui.div(c).column().itemsStart().pl(24);
+            defer under.end();
+            for ([_][]const u8{ "Documents", "Pictures", "Projects" }, &h.folders) |name, *f| _ = controls.checkbox(c, name, f, .{});
+        }
+        const col = ui.div(c).column().itemsStart();
+        defer col.end();
+        _ = controls.toggle(c, "Back up every hour", &h.hourly, .{});
+        _ = controls.toggle(c, "Use cellular data", &h.cellular, .{ .disabled = true, .tooltip = "This computer has no cellular radio" });
     }
 
     /// The other choices: a segmented group with icons, cards and swatches.

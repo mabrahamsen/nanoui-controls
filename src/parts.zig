@@ -62,12 +62,18 @@ pub fn readable(t: theme.Tokens, col: ui.Color, tint: f32) ui.Color {
 /// read at `text_contrast` over each of `unders`, opaque colors: muted
 /// text on a selection's tint.
 pub fn readableOn(t: theme.Tokens, col: ui.Color, unders: []const ui.Color) ui.Color {
+    return shadeOn(t, col, unders, text_contrast);
+}
+
+/// `col`, or a shade of it toward the theme's text, enough to stand out
+/// from each of `unders`, opaque colors, at `need` to 1: a control's edge.
+pub fn shadeOn(t: theme.Tokens, col: ui.Color, unders: []const ui.Color, need: f32) ui.Color {
     var step: f32 = 0;
     while (step < 1) : (step += 0.05) {
         const ink = col.mix(t.foreground, step);
         var least: f32 = std.math.inf(f32);
         for (unders) |u| least = @min(least, contrast(ink, u));
-        if (least >= text_contrast) return ink;
+        if (least >= need) return ink;
     }
     return t.foreground;
 }

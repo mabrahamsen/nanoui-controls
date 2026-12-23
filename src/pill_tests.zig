@@ -166,3 +166,47 @@ test "an open pill holds a button after its label, which is clicked and reached"
     for (try elements(&t, &arena)) |e| check = check or (e.role == .button and std.mem.eql(u8, e.label, "Check"));
     try std.testing.expect(check);
 }
+
+/// A pill's width as `pillWidth` says and as drawn.
+const Measured = struct {
+    label: []const u8,
+    opts: pill_mod.Options,
+    zoom: f32,
+    predicted: f32 = 0,
+    drawn: f32 = 0,
+
+    fn view(x: *Measured, c: *ui.Context) void {
+        c.setZoom(x.zoom);
+        x.predicted = pill_mod.pillWidth(c, x.label, x.opts);
+        const root = ui.div(c).row().p(8).itemsStart();
+        defer root.end();
+        const p = pill_mod.pillOpen(c, x.label, x.opts);
+        x.drawn = if (c.rects.get(c.node(p.index).id)) |r| r.w else 0;
+        p.end();
+    }
+};
+
+test "pillWidth is the width drawn: no lead, a dot, an icon, mono, cut short, a box, at any size, scale and zoom" {
+    for ([_]struct { []const u8, pill_mod.Options }{
+        .{ "LIVE", .{} },
+        .{ "3 FAILED", .{ .lead = .{ .dot = .{} } } },
+        .{ "3 FAILED", .{ .lead = .{ .dot = .{ .size = 11 } }, .gap = 3 } },
+        .{ "ONLINE", .{ .lead = .{ .icon = .{ .name = "network" } }, .size = .md } },
+        .{ "arm64-v8a", .{ .mono = true, .weight = .regular, .text_size = 13.5, .px = 4 } },
+        .{ "a branch with a very long name indeed", .{ .max_width = 90 } },
+        .{ "short", .{ .max_width = 300 } },
+        .{ "P", .{ .shape = .box, .height = 24, .px = 2 } },
+        .{ "ROSETTA", .{ .shape = .box, .height = 18 } },
+        .{ "", .{ .lead = .{ .dot = .{} } } },
+    }) |case| for ([_]f32{ 1, 1.5 }) |scale| for ([_]f32{ 1, 1.5 }) |zoom| {
+        var x: Measured = .{ .label = case[0], .opts = case[1], .zoom = zoom };
+        x.opts.scale = scale;
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, Measured.view), .{ .width = 900, .height = 120 });
+        defer t.deinit();
+        t.settle(1);
+        errdefer std.debug.print("\"{s}\" at scale {d}, zoom {d}: drawn {d}, predicted {d}\n", .{ x.label, scale, zoom, x.drawn, x.predicted });
+        try std.testing.expect(x.drawn > 0);
+        try std.testing.expectApproxEqAbs(x.drawn, x.predicted, 0.01);
+    };
+}

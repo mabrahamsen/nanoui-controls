@@ -155,6 +155,7 @@ const pill_mod = @import("pill.zig");
 pub const pill = pill_mod.pill;
 pub const pillOpen = pill_mod.pillOpen;
 pub const pillLengths = pill_mod.lengths;
+pub const pillWidth = pill_mod.pillWidth;
 pub const PillOptions = pill_mod.Options;
 pub const PillLead = pill_mod.Lead;
 pub const PillShape = pill_mod.Shape;
@@ -241,6 +242,13 @@ pub const commandPalette = command_palette_mod.commandPalette;
 pub const CommandPalette = command_palette_mod.CommandPalette;
 pub const CommandPaletteItem = command_palette_mod.Item;
 pub const CommandPaletteOptions = command_palette_mod.Options;
+
+const checkbox_mod = @import("checkbox.zig");
+pub const checkbox = checkbox_mod.checkbox;
+pub const CheckboxOptions = checkbox_mod.Options;
+/// A switch, as nanoui names one.
+pub const toggle = checkbox_mod.toggle;
+pub const ToggleOptions = checkbox_mod.ToggleOptions;
 
 const buttons_mod = @import("buttons.zig");
 /// The controls' own buttons, for an action in an open control or beside

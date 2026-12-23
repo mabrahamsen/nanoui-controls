@@ -85,7 +85,7 @@ pub const Tuning = struct {
         }
         {
             const r = f.row("Row background", .{ .hint = "Behind each row not selected." });
-            _ = ui.toggle(c, "", &s.background);
+            _ = controls.toggle(c, "", &s.background, .{});
             r.end();
         }
         {
@@ -100,28 +100,28 @@ pub const Tuning = struct {
         }
         {
             const r = f.row("Icons only", .{ .hint = "Also when the splitter makes it narrow." });
-            _ = ui.toggle(c, "", &s.icons_only);
+            _ = controls.toggle(c, "", &s.icons_only, .{});
             r.end();
         }
         {
             const r = f.row("Alerts as a pill", .{ .hint = "The Monitor's count." });
-            _ = ui.toggle(c, "", &s.pill);
+            _ = controls.toggle(c, "", &s.pill, .{});
             r.end();
         }
         {
             const r = f.row("Counts loading", .{ .hint = "A spinner where each count goes, as at launch." });
-            _ = ui.toggle(c, "", &s.loading);
+            _ = controls.toggle(c, "", &s.loading, .{});
             r.end();
         }
         f.heading("Behavior", .{});
         {
             const r = f.row("Choose on Enter", .{ .hint = "The keys move a highlight; Enter or Space chooses." });
-            _ = ui.toggle(c, "", &s.choose_on_enter);
+            _ = controls.toggle(c, "", &s.choose_on_enter, .{});
             r.end();
         }
         {
             const r = f.row("Fixed branches", .{ .hint = "\"Every chart\" always open, without a chevron." });
-            _ = ui.toggle(c, "", &s.fixed);
+            _ = controls.toggle(c, "", &s.fixed, .{});
             r.end();
         }
         {

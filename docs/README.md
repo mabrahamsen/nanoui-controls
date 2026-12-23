@@ -28,6 +28,7 @@ A page for each control, or family of controls, and for what they all share: how
 - [callout](callout.md)
 - [notice](notice.md)
 - [Choices](choices.md): [segmented](choices.md#segmented), [cardChoice](choices.md#cardchoice) and [tabStrip](choices.md#tabstrip)
+- [checkbox and toggle](checkbox.md)
 - [Buttons, hints and loading](buttons.md): [button](buttons.md#button), [hint](buttons.md#hint), and [spinner, progress and placeholder](buttons.md#spinner-progress-and-placeholder)
 - [toasts](toasts.md)
 - [Chips](chips.md): [chipInput](chips.md#chipinput) and [chip](chips.md#chip)

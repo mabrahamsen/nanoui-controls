@@ -23,7 +23,7 @@ Controls are built on nanoui's core (`nanoui.ui`), and follow these conventions:
 - **Drawn in a snapshot test** (`tests/snapshots.zig`), in light and dark, so a change to how it looks shows up in review.
 - **Documented:** doc comments on every public declaration, a page in `docs/` (or a section in its family's page) saying how it is used, its options, its keys and what a screen reader hears, listed in `docs/README.md`, and a row in the README's table of controls.
 - **Examples that compile:** each example in the README and in `docs/` is also in `tests/guide.zig`, between `// guide: <page> <n>` and `// end`, in a namespace that declares what it names; `zig build test` compiles them and fails when a page's example has a line that isn't in its region. A new or changed example changes there too.
-- **Words that read:** a control's words read on what they are drawn on at 4.5 to 1, at rest, under the pointer and pressed, in light and dark (`src/contrast_tests.zig` holds the buttons, the pills and tags, and the chosen segments and counts to it); a color filled with words on it takes `parts.readableFill`.
+- **Words that read:** a control's words read on what they are drawn on at 4.5 to 1, at rest, under the pointer and pressed, in light and dark (`src/contrast_tests.zig` holds the buttons, the pills and tags, and the chosen segments and counts to it); a color filled with words on it takes `parts.readableFill`. What shows a control where no words do, such as a checkbox's edge or a switch's knob, stands out at 3 to 1 (`parts.shadeOn`).
 
 ### Open controls and boxes
 

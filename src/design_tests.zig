@@ -8,13 +8,15 @@ const controls = @import("controls.zig");
 const buttons = @import("buttons.zig");
 const labels = @import("labels.zig");
 
-/// Controls whose words are sized by `Size`: buttons, a tag, a pill, a
+/// Controls whose words are sized by `Size`: buttons, a checkbox, a
+/// switch, a tag, a pill, a
 /// caption, a callout, a stat, segmented choices, a tab strip, a pager,
 /// a header, a legend, a bar list, a sidebar, a form and a grid with
 /// nothing in it.
 const Sized = struct {
     range: usize = 0,
     tab: usize = 0,
+    on: bool = true,
     page: usize = 2,
 
     fn view(x: *Sized, c: *ui.Context) void {
@@ -31,6 +33,8 @@ const Sized = struct {
         const col = ui.div(c).column().gap(6).w(560);
         defer col.end();
         _ = buttons.button(c, "Save", .{});
+        _ = controls.checkbox(c, "Hidden files", &x.on, .{});
+        _ = controls.toggle(c, "Wi-Fi", &x.on, .{});
         labels.tag(c, "+8%", .{});
         controls.pill(c, "LIVE", .{});
         controls.caption(c, "RECENT", .{});

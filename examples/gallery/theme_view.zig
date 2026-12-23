@@ -70,7 +70,7 @@ pub const ThemeView = struct {
             }
             {
                 const r = f.row("Contrast", .{ .hint = "Edges and muted text darker, in the theme's colors alone." });
-                _ = ui.toggle(c, "", &th.contrast);
+                _ = controls.toggle(c, "", &th.contrast, .{});
                 r.end();
             }
         }
