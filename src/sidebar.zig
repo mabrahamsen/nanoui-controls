@@ -439,6 +439,7 @@ pub fn SidebarOf(comptime Key: type) type {
         /// group, while it returns one. `open.*`, kept by the caller, says
         /// whether they show; clicking the heading, or Left and Right on it,
         /// folds and opens it. The rows ease closed, drawn until they are.
+        /// Narrowed, it is as tall as a row, and at least 24 points.
         pub fn group(sb: *Sb, key: []const u8, title: []const u8, open: *bool) ?GroupOf(Key) {
             const c = sb.c;
             const k = sb.opts.scale;
@@ -451,7 +452,8 @@ pub fn SidebarOf(comptime Key: type) type {
             const wrap = ui.div(c).column().wFull().gap(sb.opts.gap * k);
             var at: ?usize = null;
             {
-                const head = ui.div(c).row().wFull().itemsCenter().gap(6 * k).px(@round(text * 0.8) * k).pl(sb.inset()).pt(@round(text * 0.7) * k).pb(@round(text * 0.2) * k).rounded(radius(c, k));
+                var head = ui.div(c).row().wFull().itemsCenter().gap(6 * k).px(@round(text * 0.8) * k).pl(sb.inset()).rounded(radius(c, k));
+                head = if (sb.opts.icons_only) head.px(sb.inset()).h(@max(24, design.height(sb.opts.size)) * k) else head.pt(@round(text * 0.7) * k).pb(@round(text * 0.2) * k);
                 defer head.end();
                 var it = head.interaction();
                 if (it.hovered) core.hand(c, true);

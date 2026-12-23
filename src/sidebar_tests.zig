@@ -548,3 +548,44 @@ test "a long label cut short shows whole in a tooltip, and a sidebar with no row
     t.advance(1);
     try std.testing.expect(x.field_focused);
 }
+
+test "icons only, a group's heading is as tall as a row and 24 points at least, its chevron in its middle, at any size and scale" {
+    const T = struct {
+        open: bool = true,
+        size: theme.Size,
+        scale: f32,
+        fn view(x: *@This(), c: *ui.Context) void {
+            const root = ui.div(c).column().w(60 * x.scale).h(300);
+            defer root.end();
+            var sb = sidebar(c, "narrow", "inbox", .{ .icons_only = true, .size = x.size, .scale = x.scale });
+            sb.item("inbox", "Inbox", .{ .icon = "doc.text" });
+            if (sb.group("folders", "Folders", &x.open)) |g| {
+                sb.item("work", "Work", .{ .icon = "folder" });
+                g.end();
+            }
+            _ = sb.end();
+        }
+    };
+    for (std.enums.values(theme.Size)) |size| for ([_]f32{ 1, 1.5 }) |scale| {
+        var x: T = .{ .size = size, .scale = scale };
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 300, .height = 320 });
+        defer t.deinit();
+        t.settle(1);
+        var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+        defer arena.deinit();
+        const list = try elements(&t, arena.allocator());
+        try std.testing.expectEqualStrings("Folders", list[1].label);
+        const head = list[1].rect;
+        try std.testing.expectApproxEqAbs(@max(24 * scale, list[0].rect.h), head.h, 0.01);
+        const chevron = for (t.ctx.nodes.items) |n| {
+            if (n.content == .icon and n.rect.y >= head.y and n.rect.y + n.rect.h <= head.y + head.h) break n.rect;
+        } else return error.NoChevron;
+        try std.testing.expectApproxEqAbs(head.y + head.h / 2, chevron.y + chevron.h / 2, 0.6);
+        try std.testing.expectApproxEqAbs(head.x + head.w / 2, chevron.x + chevron.w / 2, 0.6);
+        // Its whole height folds it.
+        t.click(head.x + 2, head.y + 1);
+        t.settle(1);
+        try std.testing.expect(!x.open);
+    };
+}
