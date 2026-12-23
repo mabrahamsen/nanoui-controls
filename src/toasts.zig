@@ -81,8 +81,13 @@ pub const Toast = struct {
     announced: bool = false,
     /// Closed, and sliding out: gone once it has.
     leaving: bool = false,
-    /// Its height as the last frame laid it out; 0 until it has been.
+    /// Its height as it was last laid out; 0 until it has been.
     height: f32 = 0,
+    /// The last frame showed it, so `height` is its own box's.
+    shown: bool = false,
+    /// What `height` was measured at while it waited, unseen; null when it
+    /// is to be measured again.
+    fit: ?Fit = null,
     title_buf: [max_title]u8 = undefined,
     title_len: u8 = 0,
     text_buf: [max_text]u8 = undefined,
@@ -102,6 +107,10 @@ pub const Toast = struct {
         return t.action_buf[0..t.action_len];
     }
 };
+
+/// What a toast's height follows, beside its words: the toasts' width, the
+/// text's size and the scale.
+const Fit = struct { w: f32, size: f32, scale: f32 };
 
 /// The toasts shown, oldest first, kept by the app.
 pub const Toasts = struct {
@@ -256,43 +265,67 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
     const gap = 8 * k;
     var used: f32 = 0;
     var full = false;
+    const fit: Fit = .{ .w = w, .size = size, .scale = k };
     for (list.list[0..list.n]) |*toast| {
         // The oldest show first; one that doesn't fit after them waits,
         // and those after it, its time kept. One after others is measured
-        // as it is first drawn, unseen, and said and timed once it is
-        // shown; the first always fits.
+        // first, unseen, and said and timed once it is shown; the first
+        // always fits. One that waits is measured again when what its
+        // height follows has changed.
+        if (!toast.shown and !std.meta.eql(toast.fit, fit)) toast.height = 0;
         if (!full and used > 0 and toast.height > 0 and used + gap + toast.height > room) full = true;
         if (full) {
             if (toast.leaving) gone = gone orelse toast.id;
             if (toast.ends) |e| toast.left = @floatCast(@max(0, e - c.time));
             toast.ends = null;
+            // Its height as it was shown may be from before what made it
+            // wait: the next frame measures it.
+            if (toast.shown) {
+                toast.shown = false;
+                toast.fit = null;
+                c.animationFrame();
+            }
             continue;
         }
         const shown = toast.height > 0 or used == 0;
-        if (shown) used += (if (used > 0) gap else 0) + @max(toast.height, 1);
-        const f = ui.motion.present(c, c.print("toast-{d}", .{toast.id}), !toast.leaving, .{
+        toast.shown = shown;
+        const counted = @max(toast.height, 1);
+        if (shown) used += (if (used > 0) gap else 0) + counted;
+        const f: ?ui.motion.Frame = if (shown) ui.motion.present(c, c.print("toast-{d}", .{toast.id}), !toast.leaving, .{
             .initial = from,
             .exit = from,
             .layout = true,
             .transition = .{ .spring = design.motion.move },
-        }) orelse {
+        }) else null;
+        if (f == null and (shown or toast.leaving)) {
             gone = gone orelse toast.id;
             continue;
-        };
+        }
         const col = parts.statusColor(t, toast.status, null, .border);
-        ui.key(c, c.print("toast-box-{d}", .{toast.id}));
-        const box = ui.div(c).row().wFull().itemsCenter().gap(10 * k).px(12 * k).py(10 * k).rounded(shape_mod.corner(t.radius + 2) * k)
+        // One measured is keyed by what it is measured at, so its last size
+        // is of that.
+        ui.key(c, if (shown) c.print("toast-box-{d}", .{toast.id}) else c.print("toast-fit-{d}-{d}-{d}-{d}", .{ toast.id, w, size, k }));
+        var box = ui.div(c).row().wFull().itemsCenter().gap(10 * k).px(12 * k).py(10 * k).rounded(shape_mod.corner(t.radius + 2) * k)
             .bg(t.popover).border(if (toast.status == .neutral) t.border else col.alpha(0.55))
-            .shadow(design.toast.of(t, k)).occlude().motion(f);
+            .shadow(design.toast.of(t, k)).occlude();
+        // Past the window's side and out of the stack, one measured moves
+        // none of those shown.
+        box = if (f) |frame| box.motion(frame) else box.absolute().offset(2 * c.size.w, 0).w(w).opacity(0);
         if (toast.time_bar) c.node(box.index).style.clip = true;
         // Over the page: its clicks, wheel and scrollbars stop at the toast.
         const it = parts.still(c, box);
         defer box.end();
-        if (measure.lastSize(c, box.index)) |s| toast.height = s.h;
-        if (!shown) {
-            c.node(box.index).style.opacity = 0;
-            ui.access.hide(c, box.index);
+        if (measure.lastSize(c, box.index)) |s| {
+            toast.height = s.h;
+            if (shown) {
+                // Those after it have the room it leaves now.
+                used += @max(s.h, 1) - counted;
+            } else {
+                toast.fit = fit;
+                c.animationFrame();
+            }
         }
+        if (!shown) ui.access.hide(c, box.index);
         const said = if (toast.title_len > 0) c.print("{s}. {s}", .{ toast.title(), toast.text() }) else toast.text();
         // One that doesn't fit after what else is said in the frame is
         // said in the next.

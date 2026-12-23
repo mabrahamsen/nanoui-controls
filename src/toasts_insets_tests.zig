@@ -182,3 +182,111 @@ test "one more than max pushes out one leaving, else the oldest whose time runs 
     try std.testing.expectEqual(@as(usize, max), stay.n);
     for (stay.items()) |x| try std.testing.expect(x.id != oldest);
 }
+
+const long = "Check the folder for enough free space before saving the results of this operation.";
+
+/// Toasts alone in a window, with options that change.
+const Alone = struct {
+    list: Toasts = .{},
+    opts: toast_mod.Options = .{ .insets = .{ .bottom = 130 } },
+    still: bool = false,
+
+    fn view(x: *Alone, c: *ui.Context) void {
+        c.reduced_motion = x.still;
+        ui.div(c).sizeFull().end();
+        _ = toast_mod.toasts(c, &x.list, x.opts);
+    }
+};
+
+test "a toast that waits shows, and is said, once a change of width, text or scale lets it fit" {
+    const bottom: ui.Edges = .{ .bottom = 130 };
+    for ([_]struct { name: []const u8, w: f32 = 500, opts: toast_mod.Options, then_w: f32 = 500, then: toast_mod.Options = .{ .insets = .{ .bottom = 130 } } }{
+        .{ .name = "the window wider", .w = 220, .opts = .{ .insets = bottom } },
+        .{ .name = "an inset at the side gone", .opts = .{ .insets = .{ .bottom = 130, .left = 280 } } },
+        .{ .name = "smaller text", .opts = .{ .insets = bottom, .text_size = 22 } },
+        .{ .name = "a smaller scale", .opts = .{ .insets = bottom, .scale = 1.8 } },
+        .{ .name = "less kept clear", .opts = .{ .insets = .{ .bottom = 190 } } },
+    }) |case| {
+        errdefer std.debug.print("{s}\n", .{case.name});
+        var x: Alone = .{ .opts = case.opts };
+        _ = x.list.show("First", .{ .seconds = 0 });
+        _ = x.list.show(long, .{ .seconds = 5 });
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, Alone.view), .{ .width = case.w, .height = 300 });
+        defer t.deinit();
+        t.settle(1);
+        t.advance(1);
+        var buf: [max]ui.Rect = undefined;
+        try std.testing.expectEqual(1, boxes(&t, &buf).len);
+        // Waiting, it has all its time.
+        try std.testing.expect(!x.list.list[1].announced);
+        try std.testing.expectEqual(5, x.list.list[1].left);
+        x.opts = case.then;
+        t.resize(case.then_w, 300);
+        t.settle(1);
+        try std.testing.expectEqual(2, boxes(&t, &buf).len);
+        try std.testing.expect(x.list.list[1].announced);
+        // And goes back to waiting as the room goes, at the height it has there.
+        x.opts = case.opts;
+        t.resize(case.w, 300);
+        t.settle(1);
+        try std.testing.expectEqual(1, boxes(&t, &buf).len);
+        x.opts = case.then;
+        t.resize(case.then_w, 300);
+        t.settle(1);
+        try std.testing.expectEqual(2, boxes(&t, &buf).len);
+    }
+}
+
+test "a toast that waits shows as the one before it gets shorter, with reduced motion too" {
+    for ([_]bool{ false, true }) |still| {
+        errdefer std.debug.print("reduced motion {}\n", .{still});
+        var x: Alone = .{ .still = still };
+        _ = x.list.show(long, .{ .seconds = 0 });
+        _ = x.list.show("Second", .{ .seconds = 0 });
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, Alone.view), .{ .width = 220, .height = 300 });
+        defer t.deinit();
+        t.settle(1);
+        var buf: [max]ui.Rect = undefined;
+        try std.testing.expectEqual(1, boxes(&t, &buf).len);
+        t.resize(500, 300);
+        t.settle(1);
+        try std.testing.expectEqual(2, boxes(&t, &buf).len);
+    }
+}
+
+test "the toasts shown stay where they are, and take their clicks, while one that waits is measured" {
+    for ([_]toast_mod.Corner{ .bottom_right, .top_left }) |corner| {
+        var x: Alone = .{ .opts = .{ .insets = .{ .bottom = 130 }, .corner = corner } };
+        _ = x.list.show("First", .{ .seconds = 0 });
+        _ = x.list.show(long ++ " " ++ long, .{ .seconds = 0 });
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, Alone.view), .{ .width = 420, .height = 230 });
+        defer t.deinit();
+        t.settle(1);
+        t.advance(1);
+        var buf: [max]ui.Rect = undefined;
+        const was = boxes(&t, &buf)[0];
+        // Narrower, so the second is measured again; the first still has
+        // one line.
+        const kept = x.list.list[1].height;
+        x.opts.width = 260;
+        for (0..6) |_| {
+            t.frame();
+            const now = boxes(&t, &buf);
+            try std.testing.expectEqual(1, now.len);
+            try std.testing.expectApproxEqAbs(was.y, now[0].y, 0.6);
+        }
+        try std.testing.expect(x.list.list[1].height > kept);
+        try std.testing.expect(!x.list.list[1].announced);
+        // Its ✕ is clicked in a frame that measures.
+        x.opts.width = 280;
+        t.frame();
+        const first = boxes(&t, &buf)[0];
+        t.click(first.x + first.w - 20, first.y + first.h / 2);
+        t.settle(1);
+        try std.testing.expectEqual(1, x.list.n);
+        try std.testing.expectEqualStrings(long ++ " " ++ long, x.list.list[0].text());
+    }
+}

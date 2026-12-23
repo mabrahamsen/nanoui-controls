@@ -2,6 +2,16 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## Unreleased
+
+### Changed
+
+- With `icons_only`, a sidebar group's heading is as tall as a row, and at least 24 points before `scale`, its chevron in its middle. It was 19 points between rows of 28.
+
+### Fixed
+
+- A toast that waits for room shows once it fits as the window widens, an inset at a side goes, or the text or `scale` gets smaller. It kept the height it was first measured at, and could stay hidden and unsaid. With Reduce Motion, so could one behind a toast that got shorter.
+
 ## 0.22.0
 
 Built on nanoui 0.16.0, as 0.21.0 is.
