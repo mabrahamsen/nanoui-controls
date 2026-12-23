@@ -97,11 +97,11 @@ pub const Pulls = struct {
         {
             const bar = ui.div(c).row().wFull().itemsCenter().gap(16);
             defer bar.end();
-            _ = ui.checkbox(c, "Grouped", &p.grouped);
-            _ = ui.checkbox(c, "Cards", &p.cards);
-            _ = ui.checkbox(c, "Two lines", &p.two_lines);
-            _ = ui.checkbox(c, "One-row groups", &p.singles);
-            _ = ui.checkbox(c, "Own headings", &p.own_headings);
+            _ = controls.checkbox(c, "Grouped", &p.grouped, .{});
+            _ = controls.checkbox(c, "Cards", &p.cards, .{});
+            _ = controls.checkbox(c, "Two lines", &p.two_lines, .{});
+            _ = controls.checkbox(c, "One-row groups", &p.singles, .{});
+            _ = controls.checkbox(c, "Own headings", &p.own_headings, .{});
         }
         p.arrive(c);
 

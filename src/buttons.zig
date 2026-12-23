@@ -138,7 +138,7 @@ pub fn iconButton(c: *ui.Context, icon: []const u8, opts: Options) ui.Interactio
 /// `fill`, made to read under `words` (`parts.readableFill`), under the
 /// pointer (`hover`) and pressed (`press`), 0 to 1 each, moved further
 /// away from them.
-fn away(fill: ui.Color, words: ui.Color, hover: f32, press: f32) ui.Color {
+pub fn away(fill: ui.Color, words: ui.Color, hover: f32, press: f32) ui.Color {
     const to: ui.Color = if (parts.contrast(words, .black) > parts.contrast(words, .white)) .black else .white;
     return parts.readableFill(fill, words).mix(to, hover * 0.06 + press * 0.12);
 }

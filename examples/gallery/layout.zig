@@ -117,7 +117,7 @@ pub const Layout = struct {
             defer bar.end();
             ui.textf(c, .{ .size = controls.custom.textSize(.sm), .color = t.muted }, "Cell width {d:.0}", .{l.cell});
             _ = ui.slider(c, &l.cell, .{ .min = 110, .max = 240, .label = "Cell width", .width = .{ .px = 160 } });
-            _ = ui.toggle(c, "Stretch to fill", &l.fill);
+            _ = controls.toggle(c, "Stretch to fill", &l.fill, .{});
         }
         var f = controls.flow(c, @round(l.cell), .{ .gap = 10, .fill = l.fill });
         defer f.end();

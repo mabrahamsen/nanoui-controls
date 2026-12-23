@@ -127,7 +127,8 @@ pub fn inked(c: *ui.Context, label: []const u8, opts: Options, given: ?ui.Color)
     // The label in a box of its own, which a screen reader hears: the pill
     // isn't one element, so a button in it is still reached.
     const text = ui.div(c).row();
-    const style: ui.TextStyle = .{ .size = l.text, .weight = opts.weight, .mono = opts.mono, .color = ink, .truncate = if (opts.max_width != null) .ellipsis else .none };
+    var style = labelStyle(opts, l);
+    style.color = ink;
     ui.text(c, label, style);
     text.end();
     ui.access.describe(c, text.index, .{ .role = .static_text, .label = if (opts.value_text.len > 0) opts.value_text else label, .hint = opts.tooltip });
@@ -137,6 +138,28 @@ pub fn inked(c: *ui.Context, label: []const u8, opts: Options, given: ?ui.Color)
     const tip = if (cut and opts.tooltip.len > 0) c.print("{s} — {s}", .{ label, opts.tooltip }) else if (cut) label else opts.tooltip;
     if (tip.len > 0) tips.show(c, parts.still(c, p), tip, .{});
     return p;
+}
+
+fn labelStyle(opts: Options, l: Lengths) ui.TextStyle {
+    return .{ .size = l.text, .weight = opts.weight, .mono = opts.mono, .truncate = if (opts.max_width != null) .ellipsis else .none };
+}
+
+/// How wide `pill` lays out `label` with `opts`, in points: for a row of
+/// them that wraps, or shows as many as fit, before it is drawn.
+pub fn pillWidth(c: *ui.Context, label: []const u8, opts: Options) f32 {
+    const k = opts.scale;
+    const l = lengths(opts);
+    var w = measure.textWidth(c, label, labelStyle(opts, l)) + 2 * l.px * k;
+    switch (opts.lead) {
+        .none => {},
+        .dot => w += (l.dot + l.gap) * k,
+        .icon => |i| w += measure.iconWidth(c, i.name, l.icon * k, .regular) + l.gap * k,
+    }
+    if (opts.max_width) |mw| w = @min(w, mw * k);
+    if (opts.height) |h| if (opts.shape == .box) {
+        w = @max(w, h * k);
+    };
+    return w;
 }
 
 /// A pill's lengths, in points before `scale`.

@@ -32,7 +32,9 @@ pub fn nameControl(c: *ui.Context, label_box: u32, text: []const u8, err: []cons
             else => {},
         }
         const field = it.role == .text_field;
-        const own = if (it.label.len > 0 or field) it.label else ui.access.textOf(c, c.alloc(), it.node_index) catch return;
+        // A ✓ is a checkbox's state, not its name.
+        const turned = it.role == .checkbox or it.role == .switch_toggle;
+        const own = if (it.label.len > 0 or field or turned) it.label else ui.access.textOf(c, c.alloc(), it.node_index) catch return;
         if (names and (own.len == 0 or field)) {
             const kept = if (std.ascii.eqlIgnoreCase(own, text)) "" else own;
             it.hint = parts.both(c, kept, if (it.hint.len > 0) it.hint else label.hint);

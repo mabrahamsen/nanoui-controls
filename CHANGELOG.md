@@ -4,6 +4,11 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ## Unreleased
 
+### Added
+
+- `checkbox` and `toggle`, a switch, in the controls' look. Either can be `disabled`, with a `tooltip` that says why, and a checkbox over others can be `mixed`. A form's row names one without a title. The edge and the knob stand out at 3:1 from what is behind them.
+- `pillWidth(c, label, opts)` is how wide a pill lays out, before it is drawn.
+
 ### Changed
 
 - With `icons_only`, a sidebar group's heading is as tall as a row, and at least 24 points before `scale`, its chevron in its middle. It was 19 points between rows of 28.

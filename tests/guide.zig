@@ -27,6 +27,33 @@ const Buttons1 = struct {
     }
 };
 
+const Checkbox1 = struct {
+    const ui = @import("nanoui").ui;
+    const controls = @import("nanoui_controls");
+    const State = struct {
+        hidden: bool = false,
+        wifi: bool = false,
+        has_radio: bool = false,
+        fn save(_: *@This()) void {}
+    };
+    const Folder = struct { on: bool };
+    fn frame(c: *ui.Context, s: *State, folders: []Folder, on: usize) void {
+        // guide: docs/checkbox.md 1
+        if (controls.checkbox(c, "Back up hidden files", &s.hidden, .{})) s.save();
+        _ = controls.toggle(c, "Wi-Fi", &s.wifi, .{
+            .disabled = !s.has_radio,
+            .tooltip = if (s.has_radio) "" else "This computer has no radio",
+        });
+        // end
+        // guide: docs/checkbox.md 2
+        var all = on == folders.len;
+        if (controls.checkbox(c, "Every folder", &all, .{ .mixed = on > 0 and !all })) {
+            for (folders) |*f| f.on = all;
+        }
+        // end
+    }
+};
+
 const Callout1 = struct {
     const ui = @import("nanoui").ui;
     const controls = @import("nanoui_controls");
@@ -814,5 +841,5 @@ test "every example on the pages is the one compiled here" {
             }
         }
     }
-    try std.testing.expect(examples_seen >= 43);
+    try std.testing.expect(examples_seen >= 45);
 }

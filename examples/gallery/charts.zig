@@ -105,10 +105,10 @@ pub const Monitor = struct {
         {
             const bar = page.row(c);
             defer bar.end();
-            _ = ui.toggle(c, "Running", &m.running);
-            _ = ui.toggle(c, "Heat", &m.heat);
-            _ = ui.toggle(c, "Glow", &m.glow);
-            _ = ui.toggle(c, "Fade", &m.fade);
+            _ = controls.toggle(c, "Running", &m.running, .{});
+            _ = controls.toggle(c, "Heat", &m.heat, .{});
+            _ = controls.toggle(c, "Glow", &m.glow, .{});
+            _ = controls.toggle(c, "Fade", &m.fade, .{});
             ui.textf(c, .{ .size = controls.custom.textSize(.sm), .color = t.muted }, "Segments {d}", .{@as(u32, @intFromFloat(m.segments))});
             _ = ui.slider(c, &m.segments, .{ .min = 4, .max = 48, .label = "Segments", .width = .{ .px = 140 } });
         }

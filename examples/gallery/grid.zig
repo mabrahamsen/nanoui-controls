@@ -130,11 +130,11 @@ pub const Browser = struct {
         {
             const bar = ui.div(c).row().wFull().itemsCenter().gap(12);
             defer bar.end();
-            _ = ui.checkbox(c, "Striped", &b.striped);
-            _ = ui.checkbox(c, "Kind", &b.show_kind);
-            if (ui.checkbox(c, "Load as it scrolls", &b.loading)) b.arrives = @splat(0);
-            _ = ui.checkbox(c, "Sideways", &b.sideways);
-            _ = ui.checkbox(c, "Lines", &b.lines);
+            _ = controls.checkbox(c, "Striped", &b.striped, .{});
+            _ = controls.checkbox(c, "Kind", &b.show_kind, .{});
+            if (controls.checkbox(c, "Load as it scrolls", &b.loading, .{})) b.arrives = @splat(0);
+            _ = controls.checkbox(c, "Sideways", &b.sideways, .{});
+            _ = controls.checkbox(c, "Lines", &b.lines, .{});
             ui.spacer(c);
             if (controls.button(c, "Fit columns", .{ .size = .sm }).clicked) b.fit = true;
             if (controls.button(c, "Reset widths", .{ .size = .sm }).clicked) b.reset = true;
