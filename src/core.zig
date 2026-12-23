@@ -4,9 +4,10 @@
 //! of these shows here, and the list is what to ask nanoui for: a
 //! description given again, moving the keyboard without spending the
 //! frame's keys, whether the keyboard is in use, the stops for Tab, a box's
-//! children, what is to be announced, a key and typing taken, an input
-//! method's text and a command taken from the typing, the hand for one
-//! box, reduced motion read once.
+//! children, what is to be announced, a key and typing taken, a shortcut
+//! taken without the typing beside it, an input method's text and a
+//! command taken from the typing, the hand for one box, reduced motion read
+//! once.
 //! Not a control of its own.
 const std = @import("std");
 const nanoui = @import("nanoui");
@@ -122,6 +123,17 @@ pub fn takeKey(c: *ui.Context) void {
 /// answered as the key it is.
 pub fn setKey(c: *ui.Context, key: Key) void {
     c.input.key = key;
+}
+
+/// Takes the shortcut `s`, when it is the one offered, as `c.shortcut`
+/// does, but leaves what was typed in the same frame: nanoui spends that
+/// with the shortcut, and letters that came with Return are still the
+/// query's. The shortcut's own key goes, as nanoui takes it.
+pub fn takeShortcut(c: *ui.Context, s: ui.Shortcut) bool {
+    const chars = c.input.chars;
+    if (!c.shortcut(s)) return false;
+    c.input.chars = chars;
+    return true;
 }
 
 /// Takes the characters typed this frame, so nothing built after sees

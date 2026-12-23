@@ -331,3 +331,28 @@ test "with spelling, a misspelled word is marked; without, or in a secret, none 
     t.settle(1);
     try std.testing.expectEqual(@as(usize, 1), misspelled(&t));
 }
+
+test "a secret hidden while an input method composes loses the draft, and takes no other" {
+    var x: Secret = .{ .shown = true };
+    defer x.buf.deinit();
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Secret.view), .{ .width = 520, .height = 80 });
+    defer t.deinit();
+    x.buf.focus();
+    t.settle(1);
+    t.typeText("ab");
+    t.textOps(&.{.{ .set_marked = .{ .text = "に", .sel_start = 3, .sel_len = 0 } }});
+    try std.testing.expectEqualStrings("abに", x.buf.text());
+    // A click on the eye leaves the keyboard, and the draft, in the field.
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    for (try elements(&t, &arena)) |e| if (std.mem.eql(u8, e.label, "Hide")) {
+        t.click(e.rect.x + e.rect.w / 2, e.rect.y + e.rect.h / 2);
+        break;
+    };
+    t.settle(1);
+    try std.testing.expect(!x.shown);
+    try std.testing.expectEqualStrings("ab", x.buf.text());
+    t.textOps(&.{.{ .set_marked = .{ .text = "に", .sel_start = 3, .sel_len = 0 } }});
+    try std.testing.expectEqualStrings("ab", x.buf.text());
+}

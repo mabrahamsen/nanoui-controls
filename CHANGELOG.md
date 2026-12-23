@@ -2,6 +2,19 @@
 
 The version is in `build.zig.zon`. While it is 0.x, a minor release may change the API and a patch release won't, as nanoui's own releases go.
 
+## 0.23.1
+
+Built on nanoui 0.16.1, which an app using these controls must pin too.
+
+### Changed
+
+- The guide shows a toast's Undo in the Edit menu too, with nanoui's new `c.offerUndo` (`docs/toasts.md`). The gallery's Feedback view does it.
+
+### Fixed
+
+- In an `inputBox` with `shown`, a click on the eye while an input method composes takes its unfinished draft out of the secret, and a hidden secret takes no draft. Before, the draft stayed in it as text.
+- A field that hands the keyboard to an `inputBox` or a `chipInput` drawn after it keeps the key and the typing that did it to itself. Both read them before: a digit was typed into both, and Backspace took the last chip.
+
 ## 0.23.0
 
 Built on nanoui 0.16.0, as 0.22.0 is.

@@ -19,7 +19,7 @@ pub fn keys(c: *ui.Context, query: u64) ?Intent {
     if (c.input.shortcut) |s| {
         const plain: ui.Shortcut = .{ .key = s.key };
         if (std.meta.eql(s.native(), plain.native())) if (ofShortcut(s.key)) |intent| {
-            _ = c.shortcut(plain);
+            _ = core.takeShortcut(c, plain);
             return intent;
         };
     }

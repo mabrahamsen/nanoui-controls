@@ -288,6 +288,22 @@ test "letters and Return in one frame choose from what the letters find" {
     try testing.expectEqual(@as(?usize, 3), x.chosen);
 }
 
+test "letters typed in the frame of a page key or Tab reach the query" {
+    for ([_]u21{ ui.Shortcut.page_down, ui.Shortcut.tab }) |key| {
+        var x: App = .{};
+        defer x.palette.deinit();
+        var t: ui.Tester = undefined;
+        try start(&t, &x);
+        defer t.deinit();
+        x.palette.show();
+        t.settle(1);
+        t.ctx.input.chars = "rel";
+        try testing.expect(t.shortcut(.{ .key = key }));
+        try testing.expectEqualStrings("rel", x.palette.query.text());
+        try testing.expect(inQuery(&x, &t));
+    }
+}
+
 test "while an input method composes, Return, Escape, Up and Down are its own" {
     const items = [_]Item{ .{ .title = "日本語の資料" }, .{ .title = "Notes" } };
     var x: App = .{ .items = &items };

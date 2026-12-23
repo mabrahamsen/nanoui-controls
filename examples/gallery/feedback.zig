@@ -1,10 +1,11 @@
 //! The gallery's Feedback view: what the controls say while something
 //! happens. Its buttons raise toasts in the corner: "Delete a run" one
-//! with Undo and a bar for how long it stays, "Back up now" one that
-//! fails and stays until it is closed, and "Save" one that, pressed
-//! twice, shows once. A footer's height is kept clear of them, so "Save
-//! schedule", which fails, can be pressed again. Spinners turn at a few sizes. "Upload" counts the
-//! files with a bar that doesn't know how far along it is, then fills
+//! with Undo and a bar for how long it stays (the Edit menu's Undo, or
+//! ⌘Z, does the same, and still does once the toast has gone), "Back up
+//! now" one that fails and stays until it is closed, and "Save" one that,
+//! pressed twice, shows once. A footer's height is kept clear of them, so
+//! "Save schedule", which fails, can be pressed again. Spinners turn at a
+//! few sizes. "Upload" counts the files with a bar that doesn't know how far along it is, then fills
 //! one that does; a check of the repository runs on without knowing.
 //! Placeholders stand in for the snapshots while they load, again on
 //! "Load again". Rest the pointer on the buttons and the pill for their
@@ -19,7 +20,11 @@ const format = controls.format;
 
 pub const Feedback = struct {
     toasts: controls.Toasts = .{},
-    undone: usize = 0,
+    /// The runs in the Trash, those put back that Redo moves there again,
+    /// and the toast that says so.
+    trashed: usize = 0,
+    put_back: usize = 0,
+    trash_toast: u32 = 0,
     /// When the upload started, or null before it is pressed.
     upload_at: ?f64 = null,
     /// When the snapshots began to load, or null before the view is
@@ -62,9 +67,31 @@ pub const Feedback = struct {
         // The toasts stay over the footer, so one that stays leaves its
         // buttons to click.
         const footer_height = x.footer(c);
-        if (controls.toasts(c, &x.toasts, .{ .insets = .{ .bottom = footer_height } })) |hit| if (hit.tag == undo_tag) {
-            x.undone += 1;
-        };
+        if (controls.toasts(c, &x.toasts, .{ .insets = .{ .bottom = footer_height } })) |hit| if (hit.tag == undo_tag) x.undo();
+        // After what else in the view takes keys: the menu's steps.
+        c.offerUndo(.{
+            .undo = if (x.trashed > 0) "Delete Run" else null,
+            .redo = if (x.put_back > 0) "Delete Run" else null,
+        });
+        if (x.trashed > 0 and c.shortcut(ui.undoShortcut(.undo))) x.undo();
+        if (x.put_back > 0 and c.shortcut(ui.undoShortcut(.redo))) {
+            x.put_back -= 1;
+            x.trash();
+        }
+    }
+
+    /// Moves a run to the Trash, and says so.
+    fn trash(x: *Feedback) void {
+        x.trashed += 1;
+        x.trash_toast = x.toasts.show("Moved a run to the Trash.", .{ .action = "Undo", .tag = undo_tag, .time_bar = true });
+    }
+
+    /// Puts the last run back, from the toast or the menu.
+    fn undo(x: *Feedback) void {
+        if (x.trashed == 0) return;
+        x.trashed -= 1;
+        x.put_back += 1;
+        x.toasts.close(x.trash_toast);
     }
 
     pub fn deinit(_: *Feedback) void {}
@@ -88,10 +115,13 @@ pub const Feedback = struct {
         defer s.end();
         const row = page.row(c);
         defer row.end();
-        if (controls.button(c, "Delete a run", .{ .size = .sm, .icon = "trash" }).clicked) _ = x.toasts.show("Moved a run to the Trash.", .{ .action = "Undo", .tag = undo_tag, .time_bar = true });
+        if (controls.button(c, "Delete a run", .{ .size = .sm, .icon = "trash" }).clicked) {
+            x.put_back = 0;
+            x.trash();
+        }
         if (controls.button(c, "Back up now", .{ .size = .sm }).clicked) _ = x.toasts.show("The repository is locked by another client.", .{ .status = .danger, .title = "Backup failed", .seconds = 0 });
         if (controls.button(c, "Save", .{ .size = .sm }).clicked) _ = x.toasts.show("Saved.", .{ .status = .success });
-        if (x.undone > 0) ui.text(c, c.print("Undone {d} time{s}.", .{ x.undone, if (x.undone == 1) "" else "s" }), .{ .size = 12, .color = t.muted });
+        if (x.trashed > 0) ui.text(c, c.print("{d} run{s} in the Trash.", .{ x.trashed, if (x.trashed == 1) "" else "s" }), .{ .size = 12, .color = t.muted });
     }
 
     fn spinners(c: *ui.Context) void {

@@ -1,6 +1,7 @@
 //! The chips' tests: typing chips, separators, pasting, Enter, Backspace,
 //! a × clicked and pressed, chips that don't read and inherited ones,
-//! wrapping, a disabled input, and a chip turned on and off.
+//! wrapping, a disabled input, a key that brings the keyboard, and a chip
+//! turned on and off.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
@@ -528,4 +529,41 @@ test "a separator an input method replaces makes no chip, and one it cancels non
     t.frame();
     try std.testing.expectEqual(@as(usize, 1), x.chips.items.len);
     try std.testing.expectEqualStrings("", x.buf.text());
+}
+
+test "a key that hands the keyboard from a field to a chip input is the field's alone" {
+    // A code of two digits, and the times after it: a digit that fills it,
+    // or Backspace that empties it, goes on to the times.
+    const Pane = struct {
+        code: ui.TextBuffer = .{},
+        times: Times = .{},
+        fn view(x: *@This(), c: *ui.Context) void {
+            const col = ui.div(c).column().w(400).gap(8);
+            defer col.end();
+            const r = @import("input_box.zig").inputBox(c, &x.code, .{ .label = "Code" });
+            if (r.field.changed or r.field.submitted) x.times.buf.focus();
+            x.times.view(c);
+        }
+    };
+    const a = std.testing.allocator;
+    var x: Pane = .{};
+    defer x.code.deinit();
+    defer x.times.deinit();
+    try x.times.chips.append(a, try a.dupe(u8, "9:00"));
+    try x.times.invalid.append(a, false);
+    var t: ui.Tester = undefined;
+    try t.init(a, .init(&x, Pane.view), .{ .width = 420, .height = 160 });
+    defer t.deinit();
+    t.settle(1);
+    x.code.focus();
+    t.settle(1);
+    t.typeText("1");
+    try std.testing.expectEqualStrings("1", x.code.text());
+    try std.testing.expectEqualStrings("", x.times.buf.text());
+    try std.testing.expect(x.times.focused);
+    x.code.focus();
+    t.settle(1);
+    t.key(.backspace);
+    try std.testing.expectEqualStrings("", x.code.text());
+    try std.testing.expectEqual(@as(usize, 1), x.times.chips.items.len);
 }

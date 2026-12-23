@@ -430,3 +430,35 @@ test "what is to be announced is what was given last, cut to the room nanoui has
     try std.testing.expect(x.first and x.last);
     try std.testing.expectEqual(@as(usize, core.announcement_room), x.cut);
 }
+
+test "a shortcut taken leaves the typing that came with it, and takes its key" {
+    const T = struct {
+        want: ui.Shortcut = .{ .key = ui.Shortcut.enter },
+        taken: bool = false,
+        key: ?core.Key = null,
+        chars: [8]u8 = undefined,
+        len: usize = 0,
+        fn view(x: *@This(), c: *ui.Context) void {
+            if (c.input.shortcut == null) return;
+            x.taken = core.takeShortcut(c, x.want);
+            x.key = c.input.key;
+            x.len = c.input.chars.len;
+            @memcpy(x.chars[0..x.len], c.input.chars);
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 200, .height = 80 });
+    defer t.deinit();
+    t.ctx.input.chars = "rel";
+    t.ctx.input.key = .enter;
+    try std.testing.expect(t.shortcut(x.want));
+    try std.testing.expect(x.taken and x.key == null);
+    try std.testing.expectEqualStrings("rel", x.chars[0..x.len]);
+    // Another's is left as it came.
+    t.ctx.input.chars = "a";
+    t.ctx.input.key = .down;
+    try std.testing.expect(!t.shortcut(.{ .key = ui.Shortcut.down }));
+    try std.testing.expect(!x.taken and x.key == .down);
+    try std.testing.expectEqualStrings("a", x.chars[0..x.len]);
+}

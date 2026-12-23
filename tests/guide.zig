@@ -662,6 +662,31 @@ const Toasts2 = struct {
     }
 };
 
+const Toasts3 = struct {
+    const ui = @import("nanoui").ui;
+    const controls = @import("nanoui_controls");
+    const undo = 1;
+    const State = struct {
+        toasts: controls.Toasts = .{},
+        deleted: bool = false,
+        toast: u32 = 0,
+        fn canRestore(s: *const @This()) bool {
+            return s.deleted;
+        }
+        fn restore(s: *@This()) void {
+            s.deleted = false;
+            s.toasts.close(s.toast);
+        }
+    };
+    fn frame(c: *ui.Context, s: *State) void {
+        // guide: docs/toasts.md 3
+        if (controls.toasts(c, &s.toasts, .{})) |hit| if (hit.tag == undo) s.restore();
+        c.offerUndo(.{ .undo = if (s.canRestore()) "Delete File" else null });
+        if (s.canRestore() and c.shortcut(ui.undoShortcut(.undo))) s.restore();
+        // end
+    }
+};
+
 // guide: README.md 2
 const Readme2 = struct {
     const ui = @import("nanoui").ui;
@@ -692,7 +717,7 @@ const examples = .{
     Keyboard.setUp,      Keyboard.frame,         Notice1.frame,             Pager1.frame,     Panel1.frame,
     Pill1.frame,         Shape1.setUp,           Sidebar1.frame,            Sidebar2.frame,   Format1.frame,
     Splitter1.frame,     Surface1.frame,         Swatches1.frame,           Theme1.frame,     Toasts1.frame,
-    Toasts2.frame,       Readme2.frame,          Charts.plot,
+    Toasts2.frame,       Toasts3.frame,          Readme2.frame,             Charts.plot,
 };
 
 test "every example compiles" {
