@@ -130,7 +130,7 @@ pub fn keysOf(c: *ui.Context, keys: []const Key) void {
         S.backspace => .backspace,
         else => return,
     };
-    if (std.mem.indexOfScalar(Key, keys, key) == null or !c.shortcut(s)) return;
+    if (std.mem.indexOfScalar(Key, keys, key) == null or !core.takeShortcut(c, s)) return;
     core.setKey(c, key);
 }
 

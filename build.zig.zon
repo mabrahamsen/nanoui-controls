@@ -1,13 +1,13 @@
 .{
     .name = .nanoui_controls,
-    .version = "0.23.0",
+    .version = "0.23.1",
     .fingerprint = 0x573c19433a205e58,
     .minimum_zig_version = "0.17.1",
     .dependencies = .{
         // The latest nanoui release: an app using these controls pins the same one.
         .nanoui = .{
-            .url = "git+https://github.com/justrach/nanoui?ref=v0.16.0#d339976462136a8d54f9e9571abfe39cbc77b184",
-            .hash = "nanoui-0.16.0-we0KMWrpgwDiw8oghJNj2vS6i2lD5kCNRR0K-KYKTbl3",
+            .url = "git+https://github.com/justrach/nanoui?ref=v0.16.1#43c4c00452ef8d404c4616294339558087853155",
+            .hash = "nanoui-0.16.1-we0KMXpijQBNaTxL7z_CV4m-rbG9RmCz_3OerDnH93mZ",
         },
     },
     .paths = .{ "build.zig", "build.zig.zon", "src", "README.md", "docs", "CHANGELOG.md", "LICENSE" },

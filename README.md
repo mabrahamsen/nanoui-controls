@@ -47,7 +47,7 @@ Controls for [nanoui](https://github.com/justrach/nanoui) apps, built on nanoui'
 | | Version |
 |---|---|
 | Zig | 0.17.1 or later |
-| nanoui | 0.16.0 |
+| nanoui | 0.16.1 |
 
 The app must pin the same nanoui release as this library, and hand the library its own nanoui module (below), so both share one copy of nanoui. Otherwise nanoui's types don't match and the build fails: with another release, or with the same one made with options of the app's own (`portable`, `webview2`).
 
@@ -56,7 +56,7 @@ The app must pin the same nanoui release as this library, and hand the library i
 Add the library to the app's `build.zig.zon`:
 
 ```sh
-zig fetch --save "git+https://github.com/mabrahamsen/nanoui-controls?ref=v0.23.0"
+zig fetch --save "git+https://github.com/mabrahamsen/nanoui-controls?ref=v0.23.1"
 ```
 
 Then import its module next to nanoui's in `build.zig`:

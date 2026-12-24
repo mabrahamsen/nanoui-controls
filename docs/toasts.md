@@ -26,3 +26,15 @@ if (controls.toasts(c, &s.toasts, .{ .insets = .{ .bottom = footer_height } })) 
 ```
 
 They are in points as the frame lays them out, so a height measured from the footer's own box goes in as it is, and follows the footer as its buttons wrap; `scale` doesn't multiply them. The stack keeps within what is left, and a toast that doesn't fit there waits.
+
+## With Undo in the Edit menu
+
+A toast's Undo goes when the toast does. The Edit menu's can stay: say each frame what it would undo with nanoui's `c.offerUndo`, and take ⌘Z (Ctrl+Z off the Mac), which choosing it sends the view. The item then reads "Undo Delete File", and `null` disables it:
+
+```zig
+if (controls.toasts(c, &s.toasts, .{})) |hit| if (hit.tag == undo) s.restore();
+c.offerUndo(.{ .undo = if (s.canRestore()) "Delete File" else null });
+if (s.canRestore() and c.shortcut(ui.undoShortcut(.undo))) s.restore();
+```
+
+`restore` also closes the toast, with `close(id)`, so it doesn't offer what is already undone. While a text field has the keyboard, the menu and the key are its own typing's. The items are the Mac's menu bar's; elsewhere the key does the same.
