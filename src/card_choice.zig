@@ -22,7 +22,6 @@ const ui = nanoui.ui;
 const core = @import("core.zig");
 const theme = @import("theme.zig");
 const focus = @import("focus.zig");
-const parts = @import("parts.zig");
 const surface = @import("surface.zig");
 const Surface = surface.Surface;
 const flow_mod = @import("flow.zig");
@@ -138,7 +137,7 @@ pub const CardChoice = struct {
         // first that can be chosen.
         const keys_on = cc.index.get() orelse cc.seek(null, 1);
         if (focus.showRing(c, cc.own.focused) and keys_on == i) card = card.border(focus.ring(c)).borderW(@max(2, focus.ringWidth(c)));
-        var it = if (off) parts.still(c, card) else card.interaction();
+        var it = if (off) focus.disabled(c, card.index) else card.interaction();
         // A screen reader's press on the card at the keys is a click.
         if (cc.own.focused and keys_on == i and cc.own.clicked) it.clicked = true;
         if (it.hovered and !off and !on) core.hand(c, true);

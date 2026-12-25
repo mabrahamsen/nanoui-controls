@@ -19,7 +19,6 @@ const theme = @import("theme.zig");
 const design = @import("design.zig");
 const tips = @import("tooltip.zig");
 const focus = @import("focus.zig");
-const parts = @import("parts.zig");
 const flow_mod = @import("flow.zig");
 
 pub const Swatch = struct {
@@ -113,8 +112,8 @@ pub fn swatches(c: *ui.Context, colors: []const Swatch, selected: *?usize, opts:
         var dot = ui.div(c).w(d).h(d).roundedFull().bg(sw.color).border(edge);
         if (ringed) dot = dot.borderW(2 * k);
         defer dot.end();
-        var it = if (opts.disabled) parts.still(c, dot) else dot.interaction();
-        if (opts.disabled) it.clicked = false else if (it.hovered) core.hand(c, true);
+        var it = if (opts.disabled) focus.disabled(c, dot.index) else dot.interaction();
+        if (!opts.disabled and it.hovered) core.hand(c, true);
         // The swatch the keys are on; a screen reader's press on it is a
         // click.
         const at_keys = own.focused and (chosen or (none and i == 0));

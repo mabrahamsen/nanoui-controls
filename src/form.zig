@@ -297,7 +297,7 @@ pub const Form = struct {
         ui.key(c, c.print("form-link-{s}", .{opts.key orelse label}));
         var r = f.openRow(true);
         defer r.end();
-        const it = focus.button(c, r.index, !opts.disabled);
+        const it = if (opts.disabled) focus.disabled(c, r.index) else focus.button(c, r.index, true);
         const live = !opts.disabled;
         if (live and it.hovered) core.hand(c, true);
         if (focus.showRing(c, it.focused)) r = r.border(focus.ring(c)).borderW(focus.ringWidth(c)).rounded(shape_mod.corner(@max(0, t.radius - 2)) * k);

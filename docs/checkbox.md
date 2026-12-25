@@ -13,7 +13,7 @@ _ = controls.toggle(c, "Wi-Fi", &s.wifi, .{
 ```
 
 - A click on the box or its title, or Space or Enter once Tab reaches it, turns it. Its ring goes round the box, and shows as [`setFocusRingShows`](keyboard.md) says.
-- `disabled` dims it as it stands: it takes no activation of any kind, and Tab passes it by. Its `tooltip` still shows under the pointer, so it can say why.
+- `disabled` dims it as it stands: it takes no activation of any kind, and Tab passes it by. Its `tooltip` still shows under the pointer, so it can say why. Enabling it while the pointer is down leaves its value alone on release.
 - `tooltip` shows once the pointer rests on it, or the keyboard is on it, and a screen reader hears it as its hint.
 - A screen reader hears a checkbox or a switch, on or off, by its `label`, or else its title. In a [form](form.md)'s row it needs neither: the row's label names it, and the row's error goes in its hint. Anywhere else, one without a title needs a `label`.
 - `size` sets the title on the type scale, or `text_size` in points; the box follows the title, and the whole is as tall as a control of that size. `scale` multiplies its lengths.

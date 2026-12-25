@@ -170,6 +170,32 @@ test "a field composing is told, and an op taken from the typing reaches no fiel
     try std.testing.expectEqualStrings("日ace", x.buf.text());
 }
 
+test "cancelling a press leaves another box's press alone" {
+    const T = struct {
+        clicks: usize = 0,
+        fn view(x: *@This(), c: *ui.Context) void {
+            const row = ui.div(c).row();
+            defer row.end();
+            for (0..2) |i| {
+                const d = ui.div(c).w(40).h(40);
+                const it = d.interaction();
+                d.end();
+                if (i == 1) core.cancelPress(c, it.id);
+                if (it.clicked) x.clicks += 1;
+            }
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 100, .height = 100 });
+    defer t.deinit();
+    t.settle(1);
+    t.click(60, 20);
+    try std.testing.expectEqual(@as(usize, 0), x.clicks);
+    t.click(20, 20);
+    try std.testing.expectEqual(@as(usize, 1), x.clicks);
+}
+
 test "the hand shows over what asks for it" {
     const T = struct {
         fn view(_: *@This(), c: *ui.Context) void {

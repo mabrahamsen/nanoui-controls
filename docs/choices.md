@@ -2,7 +2,7 @@
 
 # Choices
 
-One choice out of a few or several: `segmented` and `tabStrip` among labels, `cardChoice` among what the app draws.
+One choice out of a few or several: `segmented` and `tabStrip` among labels, `cardChoice` among what the app draws. Disabling an option or its whole group cancels a press on it, even if it is enabled again before release.
 
 ## segmented
 
