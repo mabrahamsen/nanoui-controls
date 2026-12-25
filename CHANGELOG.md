@@ -10,6 +10,10 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 - A `barList`'s label or detail cut short shows whole in a tooltip over its row, as a stat's does.
 - A sidebar with nothing selected and a card choice whose card is gone act on the first available entry at the keys. A pager takes the keyboard on a click even with keyboard-only rings.
 
+### Accessibility
+
+- Form errors and required marks, details and groups on a highlighted command, and a bar list's badge labels take a shade that reads on their fills. An explicit `badge_color` stays as given.
+
 ### Fixed
 
 - Even the first toast waits for room between the margins and insets. Scrolling sideways over a toast leaves a grid under it in place.
