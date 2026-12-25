@@ -29,6 +29,7 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 - A form row's label and error go with the field in a `chipInput`, even with chips before it. The first × took the error, and the field could lose the keyboard as chips came and went.
 - An `inputBox` reports `field.caret` at zero when Clear empties its buffer. It gave the position in the old text.
 - A caption's `aside` too long for its line is cut short there, and shows whole in a tooltip. It ran past the line's end, and with `cut` it left the caption's own words no room.
+- Return that opens a command palette leaves it open, and closing it gives the keyboard back even to a control drawn after it. A view can now use `CommandPalette.modal` to keep a screen reader and its presses in the open palette.
 - `format.day` and `format.dayTime` and their buffer versions return `"?"` when either local time is past year 65535. Converting such a time could overflow the year.
 
 ## 0.23.1

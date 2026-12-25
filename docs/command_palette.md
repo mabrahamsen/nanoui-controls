@@ -9,11 +9,15 @@ The caller keeps the palette (`CommandPalette`) and builds its items only while 
 ```zig
 palette: controls.CommandPalette = .{},
 
+const modal = s.palette.modal(c);
+defer modal.end();
 const items: []const controls.CommandPaletteItem = if (s.palette.isShown()) s.paletteItems(c) else &.{};
 if (controls.commandPalette(c, &s.palette, items, .{ .placeholder = "Go to or do…" })) |i| s.run(i);
 ```
 
-Call it once a frame, open or not: it reads its key (`shortcut`) while it is closed. Call it before the app reads its own shortcuts, so its keys are its own while it is open; it is drawn over the window wherever it is called.
+Start `modal(c)` at the beginning of the view, before any controls, and defer its `end()` until the whole view has been drawn. While the palette is open, this keeps a screen reader in the palette and lets it press enabled options. A press meant for the previous view cannot activate a control behind the palette. Without the scope, a control drawn first can already have acted on the press, and one drawn later can still appear in the screen reader's tree.
+
+Call `commandPalette` once a frame, open or closed, in the same place in the layout. It reads its key (`shortcut`) while closed. It can come before or after other controls, and keeps one place among them so they keep their identities as it opens and closes. Call it before the app reads its own shortcuts so the palette gets its keys first.
 
 ## The palette
 
@@ -51,7 +55,7 @@ At most `max_results` (100) are listed, even if the last group only partly fits.
 ## Keys
 
 - **Up** and **Down** move the highlight, passing disabled items, round from one end to the other; **Page Up** and **Page Down** move it by `max_rows` less one. **⌃N** and **⌃P** move it as the Mac's text system sends them.
-- **Enter** chooses the highlighted item; letters and Return in one frame choose from what those letters find. Where the highlighted item goes, is disabled or takes another `id` in the frame Enter comes, Enter chooses nothing, and the next Enter chooses the item the highlight moved to, once it shows.
+- **Enter** chooses the highlighted item. Return that opens the palette, for instance by submitting a field, leaves it open without choosing. With the palette already open, letters and Return in one frame choose from what those letters find. Where the highlighted item goes, is disabled or takes another `id` in the frame Enter comes, Enter chooses nothing, and the next Enter chooses the item the highlight moved to, once it shows.
 - **Escape** closes it.
 - **Tab** and **Shift-Tab** stay in the query, and the keyboard is kept in it while the palette is open, so nothing behind the dimming takes keys.
 - While an input method composes, Return, Escape, Up and Down are its own.

@@ -108,6 +108,8 @@ const Gallery = struct {
     }
 
     fn view(g: *Gallery, c: *ui.Context) void {
+        const modal = g.palette.modal(c);
+        defer modal.end();
         if (c.shortcut(look_mod.key)) g.run(.{ .look = g.theme.look.next() });
         g.theme.apply(c);
         const t = controls.custom.tokens(c);
