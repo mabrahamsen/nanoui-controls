@@ -83,7 +83,7 @@ pub const Typing = struct {
 /// frame's memory: `typing` lives in nanoui's state, which can move.
 pub fn useTyping(c: *ui.Context, focused: bool, typing: *Typing, count: usize) ?[]const u8 {
     const chars = c.input.chars;
-    if (!focused or count == 0 or chars.len == 0 or c.input.cmd or c.input.ctrl) return null;
+    if (!focused or count == 0 or chars.len == 0 or c.input.cmd or c.input.ctrl or c.input.alt) return null;
     if (c.time - typing.at > type_pause) typing.len = 0;
     const n = @min(chars.len, typing.buf.len - typing.len);
     @memcpy(typing.buf[typing.len..][0..n], chars[0..n]);
@@ -91,7 +91,9 @@ pub fn useTyping(c: *ui.Context, focused: bool, typing: *Typing, count: usize) ?
     // A character cut in half where the text is full is dropped.
     while (typing.len > 0 and !std.unicode.utf8ValidateSlice(typing.buf[0..typing.len])) typing.len -= 1;
     typing.at = c.time;
-    return c.alloc().dupe(u8, typing.buf[0..typing.len]) catch null;
+    const text = c.alloc().dupe(u8, typing.buf[0..typing.len]) catch return null;
+    core.takeChars(c);
+    return text;
 }
 
 /// Backspace or Cmd+Up (Alt+Up off the Mac), and Escape, while the

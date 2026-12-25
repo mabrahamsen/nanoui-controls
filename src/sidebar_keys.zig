@@ -44,7 +44,6 @@ fn typed(c: *ui.Context, list: anytype, at: ?usize) ?usize {
     const chars = c.input.chars;
     if (chars.len == 0 or (std.mem.eql(u8, chars, " ") and !naming(c))) return null;
     const text = typing_mod.useTyping(c, true, typing(c), list.len) orelse return null;
-    core.takeChars(c);
     // A letter, new or typed again, goes on from the entry at the keys; a
     // name being typed stays on it while it fits.
     const again = letters.repeated(text);

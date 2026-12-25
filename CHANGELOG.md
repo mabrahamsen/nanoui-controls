@@ -6,6 +6,7 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ### Changed
 
+- A grid takes the characters it reports in `typed`. Enter brings a selection scrolled out of view back to open it, and the loading line leaves the list at its scroll position.
 - A `barList`'s label or detail cut short shows whole in a tooltip over its row, as a stat's does.
 
 ### Fixed
