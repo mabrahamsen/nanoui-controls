@@ -16,6 +16,10 @@ const Names = struct {
     typed: ?[]const u8 = null,
     typed_buf: [32]u8 = undefined,
     field: bool = false,
+    loading: ?g_mod.Loading = null,
+    opened: usize = 0,
+    chars_left: usize = 0,
+    ops_left: usize = 0,
     search: ui.TextBuffer = .{},
     first: usize = 0,
     last: usize = 0,
@@ -40,7 +44,9 @@ const Names = struct {
         const count = words.len + 1000;
         if (!n.started) c.focusNext(false);
         n.started = true;
-        var g = grid(c, &columns, .{ .count = count, .selected = &n.selected });
+        var g = grid(c, &columns, .{ .count = count, .selected = &n.selected, .loading = n.loading });
+        n.chars_left = c.input.chars.len;
+        n.ops_left = c.input.opsFor(c.focusedId()).len;
         if (g.back) n.backs += 1;
         if (g.escaped) n.escapes += 1;
         if (g.typed) |text| {
@@ -55,6 +61,7 @@ const Names = struct {
         n.last = g.last;
         while (g.next()) |row| {
             g.cell();
+            if (row.opened and row.index == n.selected) n.opened += 1;
             ui.text(c, name(c, row.index), .{});
         }
         g.end();
@@ -286,4 +293,48 @@ test "a press on a grid's empty room or its title gives it the keyboard" {
     t.key(.down);
     t.settle(1);
     try std.testing.expectEqual(@as(?usize, 0), w.left);
+}
+
+test "loading keeps the list in place and Enter reveals and opens the selection once" {
+    var n: Names = .{ .selected = 0 };
+    var t: ui.Tester = undefined;
+    try start(&t, &n);
+    defer t.deinit();
+    t.scroll(200, 150, -1300);
+    t.settle(1);
+    const first = n.first;
+    try std.testing.expect(first > 10);
+    n.loading = .{};
+    t.settle(1);
+    try std.testing.expectEqual(first, n.first);
+    n.loading = null;
+    t.settle(1);
+    try std.testing.expectEqual(first, n.first);
+    t.key(.enter);
+    try std.testing.expectEqual(@as(usize, 1), n.opened);
+    t.settle(2);
+    try std.testing.expectEqual(@as(usize, 0), n.first);
+    try std.testing.expectEqual(@as(usize, 1), n.opened);
+    t.key(.enter);
+    try std.testing.expectEqual(@as(usize, 2), n.opened);
+}
+
+test "only the characters used to jump are taken" {
+    var n: Names = .{};
+    var t: ui.Tester = undefined;
+    try start(&t, &n);
+    defer t.deinit();
+    for ([_]struct { cmd: bool = false, ctrl: bool = false, alt: bool = false }{ .{ .cmd = true }, .{ .ctrl = true }, .{ .alt = true } }) |m| {
+        t.setMods(.{ .cmd = m.cmd, .ctrl = m.ctrl, .alt = m.alt });
+        t.typeText("r");
+        try std.testing.expect(n.typed == null);
+        try std.testing.expectEqual(@as(usize, 1), n.chars_left);
+    }
+    t.setMods(.{});
+    t.textOps(&.{.{ .set_marked = .{ .text = "あ", .sel_start = 0, .sel_len = 3 } }});
+    try std.testing.expectEqual(@as(usize, 1), n.ops_left);
+    try std.testing.expect(n.typed == null);
+    t.typeText("r");
+    try std.testing.expectEqualStrings("r", n.typed.?);
+    try std.testing.expectEqual(@as(usize, 0), n.chars_left);
 }

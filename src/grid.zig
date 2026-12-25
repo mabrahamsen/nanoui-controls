@@ -220,7 +220,9 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
     } else {
         // The list's scroll and height as the last frame left them, to
         // page by a view, keep a row in it and say which rows it shows.
-        const id = c.peekId(null);
+        // The loading line can come and go before the list.
+        const list_key = "grid-rows";
+        const id = c.peekId(list_key);
         const view_h = if (c.rects.get(id)) |r| r.h else c.size.h;
         const pad = row_gap * k;
         // With none selected, the keys start at the first row in view.
@@ -240,6 +242,9 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
         if (opts.selected) |s| if (s.* != before) if (s.*) |i| {
             want = i;
         };
+        // Enter must build the row that reports the open, even when a
+        // wheel scroll left the selection outside the list's overscan.
+        if (g.opened) |i| want = i;
         const count: f32 = @floatFromInt(opts.count);
         var offset = ui.scrollOffset(c, id, .y);
         var scroll_to: ?f32 = null;
@@ -252,6 +257,7 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
         offset = std.math.clamp(offset, 0, @max(0, pitch * count - view_h));
         g.first = @min(opts.count, @as(usize, @intFromFloat(@floor(@max(0, offset - pad) / pitch))));
         g.last = @min(opts.count, @as(usize, @intFromFloat(@ceil(@max(0, offset + view_h - pad) / pitch))));
+        ui.key(c, list_key);
         g.list = ui.list(c, .{ .count = opts.count, .row_height = lay_mod.rowHeight(opts) * k, .gap = row_gap * k, .padding = .{ .top = pad, .right = lay_mod.scrollbar_gutter }, .scroll_to = scroll_to });
         sketched = @max(1, @as(usize, @intFromFloat(@ceil(view_h / pitch))));
     }
