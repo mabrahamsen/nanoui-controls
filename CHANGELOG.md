@@ -4,6 +4,10 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ## Unreleased
 
+### Performance
+
+- An empty command palette query groups only as many rows as it lists and counts the rest. Items alike without an `id` keep their own place without searching the other rows again for each one.
+
 ### Changed
 
 - A grid takes the characters it reports in `typed`. Enter brings a selection scrolled out of view back to open it, and the loading line leaves the list at its scroll position.

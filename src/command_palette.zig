@@ -239,15 +239,10 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
     const ids = c.alloc().alloc(u64, listed.rows.len) catch return null;
     const choosable = c.alloc().alloc(u64, listed.rows.len) catch return null;
     var n_choosable: usize = 0;
-    if (std.debug.runtime_safety) checkIds(c, items);
-    for (ids, listed.rows, 0..) |*id, i, r| {
-        id.* = idOf(items[i]);
-        // Two items alike are told apart by their order.
-        if (items[i].id == null) while (std.mem.indexOfScalar(u64, ids[0..r], id.*) != null) {
-            id.* +%= 1;
-        };
+    @import("command_palette_ids.zig").fill(c, items, listed.rows, ids) catch return null;
+    for (ids, listed.rows) |id, i| {
         if (!items[i].disabled) {
-            choosable[n_choosable] = id.*;
+            choosable[n_choosable] = id;
             n_choosable += 1;
         }
     }
@@ -284,7 +279,7 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
     const head_h = @round(text * 2.1) * k;
     const more_h = @round(text * 2) * k;
     const pad = 6 * k;
-    if (listed.rows.len == 0) {
+    if (listed.rows.len == 0 and listed.more == 0) {
         if (listed.typed) {
             const empty = ui.div(c).row().wFull().justifyCenter().py(18 * k);
             defer empty.end();
@@ -408,28 +403,6 @@ fn startsGroup(items: []const Item, rows: []const usize, r: usize) bool {
     const group = items[rows[r]].group;
     if (group.len == 0) return false;
     return r == 0 or !std.mem.eql(u8, items[rows[r - 1]].group, group);
-}
-
-/// An item's id, from its `id` or else its texts: the same item has it
-/// however the list is filtered or ordered.
-fn idOf(item: Item) u64 {
-    if (item.id) |id| return std.hash.Wyhash.hash(0x636d6469, std.mem.asBytes(&id));
-    var h = std.hash.Wyhash.init(0x636d64);
-    h.update(item.group);
-    h.update("\x00");
-    h.update(item.title);
-    h.update("\x00");
-    h.update(item.detail);
-    return h.final();
-}
-
-/// Panics when two items have one `id`.
-fn checkIds(c: *ui.Context, items: []const Item) void {
-    var seen: std.AutoHashMapUnmanaged(u64, usize) = .empty;
-    for (items, 0..) |item, i| if (item.id) |id| {
-        const was = seen.fetchPut(c.alloc(), id, i) catch return;
-        if (was) |w| std.debug.panic("commandPalette: items {d} and {d} have the id {d}", .{ w.value, i, id });
-    };
 }
 
 /// A group's heading over its rows.

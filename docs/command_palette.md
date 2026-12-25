@@ -46,7 +46,7 @@ Each word typed must match somewhere in an item: loosely in its title ("lgn" fin
 
 Spaces alone are nothing typed. With nothing typed, the items are listed in the caller's order under their groups' headings, each group together where its first item is.
 
-At most `max_results` (100) are listed, the rest counted under the list in `more_text` ("{} more"). `empty_text` ("Nothing matches") shows when a query finds nothing.
+At most `max_results` (100) are listed, even if the last group only partly fits. The rest are counted under the list in `more_text` ("{} more"). With `max_results` set to zero only the count of matches is shown, and Enter chooses nothing. `empty_text` ("Nothing matches") shows when a query finds nothing.
 
 ## Keys
 

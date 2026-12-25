@@ -505,3 +505,54 @@ test "commands and an input method's text for another field leave the palette be
     t.textOps(&.{.{ .command = .insert_newline }});
     try testing.expect(x.chosen != null);
 }
+
+test "zero results allowed counts every match and keeps all rows out of reach" {
+    var x: App = .{};
+    x.opts.max_results = 0;
+    defer x.palette.deinit();
+    var t: ui.Tester = undefined;
+    try start(&t, &x);
+    defer t.deinit();
+    x.palette.show();
+    t.settle(1);
+    try testing.expect(t.hasText("6 more"));
+    try expectOptions(&t, "");
+    t.typeText("Reload");
+    try testing.expect(t.hasText("1 more"));
+    try testing.expect(!t.hasText("Nothing matches"));
+    t.key(.down);
+    t.key(.enter);
+    try testing.expect(x.palette.open and x.chosen == null and x.palette.active == null);
+}
+
+test "a partial group with mixed ids keeps the selection safe when the lit row disappears on Enter" {
+    var items = [_]Item{
+        .{ .title = "One", .group = "A" },
+        .{ .title = "Two", .group = "B", .id = 42 },
+        .{ .title = "Four", .group = "B" },
+        .{ .title = "One", .group = "A", .disabled = true },
+        .{ .title = "Three", .group = "C" },
+        .{ .title = "Five", .group = "B" },
+    };
+    var x: App = .{ .items = &items };
+    x.opts.max_results = 4;
+    defer x.palette.deinit();
+    var t: ui.Tester = undefined;
+    try start(&t, &x);
+    defer t.deinit();
+    x.palette.show();
+    t.settle(1);
+    try expectOptions(&t, "[One],One,Two,Four");
+    try testing.expect(t.hasText("2 more"));
+    t.key(.down);
+    try expectOptions(&t, "One,One,[Two],Four");
+    // Remove Two, preserving the order of the remaining items.
+    std.mem.copyForwards(Item, items[1..5], items[2..]);
+    x.items = items[0..5];
+    t.key(.enter);
+    try testing.expect(x.palette.open and x.chosen == null);
+    try expectOptions(&t, "One,One,[Four],Five");
+    try testing.expect(t.hasText("1 more"));
+    t.key(.enter);
+    try testing.expectEqual(@as(?usize, 1), x.chosen);
+}
