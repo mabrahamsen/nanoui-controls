@@ -404,7 +404,7 @@ test "a chip longer than its field is cut short within it, keeps its ×, shows w
     try std.testing.expectEqual(@as(?usize, 0), x.removed);
 }
 
-test "a chip input's label names its field before the first chip and after, and in a form's row goes in its hint until a chip comes first" {
+test "a chip input's label names its field before the first chip and after, and in a form's row goes in its hint" {
     const form = @import("form.zig").form;
     const T = struct {
         buf: ui.TextBuffer = .{},
@@ -445,15 +445,8 @@ test "a chip input's label names its field before the first chip and after, and 
         for (try elements(&t, &arena)) |e| if (e.role == .text_field) {
             field = e;
         };
-        if (chips.len == 0) {
-            try std.testing.expectEqualStrings("Backups", field.?.label);
-            try std.testing.expectEqualStrings("Times", field.?.hint);
-        } else {
-            // A chip's × comes first in the row and has a name of its
-            // own: the row's label is heard on its own, before the chips,
-            // and the field keeps its label.
-            try std.testing.expectEqualStrings("Times", field.?.label);
-        }
+        try std.testing.expectEqualStrings("Backups", field.?.label);
+        try std.testing.expectEqualStrings("Times", field.?.hint);
     }
 }
 

@@ -73,7 +73,7 @@ pub const Options = struct {
 /// What happened this frame: the field's, and the buttons clicked.
 pub const Result = struct {
     /// nanoui's: `changed`, `submitted` (Return), `focused`. A clear is a
-    /// change too.
+    /// change too, with `caret` at zero.
     field: ui.TextFieldResult = .{},
     /// The clear button was pressed, and emptied the buffer: for a caller
     /// that does more on a clear, such as closing a search.
@@ -132,6 +132,7 @@ pub fn inputBox(c: *ui.Context, buffer: *ui.TextBuffer, opts: Options) Result {
         ui.key(c, "input-box-clear");
         if (buttons.iconButton(c, "xmark", .{ .size = .xs, .tooltip = opts.clear_text, .keep_keyboard = true, .scale = k }).clicked) {
             r.cleared = true;
+            r.field.caret = 0;
             if (buffer.text().len > 0) {
                 buffer.clear();
                 r.field.changed = true;
