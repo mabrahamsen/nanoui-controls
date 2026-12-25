@@ -12,6 +12,7 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ### Fixed
 
+- Even the first toast waits for room between the margins and insets. Scrolling sideways over a toast leaves a grid under it in place.
 - A button, switch, option or row disabled at any point in a press needs a fresh click once enabled. Releasing the pointer could activate it even when the press began while it was disabled.
 - A click over a moving progress bar reaches the control around it, as it did with a known value or under Reduce Motion.
 - The point a screen reader chose on an interactive chart without `chosen`, and its tooltip, go once the keyboard, a click or the reader's next step goes to something else. They stayed until the pointer moved over the chart.

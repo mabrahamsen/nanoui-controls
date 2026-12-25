@@ -13,6 +13,19 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 
+/// The topmost box that handles the wheel's x at the pointer, as last
+/// painted. The hit rectangles already take clipping into account.
+pub fn horizontalWheel(c: *const ui.Context, id: u64) bool {
+    var i = c.hits.items.len;
+    while (i > 0) {
+        i -= 1;
+        const hit = c.hits.items[i];
+        if (!hit.rect.contains(c.input.mouse)) continue;
+        if (hit.occlude or hit.wheel or hit.scroll_x) return hit.id == id;
+    }
+    return false;
+}
+
 // The boxes being built (`c.nodes`).
 
 /// The boxes in box `index`, in order: `next` gives each one's index.

@@ -112,6 +112,26 @@ pub const Toast = struct {
 /// text's size and the scale.
 const Fit = struct { w: f32, size: f32, scale: f32 };
 
+/// When even a narrow estimate of the space for the words leaves room
+/// for the first toast, show it straight away. A close fit is measured
+/// by the layout instead. Allow for the buttons, icon and gaps before
+/// wrapping the words, rounding out at each edge.
+fn fitsNow(c: *ui.Context, toast: *const Toast, fit: Fit, room: f32) bool {
+    const k = fit.scale;
+    const button = design.height(.xs) * k;
+    var width = fit.w - 34 * k - button;
+    if (toast.status != .neutral) width -= 24 * k;
+    if (toast.action_len > 0) {
+        const text = design.text(.xs);
+        width -= (10 + 2 * text) * k + measure.textWidth(c, toast.action(), .{ .size = text, .weight = .medium });
+    }
+    width = @floor(width) - 2;
+    if (width <= 0) return false;
+    var h = ui.measureText(c, toast.text(), .{ .size = fit.size, .wrap = true }, width).h;
+    if (toast.title_len > 0) h += 2 * k + ui.measureText(c, toast.title(), .{ .size = fit.size, .weight = .semibold, .wrap = true }, width).h;
+    return @ceil(20 * k + @max(button, 14 * k, h)) + 2 <= room;
+}
+
 /// The toasts shown, oldest first, kept by the app.
 pub const Toasts = struct {
     list: [max]Toast = undefined,
@@ -267,13 +287,11 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
     var full = false;
     const fit: Fit = .{ .w = w, .size = size, .scale = k };
     for (list.list[0..list.n]) |*toast| {
-        // The oldest show first; one that doesn't fit after them waits,
-        // and those after it, its time kept. One after others is measured
-        // first, unseen, and said and timed once it is shown; the first
-        // always fits. One that waits is measured again when what its
-        // height follows has changed.
+        // Check even the oldest. Until it fits none after it can take
+        // its place or be announced.
         if (!toast.shown and !std.meta.eql(toast.fit, fit)) toast.height = 0;
-        if (!full and used > 0 and toast.height > 0 and used + gap + toast.height > room) full = true;
+        const before = if (used > 0) gap else 0;
+        if (w <= 0 or used + before + toast.height > room) full = true;
         if (full) {
             if (toast.leaving) gone = gone orelse toast.id;
             if (toast.ends) |e| toast.left = @floatCast(@max(0, e - c.time));
@@ -287,10 +305,14 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
             }
             continue;
         }
-        const shown = toast.height > 0 or used == 0;
+        const shown = toast.height > 0 or (used == 0 and fitsNow(c, toast, fit, room));
+        if (!shown) {
+            full = true;
+            c.frameIn(0);
+        }
         toast.shown = shown;
         const counted = @max(toast.height, 1);
-        if (shown) used += (if (used > 0) gap else 0) + counted;
+        if (shown) used += before + counted;
         const f: ?ui.motion.Frame = if (shown) ui.motion.present(c, c.print("toast-{d}", .{toast.id}), !toast.leaving, .{
             .initial = from,
             .exit = from,
@@ -322,7 +344,6 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
                 used += @max(s.h, 1) - counted;
             } else {
                 toast.fit = fit;
-                c.animationFrame();
             }
         }
         if (!shown) ui.access.hide(c, box.index);

@@ -290,3 +290,64 @@ test "the toasts shown stay where they are, and take their clicks, while one tha
         try std.testing.expectEqualStrings(long ++ " " ++ long, x.list.list[0].text());
     }
 }
+
+test "even the first toast waits for room, without taking Tab, time or an announcement" {
+    for ([_]toast_mod.Corner{ .top_left, .bottom_right }) |corner| {
+        for ([_]f32{ 0, 4 }) |seconds| {
+            const top = corner == .top_left;
+            var x: Alone = .{ .still = true, .opts = .{ .corner = corner, .insets = if (top) .{ .bottom = 265 } else .{ .top = 265 } } };
+            _ = x.list.show("Failed", .{ .status = .danger, .action = "Undo", .seconds = seconds });
+            var t: ui.Tester = undefined;
+            try t.init(std.testing.allocator, .init(&x, Alone.view), .{ .width = 400, .height = 300 });
+            defer t.deinit();
+            t.settle(1);
+            t.key(.tab);
+            t.advance(8);
+            try std.testing.expectEqual(@as(u64, 0), t.ctx.focusedId());
+            try std.testing.expectEqual(@as(usize, 1), x.list.n);
+            const item = &x.list.list[0];
+            try std.testing.expect(!item.shown and !item.announced and item.ends == null);
+            try std.testing.expectEqual(seconds, item.left);
+            t.resize(400, 420);
+            t.settle(1);
+            try std.testing.expect(item.shown and item.announced);
+            const undo = t.findText("Undo").?;
+            try std.testing.expect(undo.y >= x.opts.insets.top and undo.y + undo.h <= 420 - x.opts.insets.bottom);
+            t.key(.tab);
+            try std.testing.expect(t.ctx.focusedId() != 0);
+            t.key(.enter);
+            t.settle(1);
+            try std.testing.expectEqual(@as(usize, 0), x.list.n);
+        }
+    }
+}
+
+test "a horizontal scroll reaches the grid beside a toast but not through it" {
+    const T = struct {
+        list: Toasts = .{},
+        offset: f32 = 0,
+        fn view(x: *@This(), c: *ui.Context) void {
+            const grids = @import("grid.zig");
+            var g = grids.grid(c, &.{ .{ .title = "A", .width = 300 }, .{ .title = "B", .width = 300 } }, .{ .count = 30, .scroll_x = true });
+            x.offset = g.lay.sx;
+            while (g.next()) |_| {
+                g.cell();
+                g.cell();
+            }
+            g.end();
+            _ = toast_mod.toasts(c, &x.list, .{ .width = 240 });
+        }
+    };
+    var x: T = .{};
+    _ = x.list.show("Failed", .{ .seconds = 0 });
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 400, .height = 300 });
+    defer t.deinit();
+    t.settle(1);
+    const r = t.findText("Failed").?;
+    t.hscroll(r.x + 4, r.y + r.h / 2, -100);
+    try std.testing.expectEqual(@as(f32, 0), x.offset);
+    t.hscroll(40, r.y + r.h / 2, -100);
+    t.settle(1);
+    try std.testing.expectEqual(@as(f32, 100), x.offset);
+}
