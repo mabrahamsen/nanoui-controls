@@ -12,6 +12,59 @@ const Options = grid_mod.Options;
 const keys = @import("grid_keys.zig");
 const lay_mod = @import("grid_layout.zig");
 const groups_mod = @import("grid_groups.zig");
+const core = @import("core.zig");
+
+/// A selection past the rows shown moves back to the last of them. A
+/// caller's key there stays the caller's: no row is selected while it
+/// is hidden, and nothing is chosen.
+pub fn limit(c: *ui.Context, opts: Options) void {
+    const shown = lay_mod.rowsShown(opts);
+    if (opts.selected) |s| if (s.*) |i| if (i >= shown) {
+        if (opts.selected_key != null) {
+            s.* = null;
+        } else {
+            s.* = if (shown > 0) shown - 1 else null;
+            c.changed = true;
+        }
+    };
+}
+
+/// A row held down: which, where the pointer went down, and whether it
+/// has moved far enough to drag. In a keyed grid, the box held down in
+/// the row (the row itself or one of its controls) and the row's key.
+pub const Press = struct {
+    row: ?usize = null,
+    x: f32 = 0,
+    y: f32 = 0,
+    dragging: bool = false,
+    held: u64 = 0,
+    key: u64 = 0,
+};
+
+/// The pointer still names the last painted box on the release frame.
+/// Cancel its press before any control in a moved row can take it.
+pub fn held(c: *ui.Context, opts: Options) Press {
+    if (c.input.pressed or !(c.input.down or c.input.released)) return .{};
+    const press = lay_mod.state(c, Press).*;
+    if (press.held != 0) {
+        const i = press.row.?;
+        if (i >= lay_mod.rowsShown(opts) or opts.keys == null or keyHash(opts.keys.?[i]) != press.key) {
+            core.cancelPress(c, press.held);
+            return .{};
+        }
+    }
+    return press;
+}
+
+/// Keep a held control only while it stays in view. One hidden or
+/// scrolled away needs a fresh press.
+pub fn keepPress(g: *Grid) void {
+    if (g.press.held != 0 and !core.madeId(g.c, g.press.held, g.box.index)) {
+        core.cancelPress(g.c, g.press.held);
+        g.press = .{};
+    }
+    lay_mod.state(g.c, Press).* = g.press;
+}
 
 /// Follows row `i` held down: true once it has moved far enough to
 /// drag, when the row is selected unless it is already.
@@ -56,6 +109,7 @@ pub const Pick = enum { only, toggle, extend };
 /// `i` alone, `i` added or taken away, or every row from the anchor
 /// to `i`.
 pub fn pick(g: *Grid, i: usize, how: Pick) void {
+    if (g.sorting != null) afterSort(g);
     const s = g.opts.selected orelse return;
     s.* = i;
     const m = g.opts.selection orelse return;
@@ -120,7 +174,7 @@ const Over = struct { keys: [6]u64 = @splat(0) };
 const keep_for = 60;
 
 /// A key as the grid keeps it: never 0, which is none.
-fn keyHash(key: []const u8) u64 {
+pub fn keyHash(key: []const u8) u64 {
     return std.hash.Wyhash.hash(0, key) | 1;
 }
 
@@ -137,6 +191,50 @@ fn keysPrint(ks: []const []const u8) u64 {
 fn find(ks: []const []const u8, key: u64) ?usize {
     for (ks, 0..) |x, i| if (keyHash(x) == key) return i;
     return null;
+}
+
+/// Keys that have to follow the caller's in-place sort between `grid`
+/// and the first `next`. Only built on a frame that changed the sort.
+pub const Sorting = struct {
+    selected: u64 = 0,
+    anchor: u64 = 0,
+    marked: std.AutoHashMapUnmanaged(u64, void) = .empty,
+};
+
+/// Keeps the selection as it stands after this frame's keys, even if
+/// the caller changes the rows before drawing them.
+pub fn beforeSort(g: *const Grid) ?Sorting {
+    const ks = g.opts.keys orelse return null;
+    const s = g.opts.selected orelse return null;
+    var old: Sorting = .{};
+    if (s.*) |i| old.selected = keyHash(ks[i]);
+    if (g.anchor) |i| old.anchor = keyHash(ks[i]);
+    if (g.opts.selection) |m| {
+        for (m, ks) |on, key| if (on) {
+            old.marked.put(g.c.alloc(), keyHash(key), {}) catch @panic("grid: out of memory");
+        };
+    }
+    return old;
+}
+
+/// Finds the same rows before the first row is drawn. Sorting changes
+/// the positions, never the choice reported to the caller.
+pub fn afterSort(g: *Grid) void {
+    const old = g.sorting.?;
+    g.sorting = null;
+    const ks = g.opts.keys.?;
+    const s = g.opts.selected.?;
+    if (old.selected != 0) s.* = find(ks, old.selected);
+    if (g.opts.selected_key) |sk| {
+        if (sk.*) |key| g.key_at = rowOf(ks, key, g.key_at);
+        if (g.key_at) |i| s.* = i;
+    }
+    limit(g.c, g.opts);
+    if (old.anchor != 0) g.anchor = find(ks, old.anchor);
+    if (g.opts.selection) |m| {
+        for (m, ks) |*flag, key| flag.* = old.marked.contains(keyHash(key));
+        g.print = keysPrint(ks);
+    }
 }
 
 /// What following the keys found: the key of a selected row that is

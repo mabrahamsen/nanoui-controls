@@ -24,6 +24,8 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 - A button, switch, option or row disabled at any point in a press needs a fresh click once enabled. Releasing the pointer could activate it even when the press began while it was disabled.
 - A click over a moving progress bar reaches the control around it, as it did with a known value or under Reduce Motion.
 - The point a screen reader chose on an interactive chart without `chosen`, and its tooltip, go once the keyboard, a click or the reader's next step goes to something else. They stayed until the pointer moved over the chart.
+- A keyed grid keeps its cells' controls on their rows through a refresh, cancels presses on rows that move or disappear and follows the selection when the caller sorts the rows and keys in place.
+- Tab skips buttons in hidden grid cells. A secondary click on a control in a cell no longer opens the row's menu too.
 - Folding headings with the same title in one form take the keyboard and fold apart. Tab passed the second, and Enter there folded the first.
 - Bars with an automatic scale rise to their peak even when adding one to `min` rounds back to it, as for large byte counts.
 - Interactive lines and trends skip gaps when stepped through or pointed at. A chart marked with the keyboard or a screen reader leaves the tooltip to what the pointer rests on.

@@ -83,6 +83,7 @@ const select = @import("grid_select.zig");
 const options = @import("grid_options.zig");
 const parts = @import("parts.zig");
 const focus = @import("focus.zig");
+const core = @import("core.zig");
 const surface = @import("surface.zig");
 
 // The grid's options and the types they take, in `grid_options.zig`.
@@ -113,9 +114,9 @@ pub const Row = struct {
     /// Double-clicked, or Enter pressed while it is selected: open what
     /// it shows.
     opened: bool = false,
-    /// Right-clicked, or Control-clicked on the Mac: show its context
-    /// menu. It selects the row, unless it is selected already, so the
-    /// menu acts on the selection.
+    /// Right-clicked, or Control-clicked on the Mac, outside any control
+    /// in its cells. Show its menu. It selects the row unless selected
+    /// already, so the menu acts on the selection.
     secondary_clicked: bool = false,
     /// It was held and moved far enough to drag: give `dragOut` what the
     /// drag carries, in this frame.
@@ -162,19 +163,9 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
     const by = select.byKey(c, &opts);
     const followed = select.followKeys(c, opts, by.moved);
     if (opts.keys == null) rows.follow(c, opts);
-    // A selection past the rows shown moves back to the last of them. A
-    // caller's key there stays the caller's: no row is selected while it
-    // is hidden, and nothing is chosen.
     const shown = lay_mod.rowsShown(opts);
-    if (opts.selected) |s| if (s.*) |i| if (i >= shown) {
-        if (opts.selected_key != null) {
-            s.* = null;
-        } else {
-            s.* = if (shown > 0) shown - 1 else null;
-            c.changed = true;
-        }
-    };
-    const press: Press = if (c.input.down) lay_mod.state(c, Press).* else .{};
+    select.limit(c, opts);
+    const press = select.held(c, opts);
     const opening = lay_mod.state(c, rows.Opening).*;
     // Said as it starts loading; after what else is said in the frame,
     // in the next frame if it doesn't fit.
@@ -271,6 +262,7 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
             ui.text(c, text, .{ .size = design.text(.md) - 1, .color = t.muted });
         }
     }
+    if (head.sorted) g.sorting = select.beforeSort(&g);
     return g;
 }
 
@@ -279,10 +271,6 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
 /// columns are scrolled sideways, and whether its loading was said.
 const Kept = struct { anchor: ?usize = null, at: ?u32 = null, jump_to: ?usize = null, sx: f32 = 0, loading: bool = false };
 
-/// A row held down: which, where the pointer went down, and whether it
-/// has moved far enough to drag.
-const Press = struct { row: ?usize = null, x: f32 = 0, y: f32 = 0, dragging: bool = false };
-
 pub const Grid = struct {
     /// The rows in view this frame, from `first` up to but not including
     /// `last`: a caller that loads rows as they come into view fetches
@@ -290,7 +278,7 @@ pub const Grid = struct {
     first: usize = 0,
     last: usize = 0,
     /// The header changed the sort this frame: sort the rows before
-    /// building them.
+    /// building them, and reorder `keys` with them in place.
     sorted: bool,
     /// What has been typed to jump to a row, with this frame's typing;
     /// null when nothing was typed this frame. The caller finds the first
@@ -335,7 +323,7 @@ pub const Grid = struct {
     /// Where Shift-click and Shift with the keys select from, and the row
     /// held down, kept by `end` for the next frame.
     anchor: ?usize,
-    press: Press,
+    press: select.Press,
     /// The rows built; null with `opts.max_rows`, which builds them in
     /// `plain` from `next` up to `rows_end`.
     list: ?ui.ListRows = null,
@@ -359,9 +347,9 @@ pub const Grid = struct {
     cell_box: ?ui.Div = null,
     cell_column: usize = 0,
     column: usize = 0,
-    /// The cell open is a hidden column's, opened by `cell`; and the
-    /// column a heading's title is in, which `cellAt` skips.
-    cell_hidden: bool = false,
+    /// How many stops for Tab came before the hidden cell open now.
+    stops_before_hidden: ?usize = null,
+    /// The column a heading's title is in, which `cellAt` skips.
     title_column: ?usize = null,
     row_hovered: bool = false,
     /// The row being built is the one at the keys, and the color it is
@@ -385,8 +373,12 @@ pub const Grid = struct {
     /// With `opts.selected_key`: the row of the caller's key.
     key_at: ?usize = null,
 
+    /// The selection by key before the caller sorts in this frame.
+    sorting: ?select.Sorting = null,
+
     /// Opens the next row in view, or null when the view is full.
     pub fn next(g: *Grid) ?Row {
+        if (g.sorting != null) select.afterSort(g);
         cells.endRow(g);
         const i = if (g.list) |*l| l.next() orelse return null else blk: {
             if (g.next_row >= g.rows_end) return null;
@@ -398,6 +390,9 @@ pub const Grid = struct {
         const cards = g.opts.row_style == .cards;
         const item: ?groups_mod.Item = if (g.opts.groups) |gs| gs.at(i) else null;
         const is_heading = if (item) |it| it == .heading else false;
+        // Replace the list's positional key, so the row and its controls
+        // keep their identity as the caller moves records.
+        if (g.opts.keys) |ks| ui.keyInt(g.c, select.keyHash(ks[i]));
         // Its cells are placed by the layout, in the columns' order.
         var r = ui.div(g.c).wFull().h(lay_mod.rowHeight(g.opts) * k);
         if (cards) {
@@ -417,6 +412,8 @@ pub const Grid = struct {
         const sel = if (g.opts.selected) |s| s.* else null;
         const at_keys = g.focused and i == (sel orelse g.first);
         if (at_keys and g.pressed and g.opts.clickable) it.clicked = true;
+        // Hover includes a control in the row. Its menu is its own.
+        if (it.secondary_clicked and !core.underPointer(g.c, it.id)) it.secondary_clicked = false;
         if (it.secondary_clicked) {
             // The menu's keys go to the grid, as a click's do.
             if (g.own != 0) g.c.focusId(g.own);
@@ -485,8 +482,8 @@ pub const Grid = struct {
 
     /// Opens the row's next cell, ending the one before: what is drawn
     /// until the next `cell` goes in it. A hidden column's cell isn't
-    /// drawn, but what goes in it still costs its drawing: `cellAt` skips
-    /// it.
+    /// drawn, nor are its controls reached by Tab. The caller still builds
+    /// them. Use `cellAt` to skip them altogether.
     pub const cell = cells.cell;
 
     /// Opens column `i`'s cell, ending the one before, and returns true;
@@ -523,13 +520,14 @@ pub const Grid = struct {
     }
 
     pub fn end(g: *Grid) void {
+        if (g.sorting != null) select.afterSort(g);
         cells.endRow(g);
         if (g.list) |*l| l.end();
         if (g.plain) |p| p.end();
         widths_mod.apply(g);
         if (g.opts.scroll_x and g.lay.maxScroll() > 0) lay_mod.sideBar(g.c, g.opts, &g.lay);
         lay_mod.state(g.c, Kept).* = .{ .anchor = g.anchor, .at = if (g.opts.selected) |s| (if (s.*) |i| std.math.cast(u32, i) else null) else null, .jump_to = g.jump_to, .sx = g.lay.sx, .loading = g.loading_said };
-        lay_mod.state(g.c, Press).* = g.press;
+        select.keepPress(g);
         select.keepKeys(g);
         g.chosen = select.chosen(g);
         if (g.opts.groups) |gs| {
@@ -567,5 +565,6 @@ test {
     _ = @import("grid_key_tests.zig");
     _ = @import("grid_first_tests.zig");
     _ = @import("grid_access_tests.zig");
+    _ = @import("grid_actions_tests.zig");
     _ = @import("grid_sort_keys_tests.zig");
 }

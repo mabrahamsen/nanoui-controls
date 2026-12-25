@@ -531,3 +531,54 @@ test "a shortcut taken leaves the typing that came with it, and takes its key" {
     try std.testing.expect(!x.taken and x.key == .down);
     try std.testing.expectEqualStrings("a", x.chars[0..x.len]);
 }
+
+test "stops in a hidden box can be dropped without losing the stops around it" {
+    const T = struct {
+        ids: [3]u64 = undefined,
+        fn view(x: *@This(), c: *ui.Context) void {
+            for (&x.ids, 0..) |*id, i| {
+                const before = core.stopCount(c);
+                const d = ui.div(c).w(20).h(20);
+                id.* = c.interact(d.index, .{ .focusable = true }).id;
+                d.end();
+                if (i == 1) core.trimStops(c, before);
+            }
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 200, .height = 80 });
+    defer t.deinit();
+    t.settle(1);
+    try std.testing.expectEqualSlices(u64, &.{ x.ids[0], x.ids[2] }, core.stops(&t.ctx));
+}
+
+test "a press on a child is held inside its parent but only the child is directly under the pointer" {
+    const T = struct {
+        child: u64 = 0,
+        held: u64 = 0,
+        outside: u64 = 0,
+        directly: [2]bool = .{ false, false },
+        fn view(x: *@This(), c: *ui.Context) void {
+            const outer = ui.div(c).w(100).h(60);
+            defer outer.end();
+            const parent = outer.interaction();
+            const inner = ui.div(c).w(40).h(40);
+            x.child = inner.interaction().id;
+            inner.end();
+            x.directly = .{ core.underPointer(c, parent.id), core.underPointer(c, x.child) };
+            x.held = core.heldIn(c, outer.index);
+            x.outside = core.heldIn(c, core.nextIndex(c));
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 200, .height = 80 });
+    defer t.deinit();
+    t.settle(1);
+    t.down(20, 20);
+    try std.testing.expectEqual([2]bool{ false, true }, x.directly);
+    try std.testing.expectEqual(x.child, x.held);
+    try std.testing.expectEqual(@as(u64, 0), x.outside);
+    t.up();
+}

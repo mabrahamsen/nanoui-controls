@@ -127,6 +127,28 @@ pub fn stops(c: *const ui.Context) []const u64 {
     return c.last_focusable_ids.items;
 }
 
+/// How many stops for Tab have been made so far in this frame.
+pub fn stopCount(c: *const ui.Context) usize {
+    return c.focusable_ids.items.len;
+}
+
+/// Leaves the stops for Tab made before a hidden box and drops those
+/// inside it. Its children have their own ids, apart from visible ones.
+pub fn trimStops(c: *ui.Context, count: usize) void {
+    c.focusable_ids.shrinkRetainingCapacity(count);
+}
+
+/// Whether the pointer is directly over this box, rather than over
+/// another interactive box inside it.
+pub fn underPointer(c: *const ui.Context, id: u64) bool {
+    return c.hot == id;
+}
+
+/// The box held down, if it was made at `from` or after it.
+pub fn heldIn(c: *const ui.Context, from: u32) u64 {
+    return if (c.active != 0 and madeId(c, c.active, from)) c.active else 0;
+}
+
 /// How many bytes nanoui says after a frame (`ui.access.announce`): a
 /// longer announcement is cut.
 pub const announcement_room = @typeInfo(@FieldType(@FieldType(ui.Context, "access"), "announcement")).array.len;
