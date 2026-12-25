@@ -142,7 +142,7 @@ Rows (`BarListItem`) of a label, a bar across and a figure (`value_text`), the b
 if (controls.barList(c, &folders, .{ .clickable = true })) |i| open(folders[i]);
 ```
 
-- `label_width` and `value_width` are the columns either side of the bars, and `bar_height` the bars' height; labels too long are cut short. The bars scale to `max`, rising to the largest item unless `fixed_max`; a null `max` takes the largest.
+- `label_width` and `value_width` are the columns either side of the bars, and `bar_height` the bars' height; a label or a detail too long for its column is cut short and shows whole in a tooltip. The bars scale to `max`, rising to the largest item unless `fixed_max`; a null `max` takes the largest.
 - An item's `key` keeps its row's keyboard focus and easing on it as the list re-sorts. A clickable row takes Enter or Space.
 - A screen reader hears the rows as a list, named by `label` ("Folders"), each row in it.
 - **Richer rows:** an item can lead with an `icon`, in a slot of its own so labels line up, in its `icon_color`, or a `badge` ("P", "GPU"), a boxed `pill` in `badge_color` or the row's color; end with a muted `detail` after its figure ("max 94"), in a `detail_width` column; and color and weigh its figure (`value_color`, `value_weight`). A screen reader hears the figure and the detail.

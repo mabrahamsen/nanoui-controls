@@ -207,3 +207,61 @@ test "Shift and an arrow step ten keys in a trend, held at either end" {
     t.key(.left);
     try equal(-1, x.chosen.?);
 }
+
+test "a point a screen reader chose is let go once the keyboard, a click or a step goes elsewhere" {
+    const T = struct {
+        ids: [2]u64 = .{ 0, 0 },
+        slots: [2]?usize = .{ null, null },
+        fn view(x: *@This(), c: *ui.Context) void {
+            const root = ui.div(c).column().w(300).gap(10);
+            defer root.end();
+            for (&x.ids, &x.slots) |*id, *slot| {
+                var l = line(c, &.{.{ .values = &.{ 1, 2, 3 } }}, .{ .capacity = 3, .interactive = true });
+                id.* = c.node(l.plot.index).id;
+                slot.* = l.current_slot;
+                l.tooltip("Reading");
+                l.end();
+            }
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 330, .height = 400 });
+    defer t.deinit();
+    t.settle(1);
+    // It stays while the person does.
+    t.ctx.a11yStep(x.ids[0], 1);
+    t.settle(3);
+    try equal(0, x.slots[0].?);
+    try expect(t.hasText("Reading"));
+    // A click elsewhere.
+    t.click(320, 390);
+    t.settle(1);
+    try expect(x.slots[0] == null and !t.hasText("Reading"));
+    // The keyboard on the next chart, which marks its own.
+    t.ctx.a11yStep(x.ids[0], 1);
+    t.settle(1);
+    try expect(x.slots[0] != null);
+    t.ctx.focusId(x.ids[1]);
+    t.settle(1);
+    try expect(x.slots[0] == null and x.slots[1] != null);
+    // The keyboard comes to the first, and goes back where it was.
+    t.ctx.focusId(x.ids[1]);
+    t.ctx.a11yStep(x.ids[0], 1);
+    t.settle(1);
+    try expect(x.slots[0] != null);
+    t.ctx.focusId(x.ids[0]);
+    t.settle(1);
+    t.ctx.focusId(x.ids[1]);
+    t.settle(1);
+    try expect(x.slots[0] == null);
+    // A step on the first, then on the second.
+    t.ctx.focusId(0);
+    t.settle(1);
+    t.ctx.a11yStep(x.ids[0], 1);
+    t.settle(1);
+    try expect(x.slots[0] != null);
+    t.ctx.a11yStep(x.ids[1], 1);
+    t.settle(1);
+    try expect(x.slots[0] == null and x.slots[1] != null);
+}

@@ -45,6 +45,12 @@ pub fn made(c: *const ui.Context, at: u32) bool {
     return at < c.nodes.items.len;
 }
 
+/// A box with `id` has been made this frame, at `from` or after it.
+pub fn madeId(c: *const ui.Context, id: u64, from: u32) bool {
+    for (c.nodes.items[from..]) |*n| if (n.id == id) return true;
+    return false;
+}
+
 /// The index of the last box made: the text just drawn.
 pub fn lastIndex(c: *const ui.Context) u32 {
     return @intCast(c.nodes.items.len - 1);

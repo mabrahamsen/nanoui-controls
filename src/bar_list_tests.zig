@@ -254,3 +254,53 @@ test "a bar's level rounds its ends without a glow, as its track does" {
     };
     try std.testing.expectEqual(@as(usize, 2), rounded);
 }
+
+test "a row's label and detail cut short show whole in a tooltip, and the row is still clicked" {
+    const label = "FE 100-400mm F4.5-5.6 GM OSS";
+    const T = struct {
+        clickable: bool,
+        detail: []const u8 = "",
+        clicked: ?usize = null,
+        fn view(x: *@This(), c: *ui.Context) void {
+            const root = ui.div(c).column().w(400);
+            defer root.end();
+            const items = [_]bar_list.Item{
+                .{ .label = label, .value = 3, .value_text = "3", .detail = x.detail },
+                .{ .label = "Short", .value = 2, .value_text = "2" },
+            };
+            if (bar_list.barList(c, &items, .{ .label_width = 80, .clickable = x.clickable })) |i| x.clicked = i;
+        }
+    };
+    for ([_]bool{ false, true }) |clickable| {
+        var x: T = .{ .clickable = clickable };
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 500, .height = 200 });
+        defer t.deinit();
+        t.settle(1);
+        try std.testing.expect(!t.hasText(label));
+        const row = t.findText("3").?;
+        const y = row.y + row.h / 2;
+        t.moveTo(20, y);
+        t.advance(2);
+        try std.testing.expect(t.hasText(label));
+        t.click(20, y);
+        try std.testing.expectEqual(@as(?usize, if (clickable) 0 else null), x.clicked);
+        // Both cut, both shown.
+        t.moveTo(490, 190);
+        x.detail = "since the first of December";
+        t.settle(1);
+        t.moveTo(20, y);
+        t.advance(2);
+        try std.testing.expect(t.hasText(label ++ " — since the first of December"));
+        // A label that fits needs none.
+        const short = t.findText("Short").?;
+        const nodes = t.ctx.nodes.items.len;
+        t.moveTo(490, 190);
+        t.advance(2);
+        const bare = t.ctx.nodes.items.len;
+        try std.testing.expect(bare < nodes);
+        t.moveTo(short.x + 2, short.y + short.h / 2);
+        t.advance(2);
+        try std.testing.expectEqual(bare, t.ctx.nodes.items.len);
+    }
+}
