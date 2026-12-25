@@ -6,8 +6,8 @@
 //! frame's keys, whether the keyboard is in use, the stops for Tab, a box's
 //! children, what is to be announced, a key and typing taken, a shortcut
 //! taken without the typing beside it, an input method's text and a
-//! command taken from the typing, the hand for one box, reduced motion read
-//! once.
+//! command taken from the typing, the hand for one box, a press cancelled,
+//! reduced motion read once.
 //! Not a control of its own.
 const std = @import("std");
 const nanoui = @import("nanoui");
@@ -100,6 +100,28 @@ pub fn keyboardInUse(c: *const ui.Context) bool {
 /// The ids of the boxes Tab could stop at in the last frame, in order.
 pub fn stops(c: *const ui.Context) []const u64 {
     return c.last_focusable_ids.items;
+}
+
+/// How many stops for Tab have been made so far in this frame.
+pub fn stopCount(c: *const ui.Context) usize {
+    return c.focusable_ids.items.len;
+}
+
+/// Leaves the stops for Tab made before a hidden box and drops those
+/// inside it. Its children have their own ids, apart from visible ones.
+pub fn trimStops(c: *ui.Context, count: usize) void {
+    c.focusable_ids.shrinkRetainingCapacity(count);
+}
+
+/// Whether the pointer is directly over this box, rather than over
+/// another interactive box inside it.
+pub fn underPointer(c: *const ui.Context, id: u64) bool {
+    return c.hot == id;
+}
+
+/// The box held down, if it was made at `from` or after it.
+pub fn heldIn(c: *const ui.Context, from: u32) u64 {
+    return if (c.active != 0 and madeId(c, c.active, from)) c.active else 0;
 }
 
 /// How many bytes nanoui says after a frame (`ui.access.announce`): a
@@ -197,6 +219,12 @@ pub fn dropCommand(c: *ui.Context, field: u64, command: ui.Command) void {
         n += 1;
     };
     c.input.ops = rest;
+}
+
+/// Cancels the press on this box, if any. `interact` remembers it until
+/// release, even for a box that only wanted to know it was hovered.
+pub fn cancelPress(c: *ui.Context, id: u64) void {
+    if (c.active == id) c.active = 0;
 }
 
 /// Shows the hand over what the pointer is on, or not.

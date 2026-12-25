@@ -4,6 +4,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const theme = @import("theme.zig");
+const core = @import("core.zig");
 const tips = @import("tooltip.zig");
 const Grid = @import("grid.zig").Grid;
 const lay_mod = @import("grid_layout.zig");
@@ -20,10 +21,13 @@ pub fn cell(g: *Grid) void {
     if (g.cellAt(g.column)) return;
     // Unseen, its text isn't read with the row's: a screen reader skips
     // what can't be seen.
+    // A box apart from the visible cell, so a key or screen reader
+    // press for a control that just disappeared never reaches it.
+    ui.keyInt(g.c, ~(g.column - 1));
     const d = ui.div(g.c).absolute().w(0).h(0).clip().opacity(0);
     g.cell_box = d;
     g.cell_column = g.column - 1;
-    g.cell_hidden = true;
+    g.stops_before_hidden = core.stopCount(g.c);
 }
 
 /// Opens column `i`'s cell, ending the one before, and returns true;
@@ -44,9 +48,13 @@ pub fn cellAt(g: *Grid, i: usize) bool {
     if (l.frozen == i) {
         endCut(g);
     } else {
-        if (g.cut == null) g.cut = ui.div(c).absolute().offset(l.clip_x, 0).w(@max(0, l.view - l.clip_x)).h(h).clip();
+        if (g.cut == null) {
+            ui.key(c, if (l.frozen != null and i > l.frozen.?) "after-frozen" else "grid-cells");
+            g.cut = ui.div(c).absolute().offset(l.clip_x, 0).w(@max(0, l.view - l.clip_x)).h(h).clip();
+        }
         origin = l.clip_x;
     }
+    ui.keyInt(c, i);
     var d = ui.div(c).absolute().offset(l.at(i) - origin, 0).w(l.w[i]).h(h).row().itemsCenter().gap(g.opts.column_gap * k / 2);
     // The first column shown steps in for each level of groups the row
     // is in.
@@ -66,8 +74,9 @@ pub fn cellAt(g: *Grid, i: usize) bool {
 pub fn endCell(g: *Grid) void {
     const b = g.cell_box orelse return;
     g.cell_box = null;
-    if (g.cell_hidden) {
-        g.cell_hidden = false;
+    if (g.stops_before_hidden) |n| {
+        core.trimStops(g.c, n);
+        g.stops_before_hidden = null;
         return b.end();
     }
     const i = g.cell_column;
@@ -100,7 +109,17 @@ pub fn endRow(g: *Grid) void {
     endCell(g);
     if (g.row != null) lines(g);
     endCut(g);
-    if (g.row) |r| r.end();
+    if (g.row) |r| {
+        if (g.c.input.pressed) if (g.opts.keys) |ks| {
+            const held = core.heldIn(g.c, r.index);
+            if (held != 0) {
+                g.press.row = g.row_index;
+                g.press.held = held;
+                g.press.key = @import("grid_select.zig").keyHash(ks[g.row_index]);
+            }
+        };
+        r.end();
+    }
     g.row = null;
 }
 

@@ -82,7 +82,7 @@ pub const Options = struct {
     hidden: ?[]const bool = null,
     /// The selected row, kept by the caller, which clicks and keys
     /// change; a row past `count` moves back to the last. It is a row's
-    /// index, so a caller that sorts finds its row again. Null, without
+    /// index. With `keys`, the grid finds its row after a sort. Null, without
     /// `selected_key`: rows don't select.
     selected: ?*?usize = null,
     /// Rows selected together, one flag a row as long as `count`, kept by
@@ -93,8 +93,10 @@ pub const Options = struct {
     /// started, and Cmd+A (Ctrl+A) selects them all. Null: only the one
     /// row is.
     selection: ?[]bool = null,
-    /// What each row is, one key a row as long as `count`, a heading's
-    /// too: an id, a path, a number printed. The grid remembers the
+    /// What each row is, one distinct key a row as long as `count`, a
+    /// heading's too: an id, a path, a number printed. The row and its
+    /// controls keep their identity by key. When `sorted`, reorder the
+    /// keys with the data before the first `next`. The grid remembers the
     /// selected row's key, and when the rows change under it (re-sorted,
     /// filtered, refreshed), finds its row again and writes its index into
     /// `selected`. A key no row has leaves nothing selected and is kept,
