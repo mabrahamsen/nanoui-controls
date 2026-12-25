@@ -191,9 +191,12 @@ pub fn layout(c: *ui.Context, columns: []const Column, opts: Options, box: ui.Di
     }
     if (opts.scroll_x) {
         var s = sx;
-        if (box_rect) |r| if (r.contains(c.input.mouse)) {
-            s -= c.input.scroll.x;
-        };
+        // Register just the horizontal axis. The list or the enclosing
+        // page still handles vertical scrolling, including over the titles.
+        const area = ui.div(c).absolute().sizeFull();
+        c.node(area.index).style.scroll_x = true;
+        area.end();
+        if (c.input.scroll.x != 0 and core.horizontalWheel(c, c.node(area.index).id)) s -= c.input.scroll.x;
         l.sx = std.math.clamp(s, 0, l.maxScroll());
     }
     return l;

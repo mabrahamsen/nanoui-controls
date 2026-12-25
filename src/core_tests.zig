@@ -11,6 +11,30 @@ fn elements(t: *ui.Tester, arena: *std.heap.ArenaAllocator) ![]const ui.access.E
     return list.items;
 }
 
+test "horizontal wheel ownership follows the clipped box" {
+    const T = struct {
+        over: bool = false,
+        fn view(x: *@This(), c: *ui.Context) void {
+            const parent = ui.div(c).w(60).h(60);
+            c.node(parent.index).style.clip = true;
+            defer parent.end();
+            const box = ui.div(c).absolute().w(100).h(100);
+            c.node(box.index).style.scroll_x = true;
+            x.over = core.horizontalWheel(c, c.node(box.index).id);
+            box.end();
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 120, .height = 120 });
+    defer t.deinit();
+    t.settle(1);
+    t.hscroll(20, 20, -10);
+    try std.testing.expect(x.over);
+    t.hscroll(80, 20, -10);
+    try std.testing.expect(!x.over);
+}
+
 test "the next index is the box a call makes, and the last the box it made" {
     const T = struct {
         buf: ui.TextBuffer = .{},
