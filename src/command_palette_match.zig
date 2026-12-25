@@ -47,35 +47,70 @@ pub fn list(c: *ui.Context, items: []const Item, query: []const u8, max: usize) 
     var it = std.mem.tokenizeAny(u8, query, " \t");
     while (it.next()) |word| found.append(a, word) catch break;
     const typed = found.items.len > 0;
-    const order = a.alloc(usize, items.len) catch return .{ .rows = &.{}, .more = 0, .typed = typed, .words = found.items };
-    var n: usize = 0;
+    const empty: Listed = .{ .rows = &.{}, .more = if (typed) 0 else items.len, .typed = typed, .words = found.items };
     if (!typed) {
-        for (items, 0..) |item, i| {
-            const seen = for (items[0..i]) |before| {
-                if (std.mem.eql(u8, before.group, item.group)) break true;
-            } else false;
-            if (seen) continue;
-            for (items[i..], i..) |other, j| if (std.mem.eql(u8, other.group, item.group)) {
-                order[n] = j;
-                n += 1;
-            };
-        }
-    } else {
-        const scores = a.alloc(i32, items.len) catch return .{ .rows = &.{}, .more = 0, .typed = typed, .words = found.items };
-        for (items, 0..) |item, i| if (scoreOf(item, found.items)) |s| {
-            scores[i] = s;
-            order[n] = i;
-            n += 1;
-        };
-        // The best first; alike, in the caller's order.
-        std.sort.block(usize, order[0..n], scores, struct {
-            fn better(s: []i32, x: usize, y: usize) bool {
-                return s[x] > s[y];
-            }
-        }.better);
+        const order = a.alloc(usize, @min(max, items.len)) catch return empty;
+        grouped(a, items, order) catch return empty;
+        return .{ .rows = order, .more = items.len - order.len, .typed = false, .words = found.items };
     }
+
+    const order = a.alloc(usize, items.len) catch return empty;
+    const scores = a.alloc(i32, items.len) catch return empty;
+    var n: usize = 0;
+    for (items, 0..) |item, i| if (scoreOf(item, found.items)) |s| {
+        scores[i] = s;
+        order[n] = i;
+        n += 1;
+    };
+    // The best first; alike, in the caller's order.
+    std.sort.block(usize, order[0..n], scores, struct {
+        fn better(s: []i32, x: usize, y: usize) bool {
+            return s[x] > s[y];
+        }
+    }.better);
     const shown = @min(n, max);
-    return .{ .rows = order[0..shown], .more = n - shown, .typed = typed, .words = found.items };
+    return .{ .rows = order[0..shown], .more = n - shown, .typed = true, .words = found.items };
+}
+
+/// Fill just the listed rows, in first-seen group order. A group can
+/// have members anywhere, but only the first `order.len` groups can fit.
+fn grouped(a: std.mem.Allocator, items: []const Item, order: []usize) !void {
+    if (order.len == 0) return;
+    // When the first group fills the list there is no need to index
+    // the other groups, or even to read the remaining items.
+    var used: usize = 0;
+    for (items, 0..) |item, i| {
+        if (!std.mem.eql(u8, items[0].group, item.group)) continue;
+        order[used] = i;
+        used += 1;
+        if (used == order.len) return;
+    }
+    const left = order.len - used;
+    var groups: std.StringArrayHashMapUnmanaged(usize) = .empty;
+    for (items) |item| {
+        if (std.mem.eql(u8, items[0].group, item.group)) continue;
+        if (groups.count() < left) {
+            const g = try groups.getOrPutValue(a, item.group, 0);
+            g.value_ptr.* += 1;
+        } else if (groups.getPtr(item.group)) |count| {
+            count.* += 1;
+        }
+    }
+    // Each count becomes the next place in the group.
+    var start = used;
+    for (groups.values()) |*count| {
+        const n = count.*;
+        count.* = start;
+        start += n;
+    }
+    for (items, 0..) |item, i| {
+        const next = groups.getPtr(item.group) orelse continue;
+        if (next.* >= order.len) continue;
+        order[next.*] = i;
+        next.* += 1;
+        used += 1;
+        if (used == order.len) return;
+    }
 }
 
 /// How well `words` find `item`, or null where one doesn't: each loosely
@@ -318,4 +353,26 @@ test "a mark written after its letter is set aside, in the word and in the text,
     try testing.expectEqual(@as(?i32, 10), holds("Cre\u{0300}me bru\u{0302}le\u{0301}e", "brulee"));
     try testing.expectEqual(@as(?i32, 10), holds("Crème brûlée", "bru\u{0302}le\u{0301}e"));
     try testing.expectEqual(@as(?i32, 10), holds("Cre\u{0300}me bru\u{0302}le\u{0301}e", "brûlée"));
+}
+
+test "each prefix of interleaved groups is in first-seen order, even when the last group only partly fits" {
+    const items = [_]Item{
+        .{ .title = "A" },
+        .{ .title = "B", .group = "Files" },
+        .{ .title = "C", .group = "Edit" },
+        .{ .title = "D", .group = "View" },
+        .{ .title = "E", .group = "Files", .disabled = true },
+        .{ .title = "F" },
+        .{ .title = "G", .group = "Edit" },
+        .{ .title = "H", .group = "Files" },
+    };
+    var arena: std.heap.ArenaAllocator = .init(testing.allocator);
+    defer arena.deinit();
+    var order: [items.len]usize = undefined;
+    const want = [_]usize{ 0, 5, 1, 4, 7, 2, 6, 3 };
+    for (0..items.len + 1) |n| {
+        @memset(&order, items.len);
+        try grouped(arena.allocator(), &items, order[0..n]);
+        try testing.expectEqualSlices(usize, want[0..n], order[0..n]);
+    }
 }
