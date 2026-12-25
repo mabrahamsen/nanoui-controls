@@ -75,8 +75,7 @@ fn includes(existing: []const u8, text: []const u8) bool {
     return false;
 }
 
-/// Shows `text` beside `trigger` while it is hovered (a chart's slot,
-/// passed as hovered, while it is inspected).
+/// Shows `text` beside `trigger` while it is hovered.
 pub fn show(c: *ui.Context, trigger: ui.Interaction, text: []const u8, opts: Options) void {
     if (text.len == 0 or !trigger.hovered) return;
     const anchor = trigger.rect orelse return;

@@ -19,6 +19,17 @@ pub const Part = struct {
     color: ui.Color,
 };
 
+/// One line of the chart.
+pub const Series = struct {
+    /// The readings, oldest first from `head`, as a trend's.
+    values: []const f32,
+    head: usize = 0,
+    /// Null takes the theme's accent.
+    color: ?ui.Color = null,
+    /// The opacity of the area under the line, in its color; 0 fills none.
+    area: f32 = 0,
+};
+
 /// A line across a chart at `value`, on the chart's scale, with an
 /// optional label at its start ("50%").
 pub const ValueLine = struct {
@@ -96,10 +107,13 @@ pub fn valueSaid(c: *ui.Context, x: f32, min: f32, max: f32) []const u8 {
 
 /// A chart's scale's top, as every chart with a scale takes it: `max`
 /// rising to the data's `peak` unless `fixed`; null takes the peak. A top
-/// with no room above `min` is one above it.
+/// with no room above `min` is one above it, or the next larger f32
+/// when adding one rounds back to `min`.
 pub fn scaleTop(min: f32, max: ?f32, fixed: bool, peak: f32) f32 {
     const hi = if (max) |m| (if (fixed) m else @max(m, peak)) else peak;
-    return if (std.math.isFinite(hi) and hi > min) hi else min + 1;
+    if (std.math.isFinite(hi) and hi > min) return hi;
+    if (min + 1 > min) return min + 1;
+    return std.math.nextAfter(f32, min, std.math.floatMax(f32));
 }
 
 /// The reading in slot `i` of `n`, for readings kept oldest first from
@@ -347,18 +361,18 @@ pub const Frame = struct {
 /// called `unnamed` (its `chart_text`), and any other is left out, as a
 /// decoration.
 pub fn describe(c: *ui.Context, index: u32, label: []const u8, value: []const u8, interactive: bool, unnamed: []const u8) void {
-    describeScale(c, index, label, value, "", interactive, unnamed);
+    describeScale(c, index, label, value, "", if (interactive) .adjustable else .image, unnamed);
 }
 
 /// As `describe`, with `hint` said after the value: the chart's scale
-/// ("0 to 50 ms"). nanoui's adjustable elements take no hint, so an
-/// interactive chart is heard without it.
-pub fn describeScale(c: *ui.Context, index: u32, label: []const u8, value: []const u8, hint: []const u8, interactive: bool, unnamed: []const u8) void {
-    if (label.len == 0 and !interactive) return ui.access.hide(c, index);
+/// ("0 to 50 ms"). An adjustable chart is heard without the hint.
+pub fn describeScale(c: *ui.Context, index: u32, label: []const u8, value: []const u8, hint: []const u8, mode: Inspect.Mode, unnamed: []const u8) void {
+    if (label.len == 0 and mode == .image) return ui.access.hide(c, index);
     // An interactive chart is adjustable: a screen reader's swipes step
     // through its slots, saying each one's tooltip as its value.
-    if (interactive) return c.adjustable(index, .{ .role = .image, .label = if (label.len > 0) label else unnamed, .value = value });
-    ui.access.describe(c, index, .{ .role = .image, .label = label, .value = value, .hint = hint });
+    const name = if (label.len > 0) label else unnamed;
+    if (mode == .adjustable) return c.adjustable(index, .{ .role = .image, .label = name, .value = value });
+    ui.access.describe(c, index, .{ .role = .image, .label = name, .value = value, .hint = hint });
 }
 
 /// The point under inspection in a line or bar chart.

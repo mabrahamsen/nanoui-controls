@@ -20,15 +20,7 @@ const chart = @import("chart.zig");
 const ticks_mod = @import("ticks.zig");
 
 /// One line of the chart.
-pub const Series = struct {
-    /// The readings, oldest first from `head`, as a trend's.
-    values: []const f32,
-    head: usize = 0,
-    /// Null takes the theme's accent.
-    color: ?ui.Color = null,
-    /// The opacity of the area under the line, in its color; 0 fills none.
-    area: f32 = 0,
-};
+pub const Series = chart.Series;
 
 pub const Options = struct {
     /// How many readings across: a history's length when full. A shorter
@@ -64,7 +56,7 @@ pub const Options = struct {
     /// The user can point at a reading, or take the keyboard and move
     /// from one to the next with Left and Right, as `bars`:
     /// `Line.current_slot` is its index in the slots, and the chart marks
-    /// it.
+    /// it. A slot without a finite reading on any line is skipped.
     interactive: bool = false,
     /// Keys for the readings, oldest first, aligned with the slots on
     /// the right. With chosen, only a slot with a key can be chosen.
@@ -103,7 +95,7 @@ pub fn line(c: *ui.Context, series: []const Series, opts: Options) Line {
     // keys don't stop on them.
     var longest: usize = 0;
     for (series) |s| longest = @max(longest, @min(s.values.len, opts.capacity));
-    const in: chart.Inspect = if (opts.interactive) .beginFrom(c, box.index, opts.capacity, opts.capacity - longest, pad, opts.keys, opts.chosen) else .{};
+    const in: chart.Inspect = if (opts.interactive) .beginFrom(c, box.index, opts.capacity, opts.capacity - longest, pad, opts.keys, opts.chosen, series) else .{};
     // The ticks and the value lines first, so the canvas draws over them,
     // and the value lines over the ticks.
     if (opts.ticks > 0) {
@@ -227,7 +219,7 @@ pub const Line = struct {
             const x = pad + (if (n <= 1) 1 else @as(f32, @floatFromInt(l.current_slot.?)) / @as(f32, @floatFromInt(n - 1))) * (r.w - 2 * pad);
             l.inspect.tooltip(c, .{ .x = r.x + x - 1, .y = r.y, .w = 2, .h = r.h }, l.tip);
         };
-        chart.describeScale(c, l.plot.index, l.opts.label, if (tip and l.inspect.speak) l.tip else l.opts.value_text, l.ticks.hint(c), l.opts.interactive, l.opts.chart_text);
+        chart.describeScale(c, l.plot.index, l.opts.label, if (tip and l.inspect.speak) l.tip else l.opts.value_text, l.ticks.hint(c), l.inspect.mode, l.opts.chart_text);
         l.inspect.finish(l.plot);
         l.frame.close(c);
     }

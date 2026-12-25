@@ -265,3 +265,163 @@ test "a point a screen reader chose is let go once the keyboard, a click or a st
     t.settle(1);
     try expect(x.slots[0] == null and x.slots[1] != null);
 }
+
+const gap = std.math.nan(f32);
+const Broken = struct {
+    values: []const f32 = &.{ 1, gap, 3 },
+    other: []const f32 = &.{},
+    slot: ?usize = null,
+    id: u64 = 0,
+    focused: bool = false,
+
+    fn view(x: *Broken, c: *ui.Context) void {
+        const root = ui.div(c).column().w(300);
+        defer root.end();
+        var l = line(c, &.{ .{ .values = x.values }, .{ .values = x.other } }, .{ .capacity = 3, .interactive = true, .label = "Disk", .value_text = "No readings" });
+        x.slot = l.current_slot;
+        x.id = c.node(l.plot.index).id;
+        x.focused = l.focused;
+        if (x.slot) |i| l.tooltip(c.print("Slot {d}", .{i}));
+        l.end();
+        _ = @import("buttons.zig").button(c, "Next", .{});
+    }
+};
+
+test "a gap with no reading on any line has no marker and is skipped by the keys and screen reader" {
+    var x: Broken = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Broken.view), .{ .width = 330, .height = 180 });
+    defer t.deinit();
+    t.settle(1);
+    t.key(.tab);
+    try equal(2, x.slot.?);
+    t.key(.left);
+    try equal(0, x.slot.?);
+    t.ctx.a11yStep(x.id, 1);
+    t.settle(1);
+    try equal(2, x.slot.?);
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    var list: std.ArrayList(ui.access.Element) = .empty;
+    try ui.access.tree(&t.ctx, arena.allocator(), &list);
+    try std.testing.expectEqualStrings("Slot 2", list.items[0].value);
+    t.moveTo(150, 30);
+    t.settle(1);
+    try expect(x.slot == null and !t.hasText("Slot 1"));
+    x.other = &.{ 2, gap };
+    t.key(.home);
+    t.key(.right);
+    try equal(1, x.slot.?);
+    t.ctx.a11yStep(x.id, -1);
+    t.settle(1);
+    try equal(0, x.slot.?);
+    x.values = &.{ gap, gap, std.math.inf(f32) };
+    t.key(.end);
+    try equal(1, x.slot.?);
+    t.key(.home);
+    try equal(1, x.slot.?);
+}
+
+test "a history of only gaps has no Tab stop or point to speak" {
+    var x: Broken = .{ .values = &.{ gap, std.math.inf(f32) } };
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Broken.view), .{ .width = 330, .height = 180 });
+    defer t.deinit();
+    t.settle(1);
+    t.key(.tab);
+    try expect(!x.focused and t.ctx.focusedId() != 0 and t.ctx.focusedId() != x.id);
+    t.ctx.a11yStep(x.id, 1);
+    t.settle(1);
+    try expect(x.slot == null);
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    var list: std.ArrayList(ui.access.Element) = .empty;
+    try ui.access.tree(&t.ctx, arena.allocator(), &list);
+    try std.testing.expectEqualStrings("No readings", list.items[0].value);
+    try expect(!list.items[0].adjustable);
+}
+
+test "a key at a gap stays available to another chart unless this chart chose it" {
+    var x: History = .{ .values = .{ 1, 2, gap, 4, 5 }, .chosen = 2 };
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, History.view), .{ .width = 300, .height = 100 });
+    defer t.deinit();
+    t.settle(1);
+    try expect(x.slot == null);
+    try equal(2, x.chosen.?);
+    t.key(.tab);
+    t.key(.home);
+    t.key(.right);
+    t.key(.right);
+    try equal(3, x.chosen.?);
+    x.values[3] = gap;
+    t.settle(1);
+    try expect(x.chosen == null and x.slot == null);
+}
+
+test "a trend skips gaps in its ring" {
+    const T = struct {
+        chosen: ?i64 = null,
+        fn view(x: *@This(), c: *ui.Context) void {
+            _ = trend(c, &.{ gap, 3, 1 }, .{ .head = 2, .capacity = 4, .interactive = true, .keys = &.{ 10, 20, 30 }, .chosen = &x.chosen });
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 300, .height = 100 });
+    defer t.deinit();
+    t.key(.tab);
+    t.key(.end);
+    t.key(.left);
+    try equal(10, x.chosen.?);
+}
+
+test "a button's pointer tooltip wins over a marked chart in either order until the pointer leaves" {
+    const T = struct {
+        chart_first: bool,
+        shared: bool,
+        chosen: ?i64 = null,
+        slot: ?usize = null,
+
+        fn view(x: *@This(), c: *ui.Context) void {
+            const root = ui.div(c).column().w(300).gap(12);
+            defer root.end();
+            if (x.chart_first) x.chart(c);
+            _ = @import("buttons.zig").button(c, "Explain", .{ .tooltip = "Help" });
+            if (!x.chart_first) x.chart(c);
+        }
+
+        fn chart(x: *@This(), c: *ui.Context) void {
+            var l = line(c, &.{.{ .values = &.{ 1, 2 } }}, .{ .capacity = 2, .interactive = true, .keys = &.{ 10, 20 }, .chosen = if (x.shared) &x.chosen else null });
+            x.slot = l.current_slot;
+            l.tooltip("Value");
+            l.end();
+        }
+    };
+    for ([_]bool{ false, true }) |chart_first| {
+        for ([_]bool{ false, true }) |shared| {
+            var x: T = .{ .chart_first = chart_first, .shared = shared };
+            var t: ui.Tester = undefined;
+            try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 330, .height = 180 });
+            defer t.deinit();
+            t.settle(1);
+            if (!chart_first) t.key(.tab);
+            t.key(.tab);
+            t.key(.home);
+            try expect(t.hasText("Value"));
+            const r = t.findText("Explain").?;
+            t.moveTo(r.x + 2, r.y + r.h / 2);
+            t.advance(1);
+            t.settle(2);
+            try expect(t.hasText("Help") and !t.hasText("Value"));
+            try equal(0, x.slot.?);
+            if (shared) try equal(10, x.chosen.?);
+            t.moveTo(320, 170);
+            t.settle(1);
+            try expect(t.hasText("Value") and !t.hasText("Help"));
+            t.key(.escape);
+            t.settle(1);
+            try expect(x.chosen == null and x.slot == null and !t.hasText("Value"));
+        }
+    }
+}

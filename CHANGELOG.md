@@ -12,6 +12,8 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 - The point a screen reader chose on an interactive chart without `chosen`, and its tooltip, go once the keyboard, a click or the reader's next step goes to something else. They stayed until the pointer moved over the chart.
 - Folding headings with the same title in one form take the keyboard and fold apart. Tab passed the second, and Enter there folded the first.
+- Bars with an automatic scale rise to their peak even when adding one to `min` rounds back to it, as for large byte counts.
+- Interactive lines and trends skip gaps when stepped through or pointed at. A chart marked with the keyboard or a screen reader leaves the tooltip to what the pointer rests on.
 - A caption's `aside` too long for its line is cut short there, and shows whole in a tooltip. It ran past the line's end, and with `cut` it left the caption's own words no room.
 
 ## 0.23.1
