@@ -66,6 +66,25 @@ test "a checkbox and a switch turn by a click on the title or the mark, and by S
     try std.testing.expectEqual([2]usize{ 3, 2 }, x.turned);
 }
 
+test "enabling a checkbox or switch with the pointer held down does not turn it on release" {
+    for ([_][]const u8{ "Hidden files", "Wi-Fi" }, 0..) |name, i| {
+        var x: Two = .{ .box = .{ .disabled = true }, .sw = .{ .disabled = true } };
+        var t: ui.Tester = undefined;
+        try start(&x, &t, .light);
+        defer t.deinit();
+        const r = t.findText(name).?;
+        t.down(r.x + 2, r.y + r.h / 2);
+        x.box.disabled = false;
+        x.sw.disabled = false;
+        t.frame();
+        t.up();
+        try std.testing.expect(!x.hidden and x.wifi);
+        try std.testing.expectEqual(@as(usize, 0), x.turned[i]);
+        try t.clickText(name);
+        try std.testing.expectEqual(@as(usize, 1), x.turned[i]);
+    }
+}
+
 test "a click leaves the keyboard where it was with .keyboard" {
     focus.setRingShows(.keyboard);
     defer focus.setRingShows(.focused);

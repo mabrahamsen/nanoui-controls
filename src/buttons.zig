@@ -120,8 +120,6 @@ pub fn button(c: *ui.Context, title: []const u8, opts: Options) ui.Interaction {
         if (title.len > 0) ui.text(c, title, .{ .size = size, .weight = .medium, .color = fg });
     }
     if (opts.tooltip.len > 0) tips.showAt(c, it, focus.showRing(c, it.focused), opts.tooltip, .{});
-    // Disabled: hovered, for its tooltip, and no activation of any kind.
-    if (opts.disabled) it = .{ .id = it.id, .rect = it.rect, .hovered = it.hovered, .pressed = false, .clicked = false, .focused = false };
     if (it.clicked) c.changed = true;
     return it;
 }

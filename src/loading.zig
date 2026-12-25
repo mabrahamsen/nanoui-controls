@@ -14,6 +14,7 @@ const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const core = @import("core.zig");
+const measure = @import("measure.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const shape_mod = @import("shape.zig");
@@ -113,7 +114,7 @@ pub fn progress(c: *ui.Context, value: ?f32, opts: ProgressOptions) void {
         _ = c.leaf(.{ .grow = 0.3 }, .none, null);
         return;
     }
-    const w = (track.interaction().rect orelse ui.Rect{ .x = 0, .y = 0, .w = preferred, .h = 0 }).w;
+    const w = if (measure.lastSize(c, track.index)) |size| size.w else preferred;
     // In steps, each asking for the frame the next is drawn in; a frame
     // woken a little early counts as on the step it was asked for.
     const steps = @floor(c.time / sweep_step + 0.01);

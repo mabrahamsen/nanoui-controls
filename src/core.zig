@@ -6,8 +6,8 @@
 //! frame's keys, whether the keyboard is in use, the stops for Tab, a box's
 //! children, what is to be announced, a key and typing taken, a shortcut
 //! taken without the typing beside it, an input method's text and a
-//! command taken from the typing, the hand for one box, reduced motion read
-//! once.
+//! command taken from the typing, the hand for one box, a press cancelled,
+//! reduced motion read once.
 //! Not a control of its own.
 const std = @import("std");
 const nanoui = @import("nanoui");
@@ -209,6 +209,12 @@ pub fn dropCommand(c: *ui.Context, field: u64, command: ui.Command) void {
         n += 1;
     };
     c.input.ops = rest;
+}
+
+/// Cancels the press on this box, if any. `interact` remembers it until
+/// release, even for a box that only wanted to know it was hovered.
+pub fn cancelPress(c: *ui.Context, id: u64) void {
+    if (c.active == id) c.active = 0;
 }
 
 /// Shows the hand over what the pointer is on, or not.
