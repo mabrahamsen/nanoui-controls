@@ -115,8 +115,8 @@ pub const Row = struct {
     /// it shows.
     opened: bool = false,
     /// Right-clicked, or Control-clicked on the Mac, outside any control
-    /// in its cells. Show its menu. It selects the row unless selected
-    /// already, so the menu acts on the selection.
+    /// in its cells that Tab reaches. Show its menu. It selects the row
+    /// unless selected already, so the menu acts on the selection.
     secondary_clicked: bool = false,
     /// It was held and moved far enough to drag: give `dragOut` what the
     /// drag carries, in this frame.
@@ -412,8 +412,9 @@ pub const Grid = struct {
         const sel = if (g.opts.selected) |s| s.* else null;
         const at_keys = g.focused and i == (sel orelse g.first);
         if (at_keys and g.pressed and g.opts.clickable) it.clicked = true;
-        // Hover includes a control in the row. Its menu is its own.
-        if (it.secondary_clicked and !core.underPointer(g.c, it.id)) it.secondary_clicked = false;
+        // Hover includes a control in the row. Its menu is its own, but one
+        // that only shows a tooltip, or is disabled, leaves it to the row.
+        if (it.secondary_clicked and !core.underPointer(g.c, it.id) and core.stopUnderPointer(g.c)) it.secondary_clicked = false;
         if (it.secondary_clicked) {
             // The menu's keys go to the grid, as a click's do.
             if (g.own != 0) g.c.focusId(g.own);

@@ -143,6 +143,36 @@ test "a secondary click belongs to the button or the row once, with selection on
     try std.testing.expectEqual(@as(?usize, 0), x.selected);
 }
 
+test "a secondary click on a pill with a tooltip or a disabled button is the row's" {
+    const T = struct {
+        selected: ?usize = null,
+        menu: ?usize = null,
+        fn view(x: *@This(), c: *ui.Context) void {
+            var g = grid_mod.grid(c, &.{ .{ .title = "Status" }, .{ .title = "Action" } }, .{ .count = 2, .selected = &x.selected });
+            while (g.next()) |row| {
+                if (row.secondary_clicked) x.menu = row.index;
+                g.cell();
+                @import("pill.zig").pill(c, c.print("Pill {d}", .{row.index}), .{ .tooltip = "Runs every hour" });
+                g.cell();
+                _ = button(c, c.print("Stop {d}", .{row.index}), .{ .disabled = true, .tooltip = "Not running" });
+            }
+            g.end();
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 400, .height = 300 });
+    defer t.deinit();
+    t.settle(2);
+    for ([_][]const u8{ "Pill 1", "Stop 0" }, [_]usize{ 1, 0 }) |text, i| {
+        x.menu = null;
+        const r = t.findText(text).?;
+        t.secondaryClick(r.x + 2, r.y + 4);
+        try std.testing.expectEqual(@as(?usize, i), x.menu);
+        try std.testing.expectEqual(@as(?usize, i), x.selected);
+    }
+}
+
 const Sorted = struct {
     names: [3][]const u8 = .{ "A", "B", "C" },
     sort: grid_mod.Sort = .{},
