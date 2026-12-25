@@ -67,22 +67,17 @@ pub fn pager(c: *ui.Context, page: *usize, pages: usize, opts: Options) bool {
         defer box.end();
         if (it.focused) keys(c, page, pages);
         const w = slotWidth(c, pages, opts.size, k);
-        if (button(c, "chevron.left", "", opts.previous_text, false, page.* == 0, null, opts)) page.* -= 1;
+        if (button(c, it.id, "chevron.left", "", opts.previous_text, false, page.* == 0, null, opts)) page.* -= 1;
         const current = page.*;
         for (0..slots(pages, opts.around)) |at| {
             const i = slot(at, current, pages, opts.around) orelse {
                 gap(c, at, w, opts);
                 continue;
             };
-            if (button(c, "", c.print("{d}", .{i + 1}), c.print("{s} {d}", .{ opts.page_text, i + 1 }), i == current, false, w, opts)) page.* = i;
+            if (button(c, it.id, "", c.print("{d}", .{i + 1}), c.print("{s} {d}", .{ opts.page_text, i + 1 }), i == current, false, w, opts)) page.* = i;
         }
-        if (button(c, "chevron.right", "", opts.next_text, false, page.* + 1 >= pages, null, opts)) page.* += 1;
+        if (button(c, it.id, "chevron.right", "", opts.next_text, false, page.* + 1 >= pages, null, opts)) page.* += 1;
     }
-    // A press on its buttons, which leaves nothing with the keyboard,
-    // gives the keyboard to the pager, as the grid's rows do.
-    if (c.input.pressed and c.focusedId() == 0) if (it.rect) |r| if (r.contains(c.input.mouse)) {
-        c.focusId(it.id);
-    };
     if (page.* != before) c.changed = true;
     return page.* != before;
 }
@@ -147,12 +142,15 @@ fn keys(c: *ui.Context, page: *usize, pages: usize) void {
 /// `width` wide, the current page primary, a page past the ends disabled;
 /// a screen reader calls it `label`. Tab passes it by: the pager takes
 /// the keyboard. True when clicked.
-fn button(c: *ui.Context, icon: []const u8, text: []const u8, label: []const u8, current: bool, disabled: bool, width: ?f32, opts: Options) bool {
+fn button(c: *ui.Context, owner: u64, icon: []const u8, text: []const u8, label: []const u8, current: bool, disabled: bool, width: ?f32, opts: Options) bool {
     ui.key(c, label);
     const box = if (width) |w| ui.div(c).w(w) else null;
     defer if (box) |b| b.end();
     const o: buttons.Options = .{ .size = opts.size, .variant = if (current) .primary else .ghost, .label = label, .disabled = disabled, .tab_stop = false, .selected = current, .fill = width != null, .scale = opts.scale };
     const it = if (icon.len > 0) buttons.iconButton(c, icon, o) else buttons.button(c, text, o);
+    // Only a press owned by this button gives its pager the keyboard,
+    // including when buttons normally leave the keyboard where it was.
+    if (it.pressed and c.input.pressed) c.focusId(owner);
     return it.clicked and !current;
 }
 
@@ -481,4 +479,31 @@ test "a pager's lengths follow scale, its buttons' too" {
     // text (not zoomed here) less so.
     try std.testing.expect(two[1].w > one[1].w * 1.5);
     try std.testing.expectApproxEqAbs((one[2].x - one[1].x - one[1].w) * 2, two[2].x - two[1].x - two[1].w, 0.5);
+}
+
+test "a page button gives its pager the keyboard even with keyboard-only rings" {
+    const T = struct {
+        page: usize = 0,
+        fn view(x: *@This(), c: *ui.Context) void {
+            const root = ui.div(c).column().wFull();
+            defer root.end();
+            _ = buttons.button(c, "Before", .{});
+            _ = pager(c, &x.page, 4, .{});
+        }
+    };
+    focus.setRingShows(.keyboard);
+    defer focus.setRingShows(.focused);
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 400, .height = 160 });
+    defer t.deinit();
+    t.settle(1);
+    t.key(.tab);
+    const before = t.ctx.focusedId();
+    try std.testing.expect(before != 0);
+    try t.clickText("2");
+    try std.testing.expectEqual(@as(usize, 1), x.page);
+    try std.testing.expect(before != t.ctx.focusedId());
+    t.key(.right);
+    try std.testing.expectEqual(@as(usize, 2), x.page);
 }

@@ -92,7 +92,7 @@ pub fn cardChoice(c: *ui.Context, labels: []const []const u8, index: anytype, op
         at.set(to);
     };
     // Keyed by the card at the keys, so the keyboard moves with them.
-    cc.own = focus.takeAt(c, c.node(box.index).id, !opts.disabled and cc.seek(null, 1) != null, cc.chosen() orelse cc.seek(null, 1) orelse 0);
+    cc.own = focus.takeAt(c, c.node(box.index).id, !opts.disabled and cc.seek(null, 1) != null, cc.atKeys() orelse 0);
     cc.flow = flow_mod.flow(c, opts.cell_width, .{ .gap = opts.gap, .row_gap = opts.row_gap, .fill = opts.fill, .scale = opts.scale });
     cc.keys();
     return cc;
@@ -136,7 +136,7 @@ pub const CardChoice = struct {
         if (cc.cardOff(i) and !cc.opts.disabled) card = card.opacity(focus.dimmed);
         // The ring on the card the keys are on: the chosen one, or the
         // first that can be chosen.
-        const keys_on = cc.index.get() orelse cc.seek(null, 1);
+        const keys_on = cc.atKeys();
         if (focus.showRing(c, cc.own.focused) and keys_on == i) card = card.border(focus.ring(c)).borderW(@max(2, focus.ringWidth(c)));
         var it = if (off) parts.still(c, card) else card.interaction();
         // A screen reader's press on the card at the keys is a click.
@@ -163,6 +163,13 @@ pub const CardChoice = struct {
     /// Card `i` is the one chosen.
     pub fn isChosen(cc: *const CardChoice, i: usize) bool {
         return cc.index.get() == i;
+    }
+
+    /// The card that takes the ring and a screen reader's press. A choice
+    /// gone or disabled leaves the keys on the first available card.
+    fn atKeys(cc: *const CardChoice) ?usize {
+        if (cc.chosen()) |i| if (!cc.cardOff(i)) return i;
+        return cc.seek(null, 1);
     }
 
     /// The card chosen, if the index is one of the cards.

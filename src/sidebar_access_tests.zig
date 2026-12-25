@@ -186,3 +186,57 @@ test "the selected row's count reads at 4.5:1 on its tint, in the light th and t
         }
     }
 }
+
+test "the first indicated sidebar entry takes Enter, Space and a screen reader press" {
+    const T = struct {
+        heading: bool,
+        confirm: bool,
+        open: bool = false,
+        inbox: usize = 0,
+        fn view(x: *@This(), c: *ui.Context) void {
+            const root = ui.div(c).column().w(220).h(250);
+            defer root.end();
+            var sb = sidebar(c, "mail", null, .{ .choose_on_enter = x.confirm });
+            if (x.heading) {
+                if (sb.group("folders", "Folders", &x.open)) |g| {
+                    sb.item("work", "Work", .{});
+                    g.end();
+                }
+            }
+            sb.item("inbox", "Inbox", .{});
+            sb.item("sent", "Sent", .{});
+            if (sb.end()) |key| if (std.mem.eql(u8, key, "inbox")) {
+                x.inbox += 1;
+            };
+        }
+    };
+    for ([_]bool{ false, true }) |heading| {
+        for ([_]bool{ false, true }) |confirm| {
+            for (0..3) |how| {
+                var x: T = .{ .heading = heading, .confirm = confirm };
+                var t: ui.Tester = undefined;
+                try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 260, .height = 300 });
+                defer t.deinit();
+                t.settle(1);
+                t.key(.tab);
+                t.settle(1);
+                var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+                defer arena.deinit();
+                const at = (try atFocus(&t, arena.allocator())).?;
+                try std.testing.expectEqualStrings(if (heading) "Folders" else "Inbox", at.label);
+                switch (how) {
+                    0 => t.key(.enter),
+                    1 => t.typeText(" "),
+                    else => {
+                        t.ctx.input.a11y_press = at.id;
+                        t.frame();
+                        t.ctx.input.a11y_press = 0;
+                    },
+                }
+                t.settle(1);
+                try std.testing.expectEqual(heading, x.open);
+                try std.testing.expectEqual(@as(usize, @intFromBool(!heading)), x.inbox);
+            }
+        }
+    }
+}

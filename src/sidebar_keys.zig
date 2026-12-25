@@ -109,8 +109,10 @@ pub fn keys(sb: anytype) void {
         }
         core.takeKey(c);
     }
-    if (enter) if (at) |a| {
-        const e = list[a];
+    // With no selection the first reachable entry already has the
+    // ring. Enter and Space act there without requiring an arrow first.
+    if (enter) {
+        const e = list[at orelse 0];
         if (e.choosable) {
             if (!sb.isSelected(e.key.?)) sb.choose(e.key.?);
         } else if (e.open) |o| {
@@ -118,10 +120,10 @@ pub fn keys(sb: anytype) void {
             c.changed = true;
         }
         sb.kept.cursor = e.hash;
-    };
+    }
     // Nothing to start from: the first row shows the ring until a key
     // moves.
-    const start = at == null and to == null;
+    const start = at == null and to == null and !enter;
     if (start != sb.kept.start) c.changed = true;
     sb.kept.start = start;
     const i = to orelse return;
