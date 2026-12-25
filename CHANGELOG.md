@@ -10,11 +10,17 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 ### Fixed
 
+- A button, switch, option or row disabled at any point in a press needs a fresh click once enabled. Releasing the pointer could activate it even when the press began while it was disabled.
+- A click over a moving progress bar reaches the control around it, as it did with a known value or under Reduce Motion.
 - The point a screen reader chose on an interactive chart without `chosen`, and its tooltip, go once the keyboard, a click or the reader's next step goes to something else. They stayed until the pointer moved over the chart.
 - Folding headings with the same title in one form take the keyboard and fold apart. Tab passed the second, and Enter there folded the first.
 - Bars with an automatic scale rise to their peak even when adding one to `min` rounds back to it, as for large byte counts.
 - Interactive lines and trends skip gaps when stepped through or pointed at. A chart marked with the keyboard or a screen reader leaves the tooltip to what the pointer rests on.
+- Showing or hiding a form row's hint or error keeps the keyboard on the same control in the rows below it.
+- A form row's label and error go with the field in a `chipInput`, even with chips before it. The first × took the error, and the field could lose the keyboard as chips came and went.
+- An `inputBox` reports `field.caret` at zero when Clear empties its buffer. It gave the position in the old text.
 - A caption's `aside` too long for its line is cut short there, and shows whole in a tooltip. It ran past the line's end, and with `cut` it left the caption's own words no room.
+- `format.day` and `format.dayTime` and their buffer versions return `"?"` when either local time is past year 65535. Converting such a time could overflow the year.
 
 ## 0.23.1
 

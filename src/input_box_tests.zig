@@ -125,6 +125,7 @@ const Search = struct {
     changed: usize = 0,
     /// What the buffer held in the frame the clear was heard.
     left: usize = 99,
+    caret: usize = 99,
 
     fn view(x: *Search, c: *ui.Context) void {
         const r = inputBox(c, &x.buf, .{ .icon = "magnifyingglass", .placeholder = "Search" });
@@ -132,6 +133,7 @@ const Search = struct {
         if (r.cleared) {
             x.cleared += 1;
             x.left = x.buf.text().len;
+            x.caret = r.field.caret;
             if (x.empties) x.buf.set("");
         }
     }
@@ -157,6 +159,35 @@ test "the clear button empties the box, which reports a change, and a caller tha
         t.settle(1);
         try std.testing.expectEqual(@as(usize, 1), x.changed);
         try std.testing.expectEqual(@as(usize, 1), x.cleared);
+    }
+}
+
+test "a clear by the keys or a click reports the caret in the emptied buffer" {
+    for ([_]bool{ false, true }) |click| {
+        var x: Search = .{};
+        defer x.buf.deinit();
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, Search.view), .{ .width = 400, .height = 80 });
+        defer t.deinit();
+        t.settle(1);
+        t.key(.tab);
+        t.typeText("blå");
+        t.settle(1);
+        try std.testing.expectEqualStrings("blå", x.buf.text());
+        if (click) {
+            var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+            defer arena.deinit();
+            for (try elements(&t, &arena)) |e| if (std.mem.eql(u8, e.label, "Clear")) {
+                t.click(e.rect.x + e.rect.w / 2, e.rect.y + e.rect.h / 2);
+                break;
+            };
+        } else {
+            t.key(.tab);
+            t.key(.enter);
+        }
+        try std.testing.expectEqual(@as(usize, 1), x.cleared);
+        try std.testing.expectEqual(@as(usize, 0), x.left);
+        try std.testing.expectEqual(@as(usize, 0), x.caret);
     }
 }
 

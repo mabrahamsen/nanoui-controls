@@ -139,7 +139,7 @@ pub const Group = struct {
     /// Option `i`'s interaction, its box just made, with its tooltip.
     pub fn interact(g: *const Group, c: *ui.Context, box: ui.Div, i: usize) ui.Interaction {
         const off = g.disabled or g.choices[i].disabled;
-        const it = if (g.index.* == i or off) parts.still(c, box) else box.interaction();
+        const it = if (off) focus.disabled(c, box.index) else if (g.index.* == i) parts.still(c, box) else box.interaction();
         if (g.choices[i].tooltip.len > 0) tips.show(c, it, g.choices[i].tooltip, .{});
         return it;
     }

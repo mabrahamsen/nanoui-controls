@@ -192,10 +192,12 @@ pub const Offsets = struct {
 
 /// "Today", "Yesterday", "Tomorrow", or "2026-03-01": the day `unix`
 /// falls on, seen from `now`, both in seconds since 1970 (UTC), each read
-/// at its offset in `offsets`; for a list's day headings.
+/// at its offset in `offsets`. A local time before 1970 reads as the
+/// start of 1970. If either falls past year 65535, the result is "?".
 pub fn dayBuf(buf: []u8, unix: i64, now: i64, offsets: Offsets, words: DayWords) []const u8 {
-    const at = civil(unix, offsets.at);
-    if (near(at.day, civil(now, offsets.now).day, words)) |w| return std.fmt.bufPrint(buf, "{s}", .{w}) catch "?";
+    const at = civil(unix, offsets.at) orelse return "?";
+    const today = civil(now, offsets.now) orelse return "?";
+    if (near(at.day, today.day, words)) |w| return std.fmt.bufPrint(buf, "{s}", .{w}) catch "?";
     return std.fmt.bufPrint(buf, "{d}-{d:0>2}-{d:0>2}", .{ at.year, at.month, at.date }) catch "?";
 }
 
@@ -209,8 +211,8 @@ pub fn day(c: *ui.Context, unix: i64, now: i64, offsets: Offsets, words: DayWord
 /// weekday and a date past the days near today, and the year when it
 /// isn't `now`'s. For a list of times in the last weeks.
 pub fn dayTimeBuf(buf: []u8, unix: i64, now: i64, offsets: Offsets, words: DayWords) []const u8 {
-    const at = civil(unix, offsets.at);
-    const today = civil(now, offsets.now);
+    const at = civil(unix, offsets.at) orelse return "?";
+    const today = civil(now, offsets.now) orelse return "?";
     if (near(at.day, today.day, words)) |w| return std.fmt.bufPrint(buf, "{s} {d:0>2}:{d:0>2}", .{ w, at.hour, at.minute }) catch "?";
     const month = words.months[at.month - 1];
     if (at.year == today.year) return std.fmt.bufPrint(buf, "{s} {d} {s} {d:0>2}:{d:0>2}", .{ words.weekdays[at.weekday], at.date, month, at.hour, at.minute }) catch "?";
@@ -227,9 +229,11 @@ pub fn dayTime(c: *ui.Context, unix: i64, now: i64, offsets: Offsets, words: Day
 const Civil = struct { day: i64, year: u16, month: u8, date: u8, weekday: u3, hour: u8, minute: u8 };
 
 /// `unix` read `offset` seconds east of UTC; a moment before 1970 there
-/// reads as its first second.
-fn civil(unix: i64, offset: i32) Civil {
+/// reads as its first second. Null past the last year the calendar holds.
+fn civil(unix: i64, offset: i32) ?Civil {
     const local: u64 = @intCast(@max(0, unix +| offset));
+    // 1 January 65536 at midnight. calculateYearDay counts up in a u16.
+    if (local >= 2_005_949_145_600) return null;
     const secs: std.time.epoch.EpochSeconds = .{ .secs = local };
     const d = secs.getEpochDay();
     const yd = d.calculateYearDay();
@@ -358,6 +362,22 @@ test "days near today in words, and others as dates, in the zone given" {
     try std.testing.expectEqualStrings("I dag", dayBuf(&b, now, now, .one(0), .{ .today = "I dag" }));
     try std.testing.expectEqualStrings("1970-01-01", dayBuf(&b, -86400 * 10, now, .one(0), .{}));
     try std.testing.expectEqualStrings("?", dayBuf(b[0..4], now - 3 * 86400, now, .one(0), .{}));
+}
+
+test "the last second of year 65535 is in range, at each time's own offset" {
+    var b: [64]u8 = undefined;
+    const last = 2_005_949_145_599;
+    try std.testing.expectEqualStrings("65535-12-31", dayBuf(&b, last, 0, .one(0), .{}));
+    try std.testing.expectEqualStrings("31 Dec 65535 23:59", dayTimeBuf(&b, last + 3600, 0, .one(-3600), .{}));
+    try std.testing.expectEqualStrings("Today", dayBuf(&b, last, last + 1, .{ .at = 0, .now = -1 }, .{}));
+    try std.testing.expectEqualStrings("Today 00:00", dayTimeBuf(&b, std.math.minInt(i64), 0, .one(-1), .{}));
+    inline for (.{ dayBuf, dayTimeBuf }) |formatDay| {
+        try std.testing.expectEqualStrings("?", formatDay(&b, last + 1, 0, .one(0), .{}));
+        try std.testing.expectEqualStrings("?", formatDay(&b, last, 0, .{ .at = 1, .now = 0 }, .{}));
+        try std.testing.expectEqualStrings("?", formatDay(&b, 0, last, .{ .at = 0, .now = 1 }, .{}));
+        try std.testing.expectEqualStrings("?", formatDay(&b, std.math.maxInt(i64), 0, .one(1), .{}));
+        try std.testing.expectEqualStrings("?", formatDay(&b, 0, std.math.maxInt(i64), .one(1), .{}));
+    }
 }
 
 test "times of day with their day, a weekday and date further back, and a year when it differs" {

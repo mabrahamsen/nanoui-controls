@@ -7,6 +7,18 @@ const ui = nanoui.ui;
 const core = @import("core.zig");
 const parts = @import("parts.zig");
 
+/// A control described from `from` on can have buttons before its field.
+/// Put the field's description first for the row to name. Tab and the
+/// screen reader still follow the boxes in the order they were drawn.
+pub fn fieldFirst(c: *ui.Context, from: usize) void {
+    const items = core.described(c)[from..];
+    for (items, 0..) |it, i| {
+        if (it.hidden or it.role != .text_field) continue;
+        if (i > 0) std.mem.rotate(ui.A11yItem, items[0 .. i + 1], i);
+        return;
+    }
+}
+
 /// Gives the first control after the label in box `label_box`, whose text
 /// is `text`, the label's description ("Notify, required", and the ⓘ's
 /// text as its hint) when it has no name of its own, and leaves the label

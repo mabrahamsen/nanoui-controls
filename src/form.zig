@@ -199,11 +199,15 @@ pub const Form = struct {
         const c = f.c;
         const k = f.opts.scale;
         f.before(label, opts.required, opts.info.len > 0);
+        // Keep the row and its message in one box. A message coming or
+        // going must leave the rows below at the same place among siblings.
+        const gap = if (f.card != null) f.opts.card.gap orelse f.opts.row_gap else f.opts.row_gap;
+        const group = ui.div(c).column().wFull().gap(gap * k);
         const r = f.openRow(!opts.label_top);
         const label_box = f.drawLabel(label, .{ .required = opts.required, .info = opts.info, .disabled = opts.disabled, .names = true });
         const at_end = f.atEnd();
         if (at_end) ui.spacer(c);
-        return .{ .c = c, .row = r, .opts = opts, .size = f.opts.size, .indent = if (f.stacked) 0 else f.columnWidth() + f.opts.gap * k, .at_end = at_end, .label = label, .label_box = label_box };
+        return .{ .c = c, .group = group, .row = r, .opts = opts, .size = f.opts.size, .indent = if (f.stacked) 0 else f.columnWidth() + f.opts.gap * k, .at_end = at_end, .label = label, .label_box = label_box };
     }
 
     /// `label` in the form's column, then `value`, wrapping within the
@@ -297,7 +301,7 @@ pub const Form = struct {
         ui.key(c, c.print("form-link-{s}", .{opts.key orelse label}));
         var r = f.openRow(true);
         defer r.end();
-        const it = focus.button(c, r.index, !opts.disabled);
+        const it = if (opts.disabled) focus.disabled(c, r.index) else focus.button(c, r.index, true);
         const live = !opts.disabled;
         if (live and it.hovered) core.hand(c, true);
         if (focus.showRing(c, it.focused)) r = r.border(focus.ring(c)).borderW(focus.ringWidth(c)).rounded(shape_mod.corner(@max(0, t.radius - 2)) * k);
@@ -529,6 +533,7 @@ fn infoWidth(size: f32, k: f32) f32 {
 /// A form's row, open for its control: draw it, then `end` it.
 pub const Row = struct {
     c: *ui.Context,
+    group: ui.Div,
     row: ui.Div,
     opts: RowOptions,
     size: theme.Size,
@@ -542,6 +547,7 @@ pub const Row = struct {
 
     /// Ends the row, then puts its hint or error under the control.
     pub fn end(r: Row) void {
+        defer r.group.end();
         names.nameControl(r.c, r.label_box, r.label, r.opts.err);
         r.row.end();
         const msg = if (r.opts.err.len > 0) r.opts.err else r.opts.hint;

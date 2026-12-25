@@ -42,7 +42,6 @@ const design = @import("design.zig");
 const tips = @import("tooltip.zig");
 const motion = ui.motion;
 const focus = @import("focus.zig");
-const parts = @import("parts.zig");
 const measure = @import("measure.zig");
 const keys_mod = @import("sidebar_keys.zig");
 const count_mod = @import("sidebar_count.zig");
@@ -314,11 +313,8 @@ pub fn SidebarOf(comptime Key: type) type {
             var row_box = ui.div(c).row().wFull().itemsCenter().gap(@round(text * 0.6) * k).px(pad).pl(if (narrow) pad else sb.inset()).h(design.height(size) * k).rounded(radius(c, k));
             if (narrow) row_box = row_box.justifyCenter();
             // A disabled row still shows its tooltip, but takes no clicks.
-            var it = if (opts.disabled) parts.still(c, row_box) else row_box.interaction();
-            if (opts.disabled) {
-                it.clicked = false;
-                it.secondary_clicked = false;
-            } else if (it.hovered) core.hand(c, true);
+            var it = if (opts.disabled) focus.disabled(c, row_box.index) else row_box.interaction();
+            if (!opts.disabled and it.hovered) core.hand(c, true);
             if (at_cursor and sb.pressed and !opts.disabled) it.clicked = true;
             var at: ?usize = null;
             if (!sb.folding and reached) {

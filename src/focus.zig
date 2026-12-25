@@ -78,6 +78,9 @@ pub fn disabled(c: *ui.Context, index: u32) ui.Interaction {
     defer _ = core.handOnClick(c, hand);
     const was = c.focusedId();
     const it = c.interact(index, .{});
+    // A press begun here, or still held when disabled, must not click
+    // the box if it is enabled again before release.
+    core.cancelPress(c, it.id);
     core.moveFocus(c, was);
     return .{ .id = it.id, .rect = it.rect, .hovered = it.hovered, .pressed = false, .clicked = false, .focused = false };
 }

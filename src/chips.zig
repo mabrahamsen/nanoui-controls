@@ -38,8 +38,8 @@ pub const InputOptions = struct {
     add_placeholder: []const u8 = "",
     /// What a screen reader calls the field ("Times"), the same with
     /// chips or without; empty takes the placeholder shown, which changes
-    /// with the first chip. In a form's row with no chips, the row's label
-    /// names it and this goes in its hint, as an `inputBox`'s does.
+    /// with the first chip. In a form's row the row's label names it
+    /// and this goes in its hint, as an `inputBox`'s does.
     label: []const u8 = "",
     /// A chip's × to a screen reader, `{}` standing for the chip:
     /// "Remove 9:00".
@@ -101,6 +101,7 @@ pub fn chipInput(c: *ui.Context, chips: []const []const u8, buffer: *ui.TextBuff
         ui.key(c, c.print("inherited-{d}", .{i}));
         _ = chip_(c, v, .{ .style = style, .k = k, .color = t.muted, .closes = false, .tooltip = opts.inherited_note });
     }
+    const from = core.described(c).len;
     for (chips, 0..) |v, i| {
         const ok = i >= opts.invalid.len or !opts.invalid[i];
         ui.key(c, c.print("chip-{d}", .{i}));
@@ -116,9 +117,11 @@ pub fn chipInput(c: *ui.Context, chips: []const []const u8, buffer: *ui.TextBuff
     // `field_width` or more, or a line of its own.
     const empty_before = buffer.text().len == 0;
     {
+        ui.key(c, "chip-input-field");
         const f = ui.div(c).row().w(opts.field_width * k).grow();
         defer f.end();
         const r = ui.textField(c, buffer, .{ .bare = true, .width = .fill, .size = style.size, .mono = opts.mono, .placeholder = if (chips.len == 0 and opts.inherited.len == 0) opts.placeholder else opts.add_placeholder, .label = opts.label });
+        if (chips.len > 0) @import("form_names.zig").fieldFirst(c, from);
         result.focused = r.focused;
         // Text an input method is composing can still change: a separator
         // in it ends a chip once it is committed.
@@ -279,7 +282,7 @@ pub fn chip(c: *ui.Context, label: []const u8, on: *bool, opts: Options) bool {
     var box = shape_mod.capsule(ui.div(c).row().itemsCenter().gap(6 * k).px(10 * k).py(5 * k), shape_mod.corner(t.radius) * k).border(if (on.*) t.primary else t.border).control();
     if (on.*) box = box.bg(t.primary.alpha(0.1)) else if (!opts.disabled) box = box.hover(t.surface_hover);
     if (opts.disabled) box = box.opacity(focus.dimmed);
-    const hit = if (opts.disabled) parts.still(c, box) else focus.button(c, box.index, true);
+    const hit = if (opts.disabled) focus.disabled(c, box.index) else focus.button(c, box.index, true);
     if (focus.showRing(c, hit.focused)) box = box.border(focus.ring(c)).borderW(focus.ringWidth(c));
     {
         defer box.end();
