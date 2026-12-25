@@ -138,7 +138,7 @@ pub fn trend(c: *ui.Context, values: []const f32, opts: Options) Trend {
         .value_text = opts.value_text,
         .chart_text = opts.chart_text,
         .scale = opts.scale,
-    }, if (opts.ticks > 0) ticks else null);
+    }, if (opts.ticks > 0) ticks else null, &.{.{ .values = values, .head = opts.head }});
     defer b.end();
     if (b.current_reading) |r| if (r < opts.tips.len) b.tooltip(opts.tips[r]);
     while (b.next()) |slot| {

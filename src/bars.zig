@@ -169,6 +169,11 @@ pub const Slot = struct {
     pub fn bar(s: Slot, parts: []const Part) void {
         const c = s.box.c;
         const sc = s.scale;
+        // The next frame needs the peak even when this frame's scale
+        // has no room to draw the bar.
+        var total: f32 = 0;
+        for (parts) |p| total += chart.partShare(p.value);
+        s.peak.* = @max(s.peak.*, total);
         const range = sc.hi - sc.lo;
         if (!(range > 0)) return;
         const up_room = (sc.hi - sc.base) / range;
@@ -177,14 +182,12 @@ pub const Slot = struct {
         const downs = c.alloc().alloc(f32, parts.len) catch return;
         var up: f32 = 0;
         var down: f32 = 0;
-        var total: f32 = 0;
         // A scale that starts above zero, or ends below it, takes that
         // much off the bars, from the part nearest zero.
         var skip = @max(sc.base, 0);
         var skip_down = @max(-sc.base, 0);
         for (parts, ups, downs) |p, *u, *d| {
             const v = chart.partShare(p.value);
-            total += v;
             const cut = @min(v, skip);
             skip -= cut;
             u.* = (v - cut) / range;
@@ -195,7 +198,6 @@ pub const Slot = struct {
             d.* = if (down_room > 0) (n - cut_down) / range else 0;
             down += d.*;
         }
-        s.peak.* = @max(s.peak.*, total);
         var up_k = if (up > up_room and (sc.squeeze or up_room <= 0)) (if (up > 0) up_room / up else 1) else 1;
         const down_k = if (down > down_room) down_room / down else 1;
         // A bar shorter than the baseline is drawn that tall; one of no
@@ -234,20 +236,20 @@ fn kept(c: *ui.Context) *Kept {
 /// Opens a row of `opts.count` slots: build them with `next`, then `end`.
 /// What is drawn before the first `next` (absolute) sits behind the bars.
 pub fn bars(c: *ui.Context, opts: Options) Bars {
-    return barsTicked(c, opts, null);
+    return barsTicked(c, opts, null, null);
 }
 
 /// As `bars`, with ticks worked out by the caller in place of its own:
 /// a trend's, labelled in its units while its bars are drawn from its
-/// `min`.
-pub fn barsTicked(c: *ui.Context, opts: Options, given: ?ticks_mod.Ticks) Bars {
-    var b = open(c, opts, given);
+/// `min`. Its series tells which slots are empty.
+pub fn barsTicked(c: *ui.Context, opts: Options, given: ?ticks_mod.Ticks, series: ?[]const chart.Series) Bars {
+    var b = open(c, opts, given, series);
     b.top = b.scale.hi;
     b.bottom = b.scale.lo;
     return b;
 }
 
-fn open(c: *ui.Context, opts: Options, given: ?ticks_mod.Ticks) Bars {
+fn open(c: *ui.Context, opts: Options, given: ?ticks_mod.Ticks, series: ?[]const chart.Series) Bars {
     const k = opts.scale;
     const empty = if (opts.readings) |r| opts.count - @min(r, opts.count) else 0;
     // With more readings than slots, the older ones that don't show.
@@ -265,7 +267,7 @@ fn open(c: *ui.Context, opts: Options, given: ?ticks_mod.Ticks) Bars {
     // Without gaps, the slots overlap by a point, as a meter's segments.
     const row = ui.div(c).row().gap(if (opts.gap) |g| (if (g > 0) g * k else -1) else 1);
     frame.size(c, row.index, .fill, if (framed) opts.height else .fill);
-    const in: chart.Inspect = if (opts.interactive) .beginFrom(c, row.index, opts.count, empty, null, opts.keys, opts.chosen) else .{};
+    const in: chart.Inspect = if (opts.interactive) .beginFrom(c, row.index, opts.count, empty, null, opts.keys, opts.chosen, series) else .{};
     // The ticks first, so the value lines are drawn over them.
     if (opts.ticks > 0 or given != null) {
         ticks_mod.draw(c, sc.ticks, opts.value_lines, chart.linesHeight(c, opts.height, k, row.index), 0, sc.lo, sc.hi, opts.axis == .none, k);
@@ -357,7 +359,7 @@ pub const Bars = struct {
         const c = b.c;
         const tip = b.current_slot != null and b.tip.len > 0;
         if (tip) if (b.current_box) |i| b.inspect.tooltip(c, c.rects.get(c.node(i).id), b.tip);
-        chart.describeScale(c, b.plot.index, b.opts.label, if (tip and b.inspect.speak) b.tip else b.opts.value_text, b.scale.ticks.hint(c), b.opts.interactive, b.opts.chart_text);
+        chart.describeScale(c, b.plot.index, b.opts.label, if (tip and b.inspect.speak) b.tip else b.opts.value_text, b.scale.ticks.hint(c), b.inspect.mode, b.opts.chart_text);
         b.inspect.finish(b.plot);
         b.frame.close(c);
         // A new tallest bar on a scale that rises: draw again with it.

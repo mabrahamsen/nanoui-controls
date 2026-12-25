@@ -1,5 +1,4 @@
-//! The bars' tests of a scale all below zero, as readings in dBm are:
-//! bars hang from its top, measured from there.
+//! Bars on a scale all below zero, or with a large positive minimum.
 const std = @import("std");
 const nanoui = @import("nanoui");
 const ui = nanoui.ui;
@@ -40,4 +39,35 @@ test "on a scale all below zero, bars hang from its top, as long as their distan
     for (t.ctx.nodes.items) |node| if (node.style.background) |bg| if (std.meta.eql(bg, red)) {
         try std.testing.expectApproxEqAbs(top.?, node.rect.y, 1);
     };
+}
+
+test "the first frame records the peak even when one more than the minimum rounds to it" {
+    const T = struct {
+        ticks: u8,
+        top: f32 = 0,
+        peak: f32 = 0,
+
+        fn view(x: *@This(), c: *ui.Context) void {
+            var b = bars(c, .{ .count = 1, .units = true, .min = 1e9, .height = .{ .px = 100 }, .ticks = x.ticks, .tick_figure = .size });
+            while (b.next()) |slot| slot.bar(&.{.{ .value = 1.5e9, .color = red }});
+            x.top = b.top;
+            x.peak = b.peak;
+            b.end();
+        }
+    };
+    for ([_]u8{ 0, 4 }) |ticks| {
+        var x: T = .{ .ticks = ticks };
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 300, .height = 200 });
+        defer t.deinit();
+        t.frame();
+        try std.testing.expect(x.top > 1e9);
+        try std.testing.expectEqual(@as(f32, 1.5e9), x.peak);
+        t.settle(2);
+        try std.testing.expect(x.top >= 1.5e9);
+        var buf: [1]f32 = undefined;
+        const h = @import("chart_tests.zig").heights(&t, red, &buf);
+        try std.testing.expectEqual(1, h.len);
+        try std.testing.expectApproxEqAbs(@as(f32, 100) * 5e8 / (x.top - 1e9), h[0], 1);
+    }
 }
