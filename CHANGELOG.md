@@ -8,6 +8,7 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 - A grid takes the characters it reports in `typed`. Enter brings a selection scrolled out of view back to open it, and the loading line leaves the list at its scroll position.
 - A `barList`'s label or detail cut short shows whole in a tooltip over its row, as a stat's does.
+- A sidebar with nothing selected and a card choice whose card is gone act on the first available entry at the keys. A pager takes the keyboard on a click even with keyboard-only rings.
 
 ### Fixed
 

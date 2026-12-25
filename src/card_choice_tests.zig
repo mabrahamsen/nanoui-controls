@@ -183,3 +183,24 @@ test "the chosen card is tinted and outlined in the accent" {
     };
     try std.testing.expectEqual(@as(usize, 1), outlined);
 }
+
+test "a missing optional card leaves the first enabled radio at the keys until chosen" {
+    var x: Themes = .{ .may_be_none = true, .maybe = 9, .disabled_cards = &.{true} };
+    var t: ui.Tester = undefined;
+    try start(&x, &t);
+    defer t.deinit();
+    t.key(.tab);
+    t.settle(1);
+    var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+    defer arena.deinit();
+    const at = (try @import("grid_access_tests.zig").atFocus(&t, arena.allocator())).?;
+    try std.testing.expectEqual(ui.access.Role.radio_button, at.role);
+    try std.testing.expectEqualStrings("Paper", at.label);
+    try std.testing.expect(!at.selected);
+    try std.testing.expectEqual(@as(?usize, 9), x.maybe);
+    t.ctx.input.a11y_press = at.id;
+    t.frame();
+    t.ctx.input.a11y_press = 0;
+    try std.testing.expectEqual(@as(?usize, 1), x.maybe);
+    try std.testing.expectEqual(@as(usize, 1), x.changes);
+}
