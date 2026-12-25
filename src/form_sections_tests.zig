@@ -321,3 +321,37 @@ test "a link's value cut short shows whole in a tooltip" {
     t.advance(2);
     try std.testing.expect(t.hasText(whole));
 }
+
+test "two folding headings with the same title take the keyboard and open apart" {
+    const T = struct {
+        open: [2]bool = .{ false, false },
+        first: bool = true,
+        fn view(x: *@This(), c: *ui.Context) void {
+            var f = form(c, .{});
+            defer f.end();
+            for (&x.open, 0..) |*open, i| {
+                if (i == 0 and !x.first) continue;
+                f.heading(if (i == 0) "Uploads" else "Downloads", .{});
+                if (f.foldingHeading("Advanced", open, .{})) f.property("Threads", if (i == 0) "4" else "8", .{});
+            }
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 320, .height = 300 });
+    defer t.deinit();
+    t.settle(1);
+    t.key(.tab);
+    t.key(.tab);
+    t.key(.enter);
+    t.settle(2);
+    try std.testing.expectEqual([2]bool{ false, true }, x.open);
+    try std.testing.expect(t.hasText("8") and !t.hasText("4"));
+    t.ctx.focusId(0);
+    t.key(.tab);
+    t.key(.enter);
+    t.settle(2);
+    try std.testing.expectEqual([2]bool{ true, true }, x.open);
+    // Each box has an id of its own.
+    for (t.ctx.nodes.items, 1..) |a, i| for (t.ctx.nodes.items[i..]) |b| try std.testing.expect(a.id != b.id);
+}

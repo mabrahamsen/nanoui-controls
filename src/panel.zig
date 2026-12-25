@@ -20,6 +20,7 @@ const surface = @import("surface.zig");
 const Surface = surface.Surface;
 const caption_mod = @import("caption.zig");
 const shape_mod = @import("shape.zig");
+const tips = @import("tooltip.zig");
 
 pub const Options = struct {
     /// A caption at its top, drawn as `caption` draws with `caption`'s
@@ -90,7 +91,13 @@ fn foldingHead(c: *ui.Context, title: []const u8, open: *bool, cap: caption_mod.
     ui.access.describe(c, h.index, .{ .role = .button, .label = title, .value = if (open.*) opts.expanded_text else opts.collapsed_text, .header = true, .level = cap.heading_level });
     var plain = cap;
     plain.heading = false;
-    caption_mod.caption(c, title, plain);
+    const drawn = caption_mod.draw(c, title, plain);
+    drawn.box.end();
+    // Its aside cut short, in the head's own tooltip: a box listening in
+    // it would take its clicks.
+    var tip = it;
+    tip.hovered = it.hovered and drawn.cut.len > 0;
+    tips.show(c, tip, drawn.cut, .{});
     ui.spacer(c);
     const size = cap.text_size orelse design.text(cap.size) - 1;
     ui.icon(c, if (open.*) "chevron.down" else "chevron.right", .{ .size = size * k, .color = if (it.hovered) t.foreground else cap.color orelse t.muted });

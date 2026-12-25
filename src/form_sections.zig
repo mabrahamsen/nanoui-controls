@@ -26,7 +26,7 @@ pub const Fold = struct {
 /// A heading over the rows after it (`Form.heading`).
 pub fn heading(f: *Form, title: []const u8, opts: HeadingOptions) void {
     closeSection(f);
-    head(f, title, opts, null);
+    head(f, title, "", opts, null);
 }
 
 /// A heading that folds the rows after it (`Form.foldingHeading`): true
@@ -34,13 +34,14 @@ pub fn heading(f: *Form, title: []const u8, opts: HeadingOptions) void {
 pub fn foldingHeading(f: *Form, title: []const u8, open: *bool, opts: HeadingOptions) bool {
     const c = f.c;
     closeSection(f);
-    head(f, title, opts, open);
-    // How far open, easing, keyed by its title wherever it is in the form.
-    ui.key(c, c.print("form-fold-{s}", .{title}));
+    const key = keyOf(f, title);
+    head(f, title, key, opts, open);
+    // How far open, easing, keyed as its heading wherever it is in the form.
+    ui.key(c, c.print("fold-{s}", .{key}));
     const shown = ui.motion.number(c, "fold", if (open.*) 1 else 0, .{ .tween = .{ .duration = design.motion.fold, .ease = .ease_in_out } });
     core.endKey(c);
     if (!open.* and shown < 0.001) return false;
-    ui.key(c, c.print("form-fold-body-{s}", .{title}));
+    ui.key(c, c.print("fold-body-{s}", .{key}));
     const body = ui.div(c).column().wFull().clip();
     // The rows' box, as the last frame laid it out: the body's only child.
     if (shown < 0.999) if (c.rects.get(c.peekId(null))) |r| {
@@ -50,6 +51,18 @@ pub fn foldingHeading(f: *Form, title: []const u8, open: *bool, opts: HeadingOpt
     const rows = ui.div(c).column().wFull().gap(f.opts.row_gap * f.opts.scale);
     f.fold = .{ .body = body, .rows = rows };
     return true;
+}
+
+/// The key of the folding heading `title`: by its title, so it keeps its
+/// keyboard and its easing as rows above it come and go, and by its place
+/// among those of the same title.
+fn keyOf(f: *Form, title: []const u8) []const u8 {
+    const c = f.c;
+    const first = c.print("form-heading-{s}", .{title});
+    var key = first;
+    var n: usize = 2;
+    while (core.madeId(c, c.peekId(key), f.box.index)) : (n += 1) key = c.print("{s}-{d}", .{ first, n });
+    return key;
 }
 
 /// Muted text under a section's rows (`Form.note`).
@@ -65,16 +78,16 @@ pub fn note(f: *Form, text: []const u8) void {
     f.started = true;
 }
 
-/// A heading's title, a chevron after it if it folds (`open`), and its
-/// description under it.
-fn head(f: *Form, title: []const u8, opts: HeadingOptions, open: ?*bool) void {
+/// A heading's title, a chevron after it if it folds (`open`), its box
+/// then keyed by `key`, and its description under it.
+fn head(f: *Form, title: []const u8, key: []const u8, opts: HeadingOptions, open: ?*bool) void {
     const c = f.c;
     const k = f.opts.scale;
     const t = theme.tokens(c);
     const text = design.text(f.opts.size);
     const tint: ?ui.Color = if (opts.status == .neutral) null else theme.statusColor(t, opts.status);
     f.card_border = if (tint) |col| col.alpha(design.wash.edge) else null;
-    if (open != null) ui.key(c, c.print("form-heading-{s}", .{title}));
+    if (open != null) ui.key(c, key);
     // Grouped, in line with the labels in the card under it.
     var h = ui.div(c).column().wFull().gap(2 * k).px(if (f.opts.grouped) cardPadding(f) else 0).pt(if (f.started) @round(text * 1.2) * k else 0).pb(@round(text * 0.25) * k);
     defer h.end();

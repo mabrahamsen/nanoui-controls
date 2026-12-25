@@ -16,6 +16,8 @@ const ui = nanoui.ui;
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const parts = @import("parts.zig");
+const measure = @import("measure.zig");
+const tips = @import("tooltip.zig");
 
 pub const Options = struct {
     /// A point under the type scale's text at that size.
@@ -35,7 +37,8 @@ pub const Options = struct {
     /// section. Ignored with `heading` false.
     heading_level: u8 = 2,
     /// A muted note after it, at its size but plain ("16 GB"), heard after
-    /// it.
+    /// it. Where the line is too narrow for both it is cut short, and
+    /// shows whole in a tooltip.
     aside: []const u8 = "",
     /// Cut short with an ellipsis where the room its line leaves ends, so
     /// what is beside it keeps its room: a caption holding a path, before
@@ -49,22 +52,54 @@ pub const Options = struct {
 
 /// `text` as a small heading: semibold and muted. Write it in capitals.
 pub fn caption(c: *ui.Context, text: []const u8, opts: Options) void {
+    const drawn = draw(c, text, opts);
+    defer drawn.box.end();
+    if (drawn.cut.len > 0) tips.show(c, parts.still(c, drawn.box), drawn.cut, .{});
+}
+
+/// A caption drawn, its box still open, and its aside when it was cut
+/// short, to show whole in a tooltip; empty when it wasn't.
+pub const Drawn = struct { box: ui.Div, cut: []const u8 };
+
+/// Draws the caption without its tooltip, for a control that has one
+/// button of its line (a folding panel's head) to show.
+pub fn draw(c: *ui.Context, text: []const u8, opts: Options) Drawn {
     const t = theme.tokens(c);
     const k = opts.scale;
     const size = opts.text_size orelse design.text(opts.size) - 1;
     const col = opts.color orelse t.muted;
+    // Beside an aside, the line goes in a row that wraps, which nanoui
+    // holds to its parent's width: a plain row in a column is as wide as
+    // its texts, and would leave the aside nothing to give way to.
+    const held: ?ui.Div = if (opts.aside.len > 0 and !opts.cut) ui.div(c).row().wrapRows(0) else null;
     var box = ui.div(c).row().itemsCenter().gap(6 * k);
     if (opts.cut) box = box.w(0).grow();
-    defer box.end();
     if (opts.icon.len > 0) ui.icon(c, opts.icon, .{ .size = (size + 1) * k, .color = col });
     const style: ui.TextStyle = .{ .size = size, .weight = .semibold, .mono = opts.mono, .color = col };
     if (opts.cut) {
-        _ = parts.oneLine(c, text, style);
+        const room = parts.oneLine(c, text, style);
+        // Beside an aside, room for a word or two of it, so a long aside
+        // is cut short before the caption is gone.
+        if (opts.aside.len > 0) c.node(room).style.min_width = @min(@ceil(measure.textWidth(c, text, style)), size * cut_least);
     } else ui.text(c, text, style);
-    if (opts.aside.len > 0) ui.text(c, opts.aside, .{ .size = size, .mono = opts.mono, .color = t.muted });
+    var cut = false;
+    if (opts.aside.len > 0) {
+        const plain: ui.TextStyle = .{ .size = size, .mono = opts.mono, .color = t.muted, .truncate = .ellipsis };
+        ui.text(c, opts.aside, plain);
+        cut = measure.cutOff(c, opts.aside, plain);
+    }
+    if (held) |outer| {
+        box.end();
+        box = outer;
+    }
     const said = if (opts.aside.len > 0) c.print("{s}, {s}", .{ text, opts.aside }) else text;
     ui.access.describe(c, box.index, .{ .role = .static_text, .label = said, .header = opts.heading, .level = if (opts.heading) opts.heading_level else 0 });
+    return .{ .box = box, .cut = if (cut) opts.aside else "" };
 }
+
+/// The least room a cut caption keeps beside its aside, in its text's
+/// size: a dozen letters or so.
+const cut_least: f32 = 10;
 
 /// A caption's line, left open: what is drawn in it goes right after the
 /// caption, and after `trailing` at the line's end. End it.
@@ -180,4 +215,45 @@ test "a cut caption gives way to what follows it, cut short with an ellipsis" {
     t.settle(1);
     const open = t.findText("Open").?;
     try std.testing.expectApproxEqAbs(@as(f32, 152), open.x + open.w, 1);
+}
+
+test "an aside too long for its line is cut short beside the whole caption, whole in a tooltip and to a screen reader" {
+    const aside = "video codecs and camera";
+    const T = struct {
+        cut: bool = false,
+        open: bool = false,
+        fn view(x: *@This(), c: *ui.Context) void {
+            const col = ui.div(c).column().w(150);
+            defer col.end();
+            const opts: Options = .{ .aside = aside, .cut = x.cut };
+            if (!x.open) return caption(c, "MEDIA ENGINES", opts);
+            const h = captionOpen(c, "MEDIA ENGINES", opts);
+            h.trailing();
+            ui.text(c, "2", .{});
+            h.end();
+        }
+    };
+    // Cut, a caption is in a line it shares.
+    for ([_]T{ .{}, .{ .open = true }, .{ .open = true, .cut = true } }) |case| {
+        var x = case;
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 400, .height = 100 });
+        defer t.deinit();
+        t.settle(1);
+        // The words are drawn whole, and nothing passes the line's end.
+        const words = t.findText("MEDIA ENGINES").?;
+        try std.testing.expect(!t.hasText(aside));
+        for (t.ctx.nodes.items[2..]) |n| if (n.content == .text) {
+            const r = t.ctx.rects.get(n.id).?;
+            try std.testing.expect(r.w > 0 and r.x + r.w <= 150.5);
+        };
+        var arena: std.heap.ArenaAllocator = .init(std.testing.allocator);
+        defer arena.deinit();
+        var list: std.ArrayList(ui.access.Element) = .empty;
+        try ui.access.tree(&t.ctx, arena.allocator(), &list);
+        try std.testing.expectEqualStrings("MEDIA ENGINES, " ++ aside, list.items[0].label);
+        t.moveTo(words.x + 4, words.y + words.h / 2);
+        t.advance(2);
+        try std.testing.expect(t.hasText(aside));
+    }
 }

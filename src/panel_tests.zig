@@ -128,3 +128,41 @@ test "a folding panel folds by a click and by the keys, and says whether it is o
     t.settle(1);
     try std.testing.expect(!x.open);
 }
+
+test "two folding panels with the same title in one box fold apart" {
+    const T = struct {
+        open: [2]bool = .{ true, true },
+        fn view(x: *@This(), c: *ui.Context) void {
+            const root = ui.div(c).column().w(300).gap(8);
+            defer root.end();
+            for (&x.open) |*open| panel(c, .{ .title = "ADVANCED", .open = open }).end();
+        }
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 320, .height = 240 });
+    defer t.deinit();
+    t.settle(1);
+    t.key(.tab);
+    t.key(.tab);
+    t.key(.enter);
+    t.settle(1);
+    try std.testing.expectEqual([2]bool{ true, false }, x.open);
+}
+
+test "a folding panel's aside cut short shows whole in a tooltip, and its head still folds under the pointer" {
+    const aside = "kept for ninety days on every volume";
+    var x: Pane = .{ .folds = true, .opts = .{ .title = "RETENTION", .caption = .{ .aside = aside } } };
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, Pane.view), .{ .width = 320, .height = 240 });
+    defer t.deinit();
+    x.opts.card.width = .{ .px = 180 };
+    t.settle(1);
+    try std.testing.expect(!t.hasText(aside));
+    const title = t.findText("RETENTION").?;
+    t.moveTo(title.x + 4, title.y + title.h / 2);
+    t.advance(2);
+    try std.testing.expect(t.hasText(aside));
+    try t.clickText("RETENTION");
+    try std.testing.expect(!x.open);
+}

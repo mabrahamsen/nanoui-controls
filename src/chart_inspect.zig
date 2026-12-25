@@ -10,7 +10,10 @@ const tips = @import("tooltip.zig");
 const Cursor = struct {
     slot: ?usize = null,
     x: ?f32 = null,
+    /// A screen reader chose the slot, which stays marked until the
+    /// person goes elsewhere: where the keyboard was then.
     voiced: bool = false,
+    voiced_at: u64 = 0,
     dismissed: bool = false,
 };
 
@@ -139,8 +142,12 @@ pub const Inspect = struct {
             source = .reader;
             c.changed = true;
         }
+        // The keyboard came to the chart, and leaves from there.
+        if (it.focused) cur.voiced_at = it.id;
+        if (cur.voiced and source == null and left(c, it, cur.voiced_at)) cur.voiced = false;
         if (source) |how| {
             cur.voiced = how == .reader;
+            cur.voiced_at = c.focusedId();
             cur.dismissed = how == .keyboard and cur.slot == null;
             if (chosen) |key| {
                 const next = if (cur.slot) |i| slots.keys[i - slots.first] else null;
@@ -179,6 +186,17 @@ pub const Inspect = struct {
         tips.show(c, .{ .id = in.id, .rect = rect, .hovered = true, .pressed = false, .clicked = false, .focused = in.focused }, text, .{ .delay = 0 });
     }
 };
+
+/// The person went elsewhere since a screen reader chose a point on the
+/// chart `it`, the keyboard then on `at`: the keyboard moved to another
+/// box, or a click or a screen reader's step went to one. nanoui doesn't
+/// say where a screen reader's own cursor is.
+fn left(c: *const ui.Context, it: ui.Interaction, at: u64) bool {
+    const now = c.focusedId();
+    if (now != at and now != it.id) return true;
+    if (c.input.pressed and !it.hovered) return true;
+    return if (c.input.a11y_step) |step| step.id != it.id else false;
+}
 
 test {
     _ = @import("chart_inspect_tests.zig");

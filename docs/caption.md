@@ -14,7 +14,7 @@ ui.text(c, "80%", .{});
 h.end();
 ```
 
-- `aside` is a muted note after it, heard after it; `icon` an SF Symbol before it, in its color.
+- `aside` is a muted note after it, heard after it; cut short where the line is too narrow for both, whole in a tooltip. `icon` is an SF Symbol before it, in its color.
 - `captionOpen` leaves its line open for what goes right after it, then, after `trailing()`, at the line's end.
 - `cut` cuts it short with an ellipsis where the room its line leaves ends, so what follows keeps its room: a path before buttons.
 - `size` (`.xs`) or `text_size`, `color` (the muted text by default), `mono`, and `heading = false` for one that only labels a value beside it.

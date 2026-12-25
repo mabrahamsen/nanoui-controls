@@ -22,6 +22,9 @@ const meter_mod = @import("meter.zig");
 const chart = @import("chart.zig");
 const pill_mod = @import("pill.zig");
 const shape_mod = @import("shape.zig");
+const parts = @import("parts.zig");
+const measure = @import("measure.zig");
+const tips = @import("tooltip.zig");
 
 /// One row of the list.
 pub const Item = struct {
@@ -156,11 +159,13 @@ pub fn barList(c: *ui.Context, items: []const Item, opts: Options) ?usize {
         if (it.key.len > 0) ui.key(c, it.key) else ui.keyInt(c, i);
         var row = ui.div(c).row().wFull().itemsCenter().gap(10 * k).rounded(shape_mod.corner(@max(0, t.radius - 2)) * k);
         if (opts.padded) row = row.px(6 * k).py(@round(text * 0.35) * k);
+        var own: ?ui.Interaction = null;
         if (opts.clickable) {
             // Each row takes the keyboard, as a button does: Tab moves
             // from row to row, and Enter or Space clicks the one that has
             // it, used up.
             const in = focus.button(c, row.index, true);
+            own = in;
             if (in.hovered) {
                 row = row.bg(t.surface_hover);
                 core.hand(c, true);
@@ -177,6 +182,7 @@ pub fn barList(c: *ui.Context, items: []const Item, opts: Options) ?usize {
             defer slot.end();
             if (it.icon) |name| ui.icon(c, name, .{ .size = (text - 0.5) * k, .color = it.icon_color orelse t.muted });
         }
+        var label_cut = false;
         // A value that is not a number draws no bar.
         const share = chart.level(it.value, opts.min, max) orelse 0;
         const bar_color = it.color orelse if (opts.ramp.len > 0) chart.rampColor(opts.ramp, share) else opts.color orelse t.primary;
@@ -201,7 +207,11 @@ pub fn barList(c: *ui.Context, items: []const Item, opts: Options) ?usize {
                 ui.access.hide(c, b.index);
                 b.end();
             }
-            if (opts.show_labels) ui.text(c, it.label, .{ .size = text, .color = t.foreground, .truncate = .ellipsis });
+            if (opts.show_labels) {
+                const style: ui.TextStyle = .{ .size = text, .color = t.foreground, .truncate = .ellipsis };
+                ui.text(c, it.label, style);
+                label_cut = measure.cutOff(c, it.label, style);
+            }
         }
         switch (opts.style) {
             .bar => breakdown_mod.breakdown(c, &.{.{ .value = share, .color = bar_color }}, .{
@@ -228,10 +238,19 @@ pub fn barList(c: *ui.Context, items: []const Item, opts: Options) ?usize {
             defer v.end();
             ui.text(c, it.value_text, .{ .size = text - 1, .weight = it.value_weight, .mono = true, .color = it.value_color orelse t.muted });
         }
+        var detail_cut = false;
         if (details) {
             const d = ui.div(c).w(opts.detail_width * k).row().justifyEnd();
             defer d.end();
-            ui.text(c, it.detail, .{ .size = text - 2, .mono = true, .color = t.muted, .truncate = .ellipsis });
+            const style: ui.TextStyle = .{ .size = text - 2, .mono = true, .color = t.muted, .truncate = .ellipsis };
+            ui.text(c, it.detail, style);
+            detail_cut = measure.cutOff(c, it.detail, style);
+        }
+        // What was cut short shows whole over its row.
+        if (label_cut or detail_cut) {
+            var tip = own orelse parts.still(c, row);
+            tip.focused = false;
+            tips.show(c, tip, if (!detail_cut) it.label else if (!label_cut) it.detail else c.print("{s} — {s}", .{ it.label, it.detail }), .{});
         }
         const value = if (it.detail.len > 0) c.print("{s}, {s}", .{ it.value_text, it.detail }) else it.value_text;
         ui.access.describe(c, row.index, .{ .role = if (opts.clickable) .button else .static_text, .label = it.label, .value = value });
