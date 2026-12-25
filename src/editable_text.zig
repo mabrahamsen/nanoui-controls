@@ -161,7 +161,7 @@ pub fn editableText(c: *ui.Context, text: []const u8, buffer: *ui.TextBuffer, op
     const hand = core.handOnClick(c, false);
     if (editable) _ = core.handOnClick(c, hand);
     // Pending, it keeps the keyboard it has, but doesn't act on it.
-    const it = if (opts.disabled) parts.still(c, frame) else focus.button(c, frame.index, true);
+    const it = if (opts.disabled) focus.disabled(c, frame.index) else focus.button(c, frame.index, true);
     _ = core.handOnClick(c, hand);
     if (editable and it.hovered) frame = frame.bg(t.surface_hover).border(t.border);
     if (!opts.disabled and focus.showRing(c, it.focused)) frame = frame.border(focus.ring(c)).borderW(focus.ringWidth(c));

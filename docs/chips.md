@@ -31,4 +31,4 @@ if (controls.chip(c, "Mine only", &mine, .{})) refilter();
 
 - A click, or Space or Enter once Tab reaches it, turns it; it returns true when it did.
 - A screen reader hears a checkbox, with `on_text` or `off_text`.
-- `swatch` puts a color dot before the label; `size` or `text_size`, `disabled` and `scale`.
+- `swatch` puts a color dot before the label; `size` or `text_size`, `disabled` and `scale`. A chip enabled while the pointer is down needs a fresh click to switch.

@@ -3,6 +3,40 @@ const nanoui = @import("nanoui");
 const ui = nanoui.ui;
 const loading = @import("loading.zig");
 
+test "a click over a progress bar belongs to its button, moving or still, known or unknown" {
+    const T = struct {
+        value: ?f32,
+        clicks: usize = 0,
+        id: u64 = 0,
+
+        fn view(x: *@This(), c: *ui.Context) void {
+            const d = ui.div(c).column().w(200).h(40);
+            defer d.end();
+            const it = c.interact(d.index, .{ .focusable = true });
+            x.id = it.id;
+            if (it.clicked) x.clicks += 1;
+            loading.progress(c, x.value, .{ .height = 20, .width = .{ .px = 200 } });
+        }
+    };
+    for ([_]?f32{ null, 0.4 }) |value| {
+        for ([_]bool{ false, true }) |still| {
+            var x: T = .{ .value = value };
+            var t: ui.Tester = undefined;
+            try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 300, .height = 100 });
+            defer t.deinit();
+            t.ctx.reduced_motion = still;
+            t.ctx.hand_cursor = true;
+            t.settle(1);
+            t.moveTo(25, 10);
+            t.settle(1);
+            try std.testing.expect(t.ctx.cursor_hand);
+            t.click(25, 10);
+            try std.testing.expectEqual(@as(usize, 1), x.clicks);
+            try std.testing.expectEqual(x.id, t.ctx.focusedId());
+        }
+    }
+}
+
 const Page = struct {
     fn view(_: *Page, c: *ui.Context) void {
         const root = ui.div(c).column().p(8).gap(8);

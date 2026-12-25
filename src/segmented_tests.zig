@@ -60,6 +60,24 @@ test "a click chooses an option, and choosing the chosen one changes nothing" {
     try std.testing.expectEqual(@as(usize, 1), x.index);
 }
 
+test "a press on a disabled group does not choose when the group is enabled again" {
+    var x: Range = .{ .disabled = true };
+    defer x.after.deinit();
+    var t: ui.Tester = undefined;
+    try start(&x, &t);
+    defer t.deinit();
+    const r = t.findText("Week").?;
+    t.down(r.x + 2, r.y + r.h / 2);
+    x.disabled = false;
+    t.frame();
+    t.up();
+    try std.testing.expectEqual(@as(usize, 0), x.index);
+    try std.testing.expectEqual(@as(usize, 0), x.changes);
+    try t.clickText("Week");
+    try std.testing.expectEqual(@as(usize, 1), x.index);
+    try std.testing.expectEqual(@as(usize, 1), x.changes);
+}
+
 test "the arrows, Home and End choose, passing a disabled option, and are used up even at an end" {
     var x: Range = .{};
     defer x.after.deinit();

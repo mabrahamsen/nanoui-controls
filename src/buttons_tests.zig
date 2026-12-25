@@ -13,17 +13,18 @@ const theme = @import("theme.zig");
 const Beside = struct {
     buf: ui.TextBuffer = .{},
     kind: enum { disabled, disabled_custom, kept } = .disabled,
+    disabled: bool = true,
     clicks: usize = 0,
     fn view(x: *Beside, c: *ui.Context) void {
         const root = ui.div(c).column().p(8).gap(8).w(300);
         defer root.end();
         _ = ui.textField(c, &x.buf, .{ .width = .{ .px = 200 } });
         const it = switch (x.kind) {
-            .disabled => buttons.button(c, "Other", .{ .disabled = true }),
+            .disabled => buttons.button(c, "Other", .{ .disabled = x.disabled }),
             .disabled_custom => blk: {
                 const d = ui.div(c).w(80).h(30);
                 ui.text(c, "Other", .{});
-                const i = custom.button(c, d.index, .{ .disabled = true });
+                const i = custom.button(c, d.index, .{ .disabled = x.disabled });
                 d.end();
                 break :blk i;
             },
@@ -61,6 +62,29 @@ test "a press on a button beside a field leaves the field typing: disabled, eith
             t.settle(1);
             try std.testing.expectEqualStrings("ab", x.buf.text());
             try std.testing.expectEqual(@as(usize, if (kind == .kept) 1 else 0), x.clicks);
+        }
+    }
+}
+
+test "a button disabled at any point in a press needs a fresh click, including a custom button" {
+    for ([_]@FieldType(Beside, "kind"){ .disabled, .disabled_custom }) |kind| {
+        for ([_]bool{ true, false }) |initially_disabled| {
+            var x: Beside = .{ .kind = kind, .disabled = initially_disabled };
+            defer x.buf.deinit();
+            var t: ui.Tester = undefined;
+            try t.init(std.testing.allocator, .init(&x, Beside.view), .{ .width = 400, .height = 200 });
+            defer t.deinit();
+            t.settle(1);
+            const r = t.findText("Other").?;
+            t.down(r.x + 2, r.y + r.h / 2);
+            x.disabled = true;
+            t.frame();
+            x.disabled = false;
+            t.frame();
+            t.up();
+            try std.testing.expectEqual(@as(usize, 0), x.clicks);
+            try t.clickText("Other");
+            try std.testing.expectEqual(@as(usize, 1), x.clicks);
         }
     }
 }
