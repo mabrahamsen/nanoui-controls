@@ -255,6 +255,8 @@ const CommandPalette1 = struct {
         }
         fn run(_: *State, _: usize) void {}
         fn frame(s: *State, c: *ui.Context) void {
+            const modal = s.palette.modal(c);
+            defer modal.end();
             const items: []const controls.CommandPaletteItem = if (s.palette.isShown()) s.paletteItems(c) else &.{};
             if (controls.commandPalette(c, &s.palette, items, .{ .placeholder = "Go to or do…" })) |i| s.run(i);
         }

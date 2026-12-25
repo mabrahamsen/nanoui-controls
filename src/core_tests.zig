@@ -35,6 +35,25 @@ test "the next index is the box a call makes, and the last the box it made" {
     try std.testing.expect(t.ctx.nodes.items[x.at].text_input);
 }
 
+test "taking a screen reader's press for the palette clears actions on the previous tree" {
+    const T = struct {
+        fn view(_: *@This(), _: *ui.Context) void {}
+    };
+    var x: T = .{};
+    var t: ui.Tester = undefined;
+    try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 200, .height = 80 });
+    defer t.deinit();
+    t.ctx.a11yPress(12);
+    t.ctx.a11yStep(10, 1);
+    t.ctx.input.a11y_reveal = .{ .id = 13, .range = .{ .start = 0, .end = 2 } };
+    t.ctx.input.a11y_select = .{ .id = 13, .anchor_paragraph = 1, .anchor = 0, .caret_paragraph = 1, .caret = 2 };
+    try std.testing.expectEqual(@as(u64, 12), core.takePalettePress(&t.ctx));
+    try std.testing.expectEqual(@as(u64, 0), core.takePalettePress(&t.ctx));
+    try std.testing.expect(t.ctx.input.a11y_step == null);
+    try std.testing.expect(t.ctx.input.a11y_reveal == null);
+    try std.testing.expect(t.ctx.input.a11y_select == null);
+}
+
 test "a box described as another id is found there" {
     const T = struct {
         buf: ui.TextBuffer = .{},

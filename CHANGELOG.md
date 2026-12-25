@@ -13,6 +13,7 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 - The point a screen reader chose on an interactive chart without `chosen`, and its tooltip, go once the keyboard, a click or the reader's next step goes to something else. They stayed until the pointer moved over the chart.
 - Folding headings with the same title in one form take the keyboard and fold apart. Tab passed the second, and Enter there folded the first.
 - A caption's `aside` too long for its line is cut short there, and shows whole in a tooltip. It ran past the line's end, and with `cut` it left the caption's own words no room.
+- Return that opens a command palette leaves it open, and closing it gives the keyboard back even to a control drawn after it. A view can now use `CommandPalette.modal` to keep a screen reader and its presses in the open palette.
 
 ## 0.23.1
 

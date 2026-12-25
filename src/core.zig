@@ -65,6 +65,18 @@ pub fn described(c: *ui.Context) []ui.A11yItem {
     return c.a11y_items.items;
 }
 
+/// Holds a screen reader's press for the palette to match against its
+/// enabled rows. There are no adjustable controls or documents in the
+/// palette, so their actions belong to the previous tree and expire.
+pub fn takePalettePress(c: *ui.Context) u64 {
+    const press = c.input.a11y_press;
+    c.input.a11y_press = 0;
+    c.input.a11y_step = null;
+    c.input.a11y_reveal = null;
+    c.input.a11y_select = null;
+    return press;
+}
+
 /// Gives the element described for box `index` the id `id`: a screen
 /// reader then finds it where the keyboard is, on the box with that id.
 pub fn describeAs(c: *ui.Context, index: u32, id: u64) void {

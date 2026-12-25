@@ -9,6 +9,8 @@
 //! only while it is shown; the palette returns the index of the item
 //! chosen, which the caller pairs with what it does:
 //!
+//!     const modal = s.palette.modal(c);
+//!     defer modal.end();
 //!     const items: []const controls.CommandPaletteItem = if (s.palette.isShown()) s.paletteItems(c) else &.{};
 //!     if (controls.commandPalette(c, &s.palette, items, .{ .placeholder = "Go to or do…" })) |i| s.run(i);
 const std = @import("std");
@@ -23,6 +25,7 @@ const core = @import("core.zig");
 const surface = @import("surface.zig");
 const shape_mod = @import("shape.zig");
 const measure = @import("measure.zig");
+const modal_mod = @import("command_palette_modal.zig");
 const match = @import("command_palette_match.zig");
 const letters = @import("letters.zig");
 const keys_mod = @import("command_palette_keys.zig");
@@ -37,6 +40,8 @@ pub const CommandPalette = struct {
     query: ui.TextBuffer = .{},
 
     // The rest is the palette's own.
+    /// Its screen reader scope for this build, if the view opened one.
+    scope: ?modal_mod.State = null,
     /// The highlighted item, by its id, and its place among the items
     /// that can be chosen, where the highlight goes if the item goes.
     active: ?u64 = null,
@@ -60,6 +65,12 @@ pub const CommandPalette = struct {
     /// list's height, in the last frame: the list scrolls to the row again
     /// as they change, and not as the wheel scrolls it away.
     lit: ?[3]f32 = null,
+
+    /// Call before drawing the window and defer the scope's `end` until
+    /// after drawing it, to keep a screen reader in the open palette.
+    pub fn modal(p: *CommandPalette, c: *ui.Context) modal_mod.Scope {
+        return modal_mod.begin(p, c);
+    }
 
     /// Opens it, empty, with the keyboard in the query.
     pub fn show(p: *CommandPalette) void {
@@ -163,6 +174,10 @@ const layer_panel = design.layer.palette;
 /// not; returns the index in `items` of the item chosen, in the frame it
 /// is chosen, as the palette closes.
 pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const Item, opts: Options) ?usize {
+    // One slot even while closed, so later siblings keep their ids.
+    ui.key(c, "command-palette-host");
+    const host = ui.div(c).fixed().sizeFull();
+    defer host.end();
     if (opts.shortcut) |s| if (c.shortcut(s)) {
         // Taking it asks for the frame to be built again, with the items.
         palette.toggle();
@@ -174,12 +189,15 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
     const t = theme.tokens(c);
     const k = opts.scale;
     const live = palette.open;
+    const press = modal_mod.enter(palette, c, host.index);
 
     // The keys, before the query takes them. While an input method
     // composes, Return, Escape, Up and Down are its own.
     var intent: ?keys_mod.Intent = null;
     if (live) {
         if (!palette.composition.begin(c, palette.query.last_id)) intent = keys_mod.keys(c, palette.query.last_id);
+        // Return may have just submitted the field that opened us.
+        if (opening) intent = null;
         keepTab(c, palette.query.last_id);
     }
 
@@ -354,7 +372,7 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
                 palette.place = keys_mod.placeOf(id, ok) orelse palette.place;
                 c.changed = true;
             }
-            if (it.clicked) chosen = i;
+            if (!opening and (it.clicked or (press != 0 and press == it.id))) chosen = i;
         }
         if (listed.more > 0) {
             const more = ui.div(c).row().wFull().h(more_h).itemsCenter().px(10 * k);
@@ -566,5 +584,6 @@ fn keyName(buf: *[8]u8, key: u21, mac: bool) []const u8 {
 test {
     _ = @import("command_palette_match.zig");
     _ = @import("command_palette_tests.zig");
+    _ = @import("command_palette_modal_tests.zig");
     _ = @import("command_palette_cases_tests.zig");
 }
