@@ -183,3 +183,77 @@ test "a sidebar's pill count reads on its fill at 4.5 to 1, in light and dark" {
         try std.testing.expect(lowest(&t, th.background) >= parts.text_contrast);
     }
 }
+
+fn checkText(t: *ui.Tester, background: ui.Color, text: []const u8, wanted: ?ui.Color) !void {
+    for (t.ctx.nodes.items, 0..) |node, i| switch (node.content) {
+        .text => |tx| if (std.mem.eql(u8, tx.str, text)) {
+            const fill = fillOf(t, @intCast(i), background);
+            const ink = tx.style.color.?;
+            if (wanted) |color| return std.testing.expectEqual(color, ink);
+            const ratio = parts.contrast(over(ink, fill), fill);
+            errdefer std.debug.print("{s} at {d:.2} to 1\n", .{ text, ratio });
+            try std.testing.expect(ratio >= parts.text_contrast);
+            return;
+        },
+        else => {},
+    };
+    return error.TextMissing;
+}
+
+test "errors, required marks, invalid chips and inferred badge labels read on their fills" {
+    const T = struct {
+        field: ui.TextBuffer = .{},
+        const explicit = ui.Color.hex(0x93e5ff);
+        fn view(x: *@This(), c: *ui.Context) void {
+            const root = ui.div(c).column().sizeFull();
+            defer root.end();
+            var f = @import("form.zig").form(c, .{ .grouped = true });
+            const row = f.row("Name", .{ .required = true, .err = "Try again" });
+            _ = @import("chips.zig").chipInput(c, &.{"Invalid"}, &x.field, .{ .invalid = &.{true} });
+            row.end();
+            f.end();
+            const bars = @import("bar_list.zig");
+            _ = bars.barList(c, &.{
+                .{ .label = "Processor", .badge = "CPU", .value = 30 },
+                .{ .label = "Graphics", .badge = "GPU", .value = 70 },
+                .{ .label = "Custom", .badge = "Own", .badge_color = explicit, .value = 90 },
+            }, .{ .ramp = &.{ .hex(0x00ceef), .hex(0xffe479) } });
+            _ = bars.barList(c, &.{.{ .label = "Disk", .badge = "SSD", .value = 40 }}, .{});
+        }
+    };
+    for (themes) |th| {
+        var x: T = .{};
+        defer x.field.deinit();
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 640, .height = 480, .theme = th });
+        defer t.deinit();
+        t.settle(1);
+        for ([_][]const u8{ "*", "Try again", "Invalid", "CPU", "GPU", "SSD" }) |s| try checkText(&t, th.background, s, null);
+        try checkText(&t, th.background, "Own", T.explicit);
+    }
+}
+
+test "a palette's detail and group read on the highlighted row and on the panel" {
+    const palette = @import("command_palette.zig");
+    const T = struct {
+        p: palette.CommandPalette = .{},
+        fn view(x: *@This(), c: *ui.Context) void {
+            _ = palette.commandPalette(c, &x.p, &.{
+                .{ .title = "Open", .detail = "From disk", .group = "Files" },
+                .{ .title = "Open recent", .detail = "Recent items", .group = "History" },
+            }, .{});
+        }
+    };
+    for (themes) |th| {
+        var x: T = .{};
+        defer x.p.deinit();
+        var t: ui.Tester = undefined;
+        try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 800, .height = 620, .theme = th });
+        defer t.deinit();
+        x.p.show();
+        t.settle(1);
+        t.typeText("open");
+        t.settle(1);
+        for ([_][]const u8{ "From disk", "Files", "Recent items", "History" }) |s| try checkText(&t, th.background, s, null);
+    }
+}

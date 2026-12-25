@@ -46,7 +46,7 @@ pub const Item = struct {
     /// The icon's color; null takes the theme's muted text.
     icon_color: ?ui.Color = null,
     /// A short text before the label in a badge, a `pill` boxed ("P",
-    /// "GPU"), in `badge_color`, or the row's color.
+    /// "GPU"), in `badge_color`, or a readable shade of the row's color.
     badge: []const u8 = "",
     badge_color: ?ui.Color = null,
     /// A second, muted figure after the first, such as a maximum ("max 94").
@@ -191,19 +191,20 @@ pub fn barList(c: *ui.Context, items: []const Item, opts: Options) ?usize {
             defer l.end();
             if (it.badge.len > 0) {
                 // Heard as part of the row, not on its own.
-                const b = pill_mod.pillOpen(c, it.badge, .{
+                const tint = 0.14;
+                const b = pill_mod.inked(c, it.badge, .{
                     .shape = .box,
                     .color = it.badge_color orelse bar_color,
                     .text_size = text - 3,
                     .weight = .bold,
                     .mono = true,
-                    .tint_opacity = 0.14,
+                    .tint_opacity = tint,
                     .border_opacity = 0.5,
                     .px = @round(text * 0.35),
                     .py = 1,
                     .height = @round(text * 1.3),
                     .scale = k,
-                });
+                }, it.badge_color orelse parts.readable(t, bar_color, tint));
                 ui.access.hide(c, b.index);
                 b.end();
             }

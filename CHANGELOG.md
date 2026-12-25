@@ -8,6 +8,10 @@ The version is in `build.zig.zon`. While it is 0.x, a minor release may change t
 
 - A `barList`'s label or detail cut short shows whole in a tooltip over its row, as a stat's does.
 
+### Accessibility
+
+- Form errors and required marks, details and groups on a highlighted command, and a bar list's badge labels take a shade that reads on their fills. An explicit `badge_color` stays as given.
+
 ### Fixed
 
 - The point a screen reader chose on an interactive chart without `chosen`, and its tooltip, go once the keyboard, a click or the reader's next step goes to something else. They stayed until the pointer moved over the chart.

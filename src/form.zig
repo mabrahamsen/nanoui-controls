@@ -451,7 +451,7 @@ pub const Form = struct {
         style.color = f.opts.label_color orelse t.muted;
         style.truncate = .ellipsis;
         ui.text(c, text, style);
-        if (l.required) ui.text(c, "*", .{ .size = size, .color = t.danger });
+        if (l.required) ui.text(c, "*", .{ .size = size, .color = parts.readable(t, t.danger, 0) });
         if (l.info.len > 0) {
             const i = ui.div(c).pl(2 * k).w(infoWidth(size, k)).center();
             defer i.end();
@@ -551,7 +551,7 @@ pub const Row = struct {
         if (r.at_end) under = under.justifyEnd();
         if (r.opts.disabled) under = under.opacity(focus.dimmed);
         defer under.end();
-        endText(r.c, msg, .{ .size = design.text(r.size) - 1, .color = if (r.opts.err.len > 0) t.danger else t.muted, .wrap = true }, r.at_end, under.index, r.indent);
+        endText(r.c, msg, .{ .size = design.text(r.size) - 1, .color = if (r.opts.err.len > 0) parts.readable(t, t.danger, 0) else t.muted, .wrap = true }, r.at_end, under.index, r.indent);
     }
 };
 

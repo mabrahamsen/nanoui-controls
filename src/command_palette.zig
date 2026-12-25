@@ -322,7 +322,9 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
             if (y[0] < off) ui.setScrollOffset(c, box_id, .y, y[0]) else if (y[1] > off + view_h) ui.setScrollOffset(c, box_id, .y, y[1] - view_h);
         };
         ui.access.describe(c, box.index, .{ .role = .listbox, .label = opts.results_text });
-        const ink = parts.readableOn(t, t.primary, &.{ t.popover, t.surface_hover });
+        const fills = [_]ui.Color{ card.fill orelse t.popover, t.surface_hover };
+        const ink = parts.readableOn(t, t.primary, &fills);
+        const muted = parts.readableOn(t, t.muted, &fills);
         for (listed.rows, ids, 0..) |i, id, r| {
             if (!listed.typed and startsGroup(items, listed.rows, r)) heading(c, items[i].group, head_h, text, k);
             const item = items[i];
@@ -345,8 +347,8 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
             if (item.icon.len > 0) ui.icon(c, item.icon, .{ .size = text * k, .frame = (text + 4) * k, .color = if (on) t.foreground else t.muted });
             // Before its row is laid out, the room the panel leaves it.
             const words_w = w - 2 * pad - 20 * k - if (item.icon.len > 0) (text + 14) * k else 0;
-            words(c, item, listed.words, words_w, text, k, ink);
-            if (listed.typed and item.group.len > 0) ui.text(c, item.group, .{ .size = text - 1.5, .color = t.muted });
+            words(c, item, listed.words, words_w, text, k, ink, muted);
+            if (listed.typed and item.group.len > 0) ui.text(c, item.group, .{ .size = text - 1.5, .color = muted });
             if (item.key) |s| labels.keys(c, keyText(c, s));
             if (!live or item.disabled) continue;
             if (it.hovered and pointer_moved and !on) {
@@ -442,10 +444,10 @@ fn heading(c: *ui.Context, title: []const u8, h: f32, text: f32, k: f32) void {
 /// detail after it, muted: the title takes the room it needs, the detail
 /// what is left, each cut short where its room ends, `room_w` before the
 /// row is laid out.
-fn words(c: *ui.Context, item: Item, typed: []const []const u8, room_w: f32, text: f32, k: f32, ink: ui.Color) void {
+fn words(c: *ui.Context, item: Item, typed: []const []const u8, room_w: f32, text: f32, k: f32, ink: ui.Color, muted: ui.Color) void {
     const t = theme.tokens(c);
     const title_style: ui.TextStyle = .{ .size = text, .color = t.foreground, .truncate = .ellipsis };
-    const detail_style: ui.TextStyle = .{ .size = text - 1.5, .color = t.muted, .truncate = .ellipsis };
+    const detail_style: ui.TextStyle = .{ .size = text - 1.5, .color = muted, .truncate = .ellipsis };
     const gap = 8 * k;
     const room = ui.div(c).row().w(0).grow().itemsCenter().gap(gap);
     defer room.end();

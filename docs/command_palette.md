@@ -27,7 +27,7 @@ Call it once a frame, open or not: it reads its key (`shortcut`) while it is clo
 
 A `CommandPaletteItem` is:
 
-- `title`, and `detail`, a muted line after it, cut short first when the row is narrow.
+- `title`, and `detail`, a muted line after it, cut short first when the row is narrow. The detail and group use a shade that reads both on the panel and on the highlighted row.
 - `group`, the heading it is listed under while nothing is typed; with a query, its row names it at its end.
 - `icon`, a nanoui icon name.
 - `key`, a `ui.Shortcut` that does the same, shown as keycaps written as the platform writes keys: "⌘R" on a Mac, "Ctrl+R" elsewhere, ⌘ written as Ctrl as nanoui reads it there. The palette shows the key; the app still handles it.
