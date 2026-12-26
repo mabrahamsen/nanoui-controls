@@ -4,8 +4,7 @@
 //! kept on its rows' keys as the rows change; and the selection kept by
 //! the caller as a key.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const grid_mod = @import("grid.zig");
 const Grid = grid_mod.Grid;
 const Options = grid_mod.Options;

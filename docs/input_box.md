@@ -2,7 +2,7 @@
 
 # inputBox
 
-nanoui's text field in a frame of its own, as a search box or a password field has it. The caller keeps the text; the clear button empties it, and the caller reads the clipboard when Paste is pressed.
+An input box draws a frame around a single-line field for a search, a password or other text. The caller keeps a `ui.TextBuffer` and gets the field's `ui.TextFieldResult` in `r.field`. The clear button empties the buffer, and the caller reads the clipboard when Paste is pressed.
 
 ```zig
 const r = controls.inputBox(c, &search, .{ .icon = "magnifyingglass", .placeholder = "Search" });

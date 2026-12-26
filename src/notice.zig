@@ -9,8 +9,7 @@
 //!     if (controls.button(c, "Start", .{ .variant = .primary }).clicked) start();
 //!     n.end();
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const loading = @import("loading.zig");

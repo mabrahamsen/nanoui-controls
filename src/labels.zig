@@ -5,8 +5,7 @@
 //!     labels.tag(c, "+8%", .{ .status = .success, .size = .xs, .pill = true });
 //!     labels.keys(c, "⌘⇧P");
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const theme = @import("theme.zig");
 const parts = @import("parts.zig");
 const design = @import("design.zig");

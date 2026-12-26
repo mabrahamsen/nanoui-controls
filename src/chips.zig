@@ -10,8 +10,8 @@
 //!
 //!     if (controls.chip(c, "Grouped", &s.grouped, .{})) s.regroup();
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
+const editor = @import("editor.zig");
 const core = @import("core.zig");
 const measure = @import("measure.zig");
 const theme = @import("theme.zig");
@@ -120,16 +120,16 @@ pub fn chipInput(c: *ui.Context, chips: []const []const u8, buffer: *ui.TextBuff
         ui.key(c, "chip-input-field");
         const f = ui.div(c).row().w(opts.field_width * k).grow();
         defer f.end();
-        const r = ui.textField(c, buffer, .{ .bare = true, .width = .fill, .size = style.size, .mono = opts.mono, .placeholder = if (chips.len == 0 and opts.inherited.len == 0) opts.placeholder else opts.add_placeholder, .label = opts.label });
+        const r = editor.draw(c, buffer, .{ .size = style.size, .mono = opts.mono, .placeholder = if (chips.len == 0 and opts.inherited.len == 0) opts.placeholder else opts.add_placeholder, .label = opts.label });
         if (chips.len > 0) @import("form_names.zig").fieldFirst(c, from);
         result.focused = r.focused;
         // Text an input method is composing can still change: a separator
         // in it ends a chip once it is committed.
-        if (!core.composing(c, buffer.last_id)) result.added = take(c, buffer, opts.separators, r.submitted);
+        if (!core.composing(c, editor.id(buffer))) result.added = take(c, buffer, opts.separators, r.submitted);
     }
     // Backspace with nothing typed takes the last chip back; with other
     // typing in the frame it is the field's.
-    if (result.focused and empty_before and chips.len > 0 and backspaced(c, buffer.last_id)) result.removed = chips.len - 1;
+    if (result.focused and empty_before and chips.len > 0 and backspaced(c, editor.id(buffer))) result.removed = chips.len - 1;
     // What the caller removes shows in this frame.
     if (result.removed != null) c.changed = true;
     if (result.focused) c.node(box.index).style.border = t.primary;

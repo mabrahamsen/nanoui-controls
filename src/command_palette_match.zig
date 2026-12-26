@@ -7,8 +7,7 @@
 //! with its letter (é) or after it (e and U+0301). Private to the
 //! palette.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const Item = @import("command_palette.zig").Item;
 const letters_mod = @import("letters.zig");
 const isMark = letters_mod.isMark;

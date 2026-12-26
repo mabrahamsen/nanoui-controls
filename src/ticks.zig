@@ -3,8 +3,7 @@
 //! muted color. `bars`, `trend` and `line` take them as `ticks`, the most
 //! lines to draw. Not a control of its own.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const theme = @import("theme.zig");
 const chart = @import("chart.zig");
 

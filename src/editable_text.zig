@@ -11,8 +11,8 @@
 //!
 //!     if (controls.editableText(c, device.name, &s.name_field, .{ .label = "Name", .size = .lg, .weight = .semibold })) |name| s.rename(name);
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
+const editor = @import("editor.zig");
 const core = @import("core.zig");
 const measure = @import("measure.zig");
 const theme = @import("theme.zig");
@@ -67,11 +67,8 @@ pub const Options = struct {
 /// The room around the text across, in points before `scale`.
 const pad_x: f32 = 10;
 /// The room around it down, before `scale`, over nanoui's bare field's
-/// own (`field_pad_y`): 7 points down with the two.
+/// own (`editor.inset`): 7 points down with the two.
 const pad_y: f32 = 5;
-/// nanoui's bare text field's padding down, which it doesn't scale: the
-/// text at rest has it too, so it sits where the field's text will.
-const field_pad_y: f32 = 2;
 
 /// What it keeps between frames, under its own box's id.
 const State = struct {
@@ -115,7 +112,7 @@ pub fn editableText(c: *ui.Context, text: []const u8, buffer: *ui.TextBuffer, op
     // The box the text sits in, at rest and while edited: the button the
     // keyboard comes back to.
     var frame = ui.div(c).row().wFull().itemsCenter().gap(6 * k).px(pad_x * k).py(pad_y * k).rounded(shape_mod.corner(t.radius) * k);
-    const own = c.node(frame.index).id;
+    const own = frame.id();
 
     if (s.editing) {
         if (opts.disabled or opts.pending) {
@@ -140,9 +137,8 @@ pub fn editableText(c: *ui.Context, text: []const u8, buffer: *ui.TextBuffer, op
         frame = frame.bg(t.surface).border(t.primary);
         // A press on the frame's room keeps the keyboard in the field.
         _ = parts.still(c, frame);
-        const at = core.nextIndex(c);
-        const r = ui.textField(c, buffer, .{ .placeholder = opts.placeholder, .label = opts.label, .width = .fill, .size = style.size, .weight = style.weight, .mono = style.mono, .spelling = opts.spelling, .bare = true });
-        if (core.made(c, at)) s.field = c.node(at).id;
+        const r = editor.draw(c, buffer, .{ .placeholder = opts.placeholder, .label = opts.label, .size = style.size, .weight = style.weight, .mono = style.mono, .spelling = opts.spelling });
+        s.field = editor.id(buffer);
         if (r.submitted) {
             c.focusId(own);
             result = commit(c, s, buffer, text, opts);
@@ -169,7 +165,7 @@ pub fn editableText(c: *ui.Context, text: []const u8, buffer: *ui.TextBuffer, op
     const empty = shown.len == 0;
     {
         defer frame.end();
-        const line = ui.div(c).row().wFull().itemsCenter().gap(6 * k).py(field_pad_y);
+        const line = ui.div(c).row().wFull().itemsCenter().gap(6 * k).py(editor.inset);
         defer line.end();
         // Cut short with "…" where its room ends, as nanoui shrinks it
         // in its row, with what is pending beside it.
@@ -199,8 +195,7 @@ pub fn editableText(c: *ui.Context, text: []const u8, buffer: *ui.TextBuffer, op
 
     if (editable and it.clicked) {
         buffer.set(text);
-        buffer.want_selection = .{ 0, buffer.text().len };
-        buffer.focus();
+        editor.selectAll(buffer);
         s.* = .{ .editing = true, .field = s.field };
         // The field shows in this frame.
         c.changed = true;
@@ -253,7 +248,7 @@ fn escaped(c: *ui.Context, field: u64) bool {
 /// it was.
 fn pressedOutside(c: *const ui.Context, id: u64) bool {
     if (!c.input.pressed) return false;
-    const r = c.rects.get(id) orelse return false;
+    const r = core.lastRect(c, id) orelse return false;
     const m = c.input.mouse;
     return m.x < r.x or m.y < r.y or m.x >= r.x + r.w or m.y >= r.y + r.h;
 }

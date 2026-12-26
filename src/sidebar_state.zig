@@ -3,8 +3,7 @@
 //! hashes the keys and a branch know a row by. Part of `sidebar.zig`, not
 //! a control of its own.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const core = @import("core.zig");
 
 /// What a sidebar keeps between frames: where its selected row was, for

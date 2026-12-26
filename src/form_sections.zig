@@ -1,8 +1,7 @@
 //! A form's sections: its headings, plain or folding, the cards a grouped
 //! form puts their rows in, and notes under them. Part of `form.zig`, not
 //! a control of its own.
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
@@ -38,13 +37,13 @@ pub fn foldingHeading(f: *Form, title: []const u8, open: *bool, opts: HeadingOpt
     head(f, title, key, opts, open);
     // How far open, easing, keyed as its heading wherever it is in the form.
     ui.key(c, c.print("fold-{s}", .{key}));
-    const shown = ui.motion.number(c, "fold", if (open.*) 1 else 0, .{ .tween = .{ .duration = design.motion.fold, .ease = .ease_in_out } });
+    const shown = design.motion.openness(c, open.*);
     core.endKey(c);
     if (!open.* and shown < 0.001) return false;
     ui.key(c, c.print("fold-body-{s}", .{key}));
     const body = ui.div(c).column().wFull().clip();
     // The rows' box, as the last frame laid it out: the body's only child.
-    if (shown < 0.999) if (c.rects.get(c.peekId(null))) |r| {
+    if (shown < 0.999) if (core.lastRect(c, c.peekId(null))) |r| {
         c.node(body.index).style.height = .{ .px = r.h * shown };
         c.node(body.index).style.opacity = shown;
     };

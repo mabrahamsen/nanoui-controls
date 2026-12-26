@@ -17,8 +17,7 @@
 //!     }
 //!     if (cc.end()) s.save();
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const core = @import("core.zig");
 const theme = @import("theme.zig");
 const focus = @import("focus.zig");
@@ -91,7 +90,7 @@ pub fn cardChoice(c: *ui.Context, labels: []const []const u8, index: anytype, op
         at.set(to);
     };
     // Keyed by the card at the keys, so the keyboard moves with them.
-    cc.own = focus.takeAt(c, c.node(box.index).id, !opts.disabled and cc.seek(null, 1) != null, cc.atKeys() orelse 0);
+    cc.own = focus.takeAt(c, box.id(), !opts.disabled and cc.seek(null, 1) != null, cc.atKeys() orelse 0);
     cc.flow = flow_mod.flow(c, opts.cell_width, .{ .gap = opts.gap, .row_gap = opts.row_gap, .fill = opts.fill, .scale = opts.scale });
     cc.keys();
     return cc;

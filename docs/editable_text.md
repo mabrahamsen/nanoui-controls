@@ -2,7 +2,7 @@
 
 # editableText
 
-Text edited where it stands: a name or a title that turns into a field when clicked, or when Space or Enter is pressed once Tab reaches it, and back into text when the edit ends. The caller keeps the text, and the field's buffer as nanoui's text fields need it.
+Text edited where it stands: a name or a title that turns into a field when clicked, or when Space or Enter is pressed once Tab reaches it, and back into text when the edit ends. The caller keeps the text and a `ui.TextBuffer` for the field. The control follows keyboard focus using the field ID that nanoui records on that buffer.
 
 ```zig
 name_field: ui.TextBuffer = .{},

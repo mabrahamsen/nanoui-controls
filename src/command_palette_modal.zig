@@ -1,7 +1,8 @@
 //! A command palette's window while the palette is open. A screen reader
 //! can send a press before the palette is drawn and find other controls
 //! after it, so the scope starts before the view and ends after it.
-const ui = @import("nanoui").ui;
+const ui = @import("ui.zig");
+const editor = @import("editor.zig");
 const core = @import("core.zig");
 const CommandPalette = @import("command_palette.zig").CommandPalette;
 
@@ -23,7 +24,7 @@ pub const Scope = struct {
         if (!p.open) return;
         if (p.scope.?.host) |host| {
             hideOthers(s.c, host);
-            s.c.focusId(p.query.last_id);
+            s.c.focusId(editor.id(&p.query));
         }
     }
 };
@@ -33,7 +34,7 @@ pub const Scope = struct {
 /// the keyboard as it began the frame.
 pub fn begin(p: *CommandPalette, c: *ui.Context) Scope {
     p.scope = .{ .press = if (p.open or p.was_open) core.takePalettePress(c) else 0 };
-    if (p.was_open and p.open) core.moveFocus(c, p.query.last_id);
+    if (p.was_open and p.open) core.moveFocus(c, editor.id(&p.query));
     return .{ .c = c, .palette = p };
 }
 

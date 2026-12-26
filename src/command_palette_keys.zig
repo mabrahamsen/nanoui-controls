@@ -3,8 +3,8 @@
 //! is filtered and ordered again, Return chooses and Escape closes. While
 //! an input method composes in the query, those keys are its own.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
+const editor = @import("editor.zig");
 const core = @import("core.zig");
 const focus = @import("focus.zig");
 
@@ -125,7 +125,7 @@ pub const Composition = struct {
 
     /// After the query is drawn: whether it holds text being composed.
     pub fn end(s: *Composition, c: *const ui.Context, query: *const ui.TextBuffer) void {
-        s.active = core.composing(c, query.last_id);
+        s.active = core.composing(c, editor.id(query));
     }
 };
 

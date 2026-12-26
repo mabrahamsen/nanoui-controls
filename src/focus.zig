@@ -5,8 +5,7 @@
 //! and the look every control gives the keyboard's ring, when it shows,
 //! and something disabled. Not a control of its own.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
@@ -154,7 +153,7 @@ pub fn take(c: *ui.Context, box: ui.Div) ui.Interaction {
 /// what follows it keeps its place. It is focused only while it wants the
 /// keyboard: disabled with it, it takes no key in that frame.
 pub fn takeIf(c: *ui.Context, box: ui.Div, wants: bool) ui.Interaction {
-    return grab(c, c.node(box.index).id, wants);
+    return grab(c, box.id(), wants);
 }
 
 /// As `takeIf`, for a control that moves its keys among entries (rows,

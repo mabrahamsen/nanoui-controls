@@ -34,13 +34,12 @@
 //!     sb.item(.{ .tool = .git }, "Git", .{});
 //!     if (sb.end()) |s| screen = s;
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const tips = @import("tooltip.zig");
-const motion = ui.motion;
+const motion = design.motion;
 const focus = @import("focus.zig");
 const measure = @import("measure.zig");
 const keys_mod = @import("sidebar_keys.zig");
@@ -173,7 +172,7 @@ pub fn sidebarOf(c: *ui.Context, comptime Key: type, id: []const u8, selected: ?
         .selected = selected,
         .outer = outer,
         .inner = inner,
-        .inner_rect = c.rects.get(c.node(inner.index).id),
+        .inner_rect = core.lastRect(c, inner.id()),
         .kept = kept,
         .own = own.id,
         .pressed = own.clicked,
@@ -190,7 +189,7 @@ pub fn sidebarOf(c: *ui.Context, comptime Key: type, id: []const u8, selected: ?
         sb.kept.snap = true;
     } else if (kept.known) {
         ui.key(c, "marker");
-        const f = motion.frame(c, .{ .target = .{ .y = kept.y, .height = kept.h }, .transition = if (kept.snap) .instant else .{ .spring = design.motion.move } });
+        const f = motion.selection(c, kept.y, kept.h, kept.snap);
         const tint = opts.color orelse t.primary;
         ui.div(c).absolute().wFull().rounded(radius(c, k)).bg(tint.alpha(design.wash.selected)).motion(f).end();
         sb.marked = true;
@@ -325,7 +324,7 @@ pub fn SidebarOf(comptime Key: type) type {
             }
             // A wash eases in under the pointer, and on the row the keys are on
             // when they don't choose as they move.
-            const wash = motion.number(c, "wash", if (!on and !opts.disabled and (it.hovered or (at_cursor and sb.opts.choose_on_enter))) 1 else 0, .{ .tween = .{ .duration = design.motion.quick } });
+            const wash = motion.wash(c, !on and !opts.disabled and (it.hovered or (at_cursor and sb.opts.choose_on_enter)));
             if (on and !sb.marked) {
                 row_box = row_box.bg(tint.alpha(design.wash.selected));
             } else if (wash > 0.001) {
@@ -488,14 +487,14 @@ pub fn SidebarOf(comptime Key: type) type {
         fn fold(sb: *Sb, wrap: ui.Div, open: bool, at: ?usize, indent: bool) ?GroupOf(Key) {
             const c = sb.c;
             // How far open, easing: the rows' box is that share of their height.
-            const shown = motion.number(c, "fold", if (open) 1 else 0, .{ .tween = .{ .duration = design.motion.fold, .ease = .ease_in_out } });
+            const shown = motion.openness(c, open);
             if (!open and shown < 0.001) {
                 wrap.end();
                 return null;
             }
             const body = ui.div(c).column().wFull().clip();
             // The rows' box, as the last frame laid it out: the body's only child.
-            if (shown < 0.999) if (c.rects.get(c.peekId(null))) |r| {
+            if (shown < 0.999) if (core.lastRect(c, c.peekId(null))) |r| {
                 c.node(body.index).style.height = .{ .px = r.h * shown };
                 c.node(body.index).style.opacity = shown;
             };

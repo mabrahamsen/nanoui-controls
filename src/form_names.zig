@@ -2,8 +2,7 @@
 //! label, with its ⓘ's text and its error in the control's hint, and the
 //! error said once as it appears. Not a control of its own.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const core = @import("core.zig");
 const parts = @import("parts.zig");
 
