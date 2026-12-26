@@ -144,6 +144,11 @@ pub fn underPointer(c: *const ui.Context, id: u64) bool {
     return c.hot == id;
 }
 
+/// Whether the box directly under the pointer is a stop for Tab.
+pub fn stopUnderPointer(c: *const ui.Context) bool {
+    return std.mem.indexOfScalar(u64, stops(c), c.hot) != null;
+}
+
 /// The box held down, if it was made at `from` or after it.
 pub fn heldIn(c: *const ui.Context, from: u32) u64 {
     return if (c.active != 0 and madeId(c, c.active, from)) c.active else 0;
