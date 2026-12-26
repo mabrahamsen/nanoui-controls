@@ -12,8 +12,7 @@
 //!     content(c);
 //!     row.end();
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const theme = @import("theme.zig");
 const focus = @import("focus.zig");
 const core = @import("core.zig");

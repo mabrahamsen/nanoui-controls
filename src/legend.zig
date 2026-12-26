@@ -13,8 +13,8 @@
 //! beside a chart's title. `swatch` (exported as `legendSwatch`) draws a legend's swatch on
 //! its own.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
+const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const tips = @import("tooltip.zig");
@@ -162,7 +162,7 @@ pub const Legend = struct {
     /// Counts the line `d`, an item, was on in the last frame, if it
     /// starts one.
     fn count(l: *Legend, d: ui.Div) void {
-        const r = l.c.rects.get(l.c.node(d.index).id) orelse return;
+        const r = core.lastRect(l.c, d.id()) orelse return;
         // Centered on one line, items of other heights overlap; one on the
         // next line starts below the last.
         const new_line = if (l.bottom) |b| r.y >= b - 0.01 else true;

@@ -1,7 +1,7 @@
 //! The ids of a command palette's rows. An item's own id takes
 //! precedence. Items without one and alike are told apart in order.
 const std = @import("std");
-const ui = @import("nanoui").ui;
+const ui = @import("ui.zig");
 const Item = @import("command_palette.zig").Item;
 
 /// The ids of the listed rows. Only a list with implicit ids needs

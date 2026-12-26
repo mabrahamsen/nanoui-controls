@@ -1,8 +1,7 @@
 //! The grid's options: its columns, its sort, how its rows load, and
 //! the look of its rows and its titles. Part of `grid.zig`, which
 //! re-exports them, not a control of its own.
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const theme = @import("theme.zig");
 const groups_mod = @import("grid_groups.zig");
 const Surface = @import("surface.zig").Surface;

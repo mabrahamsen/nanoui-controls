@@ -2,8 +2,7 @@
 //! pill, a dot at its icon's corner when the sidebar is narrowed, or a
 //! spinner in either place while it is loading. Not a control of its own.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const theme = @import("theme.zig");
 const shape_mod = @import("shape.zig");
 const design = @import("design.zig");

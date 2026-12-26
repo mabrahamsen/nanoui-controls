@@ -7,8 +7,7 @@
 //!     const t = theme.tokens(c);
 //!     ui.text(c, "Saved", .{ .color = theme.statusColor(t, .success) });
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const Color = ui.Color;
 
 /// A control's size, `xs` to `lg`: its text and its height on the type

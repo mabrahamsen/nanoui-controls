@@ -15,8 +15,7 @@
 //!     // In the frame:
 //!     if (controls.pager(c, &page, pages, .{})) loadPage(page);
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const measure = @import("measure.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");

@@ -5,9 +5,8 @@
 //!     const card: controls.Surface = .{ .radius = 12, .fill = cardFill(c) };
 //!     const p = controls.panel(c, .{ .title = "RETENTION", .card = card });
 //!     defer p.end();
-const nanoui = @import("nanoui");
 const shape_mod = @import("shape.zig");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const theme = @import("theme.zig");
 
 /// A box's look, as its caller sets it. A field left null takes the

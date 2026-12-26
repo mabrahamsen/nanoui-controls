@@ -12,8 +12,7 @@
 //!     controls.stat(c, "Peak", "87", .{ .unit = "%", .detail = "over the last hour" });
 //!     if (controls.statButton(c, "Alerts", "3", .{}).clicked) show(.alerts);
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");

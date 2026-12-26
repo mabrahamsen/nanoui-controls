@@ -11,8 +11,7 @@
 //!     controls.progress(c, null, .{ .height = 3, .label = "Downloading" });
 //!     controls.placeholder(c, .{ .height = 12 });
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const core = @import("core.zig");
 const measure = @import("measure.zig");
 const theme = @import("theme.zig");
@@ -103,7 +102,7 @@ pub fn progress(c: *ui.Context, value: ?f32, opts: ProgressOptions) void {
     const fill = opts.color orelse t.primary;
     if (opts.label.len > 0) ui.access.describe(c, track.index, .{ .role = .progress_indicator, .label = opts.label, .value = if (fraction) |v| c.print("{d:.0}%", .{v * 100}) else "" });
     if (fraction) |v| {
-        const shown = ui.motion.number(c, "progress", v, .{ .tween = .{ .duration = design.motion.settle } });
+        const shown = design.motion.reading(c, "progress", v);
         _ = c.leaf(.{ .grow = shown, .height = .fill, .radius = ends, .background = fill }, .none, null);
         _ = c.leaf(.{ .grow = 1 - shown }, .none, null);
         return;
@@ -119,7 +118,7 @@ pub fn progress(c: *ui.Context, value: ?f32, opts: ProgressOptions) void {
     // woken a little early counts as on the step it was asked for.
     const steps = @floor(c.time / sweep_step + 0.01);
     const u: f32 = @floatCast(@mod(steps * sweep_step * 0.8, 1));
-    const e = ui.motion.Easing.sample(.ease_in_out, u)[0];
+    const e = design.motion.easeInOut(u);
     _ = c.leaf(.{ .absolute = true, .offset = .{ .x = -0.4 * w + 1.4 * w * e, .y = 0 }, .width = .{ .px = w * 0.4 }, .height = .fill, .radius = ends, .background = fill }, .none, null);
     c.frameIn(@floatCast(@max(0.001, (steps + 1) * sweep_step - c.time)));
 }

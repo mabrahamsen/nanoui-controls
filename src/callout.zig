@@ -10,8 +10,7 @@
 //!     if (controls.button(c, "Retry", .{ .size = .sm }).clicked) retry();
 //!     if (r.end()) dismissed = true;
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const parts = @import("parts.zig");

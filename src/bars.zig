@@ -18,8 +18,7 @@
 //!     if (b.current_reading) |i| b.tooltip(c.print("{d:.1} MB/s", .{read[i] + write[i]}));
 //!     b.end();
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const core = @import("core.zig");
 const theme = @import("theme.zig");
 const chart = @import("chart.zig");
@@ -358,7 +357,7 @@ pub const Bars = struct {
         b.open = null;
         const c = b.c;
         const tip = b.current_slot != null and b.tip.len > 0;
-        if (tip) if (b.current_box) |i| b.inspect.tooltip(c, c.rects.get(c.node(i).id), b.tip);
+        if (tip) if (b.current_box) |i| b.inspect.tooltip(c, core.lastRect(c, c.node(i).id), b.tip);
         chart.describeScale(c, b.plot.index, b.opts.label, if (tip and b.inspect.speak) b.tip else b.opts.value_text, b.scale.ticks.hint(c), b.inspect.mode, b.opts.chart_text);
         b.inspect.finish(b.plot);
         b.frame.close(c);

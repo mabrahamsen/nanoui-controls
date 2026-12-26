@@ -1,8 +1,7 @@
 //! The grid's keyboard: what takes it, the keys that move its selection,
 //! and the text typed to jump to a row.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const focus = @import("focus.zig");
 const core = @import("core.zig");
 const builtin = @import("builtin");

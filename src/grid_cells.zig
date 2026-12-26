@@ -1,8 +1,7 @@
 //! The grid's cells: opening one in its column, ending it with its
 //! tooltip when cut off, and the lines between rows and columns.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const theme = @import("theme.zig");
 const core = @import("core.zig");
 const tips = @import("tooltip.zig");
@@ -90,8 +89,8 @@ pub fn endCell(g: *Grid) void {
 /// pointer or not, so its wait starts when the pointer comes.
 pub fn tooltip(g: *Grid, b: ui.Div, i: usize) void {
     const c = g.c;
-    const id = c.node(b.index).id;
-    const rect = c.rects.get(id) orelse return;
+    const id = b.id();
+    const rect = core.lastRect(c, id) orelse return;
     if (lay_mod.natural(c, b.index) <= g.lay.w[i] + 0.5) return;
     // Not where the frozen column covers it.
     const visible = g.lay.frozen == i or c.input.mouse.x >= g.lay.left + g.lay.clip_x;

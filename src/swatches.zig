@@ -12,8 +12,7 @@
 //!     const colors = [_]controls.Swatch{ .{ .color = red, .label = "Red" }, .{ .color = blue, .label = "Blue" } };
 //!     if (controls.swatches(c, &colors, &chosen, .{})) apply(colors[chosen.?].color);
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
@@ -73,7 +72,7 @@ pub fn swatches(c: *ui.Context, colors: []const Swatch, selected: *?usize, opts:
     const at: ?usize = if (selected.*) |i| (if (i < colors.len) i else null) else null;
     // Without colors, or disabled, it doesn't take Tab. Keyed by the
     // swatch at the keys, so the keyboard moves with them.
-    const own = focus.takeAt(c, c.node(row.index).id, !opts.disabled and colors.len > 0, at orelse 0);
+    const own = focus.takeAt(c, row.id(), !opts.disabled and colors.len > 0, at orelse 0);
     const before = selected.*;
     if (own.focused and colors.len > 0) focus.keysOf(c, &.{ .left, .right, .up, .down, .home, .end });
     if (own.focused and colors.len > 0) if (c.input.key) |key| {
@@ -287,7 +286,7 @@ test "disabled swatches take no clicks or keys, and none at all don't take Tab" 
             const root = ui.div(c).column();
             defer root.end();
             _ = swatches(c, if (x.empty) &.{} else &palette, &x.chosen, .{ .disabled = !x.empty });
-            x.field_focused = ui.textField(c, &x.field, .{}).focused;
+            x.field_focused = ui.testField(c, &x.field, .{}).focused;
         }
     };
     var x: T = .{};

@@ -12,8 +12,7 @@
 //!     };
 //!     g.end();
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 
 /// A group: how many rows it has, and how deep it is. A group one deeper
 /// than the one before it is in that one, under its rows.

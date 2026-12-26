@@ -8,8 +8,7 @@
 //!
 //!     ui.text(c, label, .{ .size = design.text(opts.size) - 1 });
 //!     d = d.shadow(design.toast.of(t, k));
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const theme = @import("theme.zig");
 
 /// The text and height of each size, `xs` to `lg`.
@@ -36,24 +35,8 @@ pub fn setScale(s: Scale) void {
     scale = s;
 }
 
-/// How long things take to move, in seconds, and how they spring.
-pub const motion = struct {
-    /// A tooltip appearing, a row's wash under the pointer.
-    pub const quick: f32 = 0.12;
-    /// A button dimming as it is disabled.
-    pub const fade: f32 = 0.2;
-    /// The window dimming under the command palette.
-    pub const dim: f32 = 0.18;
-    /// A section or a group opening and closing.
-    pub const fold: f32 = 0.22;
-    /// A value easing to a new one: a meter, a gauge, a chart's parts, a
-    /// progress bar.
-    pub const settle: f32 = 0.35;
-    /// A selection sliding to its row, a panel or a toast arriving.
-    pub const move = ui.motion.Spring.snappy;
-    /// A button giving under a press and springing back.
-    pub const press = ui.motion.Spring.bouncy;
-};
+/// The controls' animations and their timing.
+pub const motion = @import("motion.zig");
 
 /// How high a box stands: its shadow, in the theme's shadow color at
 /// `opacity`, `blur` across and `y` down.

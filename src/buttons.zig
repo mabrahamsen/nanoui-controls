@@ -6,9 +6,7 @@
 //! Hover lightens it, a press gives a little and it springs back (held
 //! still under Reduce Motion). Not a control of its own.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
-const core = @import("core.zig");
+const ui = @import("ui.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const shape_mod = @import("shape.zig");
@@ -85,17 +83,16 @@ pub fn button(c: *ui.Context, title: []const u8, opts: Options) ui.Interaction {
         const hint = if (std.mem.eql(u8, opts.tooltip, name)) "" else opts.tooltip;
         ui.access.describe(c, d.index, .{ .role = .button, .label = name, .hint = hint, .enabled = !opts.disabled, .selected = opts.selected });
         const live = !opts.disabled;
-        const hover = c.animate(it.id, 0, if (live and it.hovered) 1 else 0, 20);
-        const press = c.animate(it.id, 1, if (live and it.pressed) 1 else 0, 30);
+        const tint = design.motion.button(c, it, live);
         // Hover and a press move a filled button away from its words,
         // darker under light words and lighter under dark ones, so they
         // read at least as well as at rest; hover fills the others, and a
         // press darkens the surface.
         n.style.background = switch (variant) {
-            .primary => away(t.primary, t.primary_foreground, hover, press),
-            .danger => away(t.danger, t.danger_foreground, hover, press),
-            .default => t.surface.mix(t.surface_hover, hover).mix(t.border, press * 0.5),
-            .ghost => t.surface_hover.alpha(hover * t.surface_hover.a),
+            .primary => away(t.primary, t.primary_foreground, tint.hover, tint.press),
+            .danger => away(t.danger, t.danger_foreground, tint.hover, tint.press),
+            .default => t.surface.mix(t.surface_hover, tint.hover).mix(t.border, tint.press * 0.5),
+            .ghost => t.surface_hover.alpha(tint.hover * t.surface_hover.a),
         };
         if (variant == .default) {
             n.style.border = t.border;
@@ -106,9 +103,8 @@ pub fn button(c: *ui.Context, title: []const u8, opts: Options) ui.Interaction {
             n.style.border_width = focus.ringWidth(c);
         }
         // Disabled and enabled fade into each other.
-        n.style.opacity = ui.motion.number(c, "opacity", if (opts.disabled) focus.dimmed else 1, .{ .tween = .{ .duration = design.motion.fade, .ease = .ease_out } });
-        const scale_to: f32 = if (core.reducedMotion(c) or !live) 1 else if (it.pressed) 0.965 else 1;
-        n.style.scale = if (core.reducedMotion(c)) 1 else ui.motion.number(c, "scale", scale_to, .{ .spring = design.motion.press });
+        n.style.opacity = design.motion.opacity(c, if (opts.disabled) focus.dimmed else 1);
+        n.style.scale = design.motion.pressScale(c, live and it.pressed);
         const fg = switch (variant) {
             .primary => t.primary_foreground,
             .danger => t.danger_foreground,
@@ -241,7 +237,7 @@ test "a click on a button doesn't count twice, and with .keyboard leaves the key
         fn view(x: *@This(), c: *ui.Context) void {
             const row = ui.div(c).row().gap(8).p(8);
             defer row.end();
-            _ = ui.textField(c, &x.buf, .{ .width = .{ .px = 120 } });
+            _ = ui.testField(c, &x.buf, .{ .width = .{ .px = 120 } });
             if (button(c, "Go", .{}).clicked) x.clicked += 1;
         }
     };

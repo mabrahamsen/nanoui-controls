@@ -6,8 +6,7 @@
 //!
 //!     _ = controls.trend(c, temps, .{ .capacity = 60, .min = 20, .max = 110, .label = "Temperature", .value_text = "62 °C" });
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const theme = @import("theme.zig");
 const chart = @import("chart.zig");
 const bars_mod = @import("bars.zig");

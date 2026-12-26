@@ -9,8 +9,7 @@
 //! on. What shows it, its edge and a switch's knob, stands out at 3 to 1
 //! from what is behind it, on or off, as WCAG asks of a control.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const buttons = @import("buttons.zig");
 const design = @import("design.zig");
 const focus = @import("focus.zig");
@@ -107,13 +106,13 @@ fn control(c: *ui.Context, title: []const u8, value: *bool, opts: Options, kind:
         .enabled = !opts.disabled,
     });
     // Disabled and enabled fade into each other.
-    n.style.opacity = ui.motion.number(c, "opacity", if (opts.disabled) focus.dimmed else 1, .{ .tween = .{ .duration = design.motion.fade, .ease = .ease_out } });
-    const on = c.animate(it.id, 0, if (value.* or dash) 1 else 0, 22);
-    const hover = c.animate(it.id, 1, if (it.hovered and !opts.disabled) 1 else 0, 20);
+    n.style.opacity = design.motion.opacity(c, if (opts.disabled) focus.dimmed else 1);
+    const tint = design.motion.check(c, it, !opts.disabled, value.* or dash);
+    const on = tint.on;
 
     const off_edge = edge(t, t.border);
-    const lit = buttons.away(t.primary, t.primary_foreground, hover, 0);
-    const fill = t.surface.mix(t.surface_hover, hover).mix(lit, on);
+    const lit = buttons.away(t.primary, t.primary_foreground, tint.hover, 0);
+    const fill = t.surface.mix(t.surface_hover, tint.hover).mix(lit, on);
     const line = off_edge.mix(edge(t, lit), on);
     const h = @round(text * @as(f32, if (kind == .toggle) 1.6 else 1.3)) * k;
     const w = if (kind == .toggle) @round(text * 2.7) * k else h;

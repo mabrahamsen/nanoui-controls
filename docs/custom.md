@@ -18,3 +18,7 @@ if (opts.disabled) box = box.opacity(controls.custom.dimmed);
 - `announce(c, text)` says a message to a screen reader after the frame, joined with what the controls say in it (see [the keyboard and screen readers](keyboard.md)). Call it once, when the message comes; false says it didn't fit, to be said in the next frame.
 - `surface` draws a box in the caller's `Surface` over the control's own look (`SurfaceOwn`), as the boxed controls take their `card`; `scaled` applies `scale` to a length in points.
 - `tokens(c)` are the window theme's colors as the controls name and use them (`Tokens`: `surface`, `primary`, `muted`, `radius` and the rest), and `textSize(size)` is a `Size`'s text in points on the controls' type scale, and `controlHeight(size)` the height of a control at it, so a control's own text sits beside theirs and it stands as tall. `corner`, `glow` and `capsule` put a corner, a glow or a capsule's ends the control chooses itself in the app's shape, as theirs are (`corner(t.radius) * scale`; see [The app's shape](shape.md)). The rest of their design (how they move, how high they stand) stays theirs.
+
+## Working with nanoui
+
+The library uses a [private subset of nanoui's UI calls](../src/ui.zig) and keeps text editing, animation and the grid's virtual rows separate. A control you write in your app can use `nanoui.ui` directly. The boxes, text buffers and interactions it shares with these controls are the app's own nanoui types.

@@ -9,8 +9,7 @@
 //!     ui.text(c, controls.format.ago(c, now - modified, .{}), .{}); // "12 min ago"
 //!     ui.text(c, controls.format.dayTime(c, run.at, now, zone, .{}), .{}); // "Today 21:05"
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 
 /// "145.7 MB", "134 MB", "0 B": units of powers of 1000, as drive makers
 /// and the system count, with at most one decimal, none when it is 0.

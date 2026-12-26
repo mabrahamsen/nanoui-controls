@@ -16,8 +16,7 @@
 //! control by the text just before it on its line; a text field's own
 //! name, its placeholder, then goes in its hint (`form_names.zig`).
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
@@ -414,7 +413,7 @@ pub const Form = struct {
     fn followValue(f: *const Form, label_box: u32, rest: u32, value: u32, style: ui.TextStyle) void {
         const c = f.c;
         const line = measure.lineHeight(c, style);
-        const v = c.rects.get(c.node(value).id) orelse return;
+        const v = core.lastRect(c, c.node(value).id) orelse return;
         if (v.h > line * 1.5) return;
         const h = (measure.lastSize(c, rest) orelse return).h;
         if (h <= @max(f.rowHeight(), line)) return;
@@ -493,7 +492,7 @@ pub const Form = struct {
 fn endText(c: *ui.Context, text: []const u8, style: ui.TextStyle, at_end: bool, holder: u32, inset: f32) void {
     if (!at_end) return ui.text(c, text, style);
     var w = @ceil(measure.textWidth(c, text, style)) + 1;
-    if (c.rects.get(c.node(holder).id)) |r| w = @min(w, @max(0, r.w - inset));
+    if (core.lastRect(c, c.node(holder).id)) |r| w = @min(w, @max(0, r.w - inset));
     const box = ui.div(c).w(w);
     defer box.end();
     ui.text(c, text, style);
@@ -506,7 +505,7 @@ fn cutValue(c: *ui.Context, v: ui.Div, value: []const u8, style: ui.TextStyle) v
     s.truncate = .ellipsis;
     ui.text(c, value, s);
     var it = parts.still(c, v);
-    it.hovered = it.hovered and if (c.rects.get(c.node(v.index).id)) |rect| measure.textWidth(c, value, style) > rect.w + 0.5 else false;
+    it.hovered = it.hovered and if (core.lastRect(c, v.id())) |rect| measure.textWidth(c, value, style) > rect.w + 0.5 else false;
     tips.show(c, it, value, .{});
 }
 

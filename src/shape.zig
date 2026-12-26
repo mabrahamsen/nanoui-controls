@@ -13,8 +13,7 @@
 //! sets it with each window's theme, as it draws that window.
 //!
 //!     controls.setShape(.{ .corner = 0.35, .glow = 1.4, .capsule = .corners });
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 
 /// How a capsule's ends are drawn.
 pub const Capsule = enum {

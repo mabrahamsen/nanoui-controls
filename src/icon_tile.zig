@@ -7,8 +7,7 @@
 //! `iconTileOpen` leaves the tile open for an icon of the app's own, drawn
 //! at the size and in the color it says.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");

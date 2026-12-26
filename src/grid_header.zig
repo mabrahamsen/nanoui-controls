@@ -6,8 +6,7 @@
 //! among the sortable titles and Space or Enter sorts by the one at the
 //! keys.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const theme = @import("theme.zig");
 const grid_mod = @import("grid.zig");
 const Column = grid_mod.Column;
@@ -129,7 +128,7 @@ fn useKeys(c: *ui.Context, columns: []const Column, opts: Options, l: *Layout, o
     const cols = list.items;
     const from: ?usize = placeOf(cols, kept) orelse placeOf(cols, if (opts.sort) |s| s.column else null) orelse if (cols.len > 0) 0 else null;
     const at: ?usize = if (from) |p| cols[p] else null;
-    const own = focus.takeAt(c, c.node(outer.index).id, at != null, if (at) |i| i + 1 else 0);
+    const own = focus.takeAt(c, outer.id(), at != null, if (at) |i| i + 1 else 0);
     var keys: Keys = .{ .own = own, .at = at };
     if (!own.focused) return keys;
     const p = from orelse return keys;
@@ -355,7 +354,7 @@ fn dropLine(c: *ui.Context, columns: []const Column, opts: Options, l: Layout, d
     }
     // The places are the grid's; the header's box starts where the grid
     // does, as the last frame laid it out.
-    const origin = if (c.rects.get(c.node(outer).id)) |r| r.x - l.left else 0;
+    const origin = if (core.lastRect(c, c.node(outer).id)) |r| r.x - l.left else 0;
     ui.div(c).absolute().offset(x - origin - 1, 0).w(2).hFull().bg(theme.tokens(c).primary).end();
 }
 

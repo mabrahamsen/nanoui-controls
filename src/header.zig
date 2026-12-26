@@ -10,8 +10,7 @@
 //!     controls.pill(c, "RUNNING", .{ .status = .success });
 //!     h.end();
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");

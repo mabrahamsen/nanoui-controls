@@ -14,8 +14,8 @@
 //!     const items: []const controls.CommandPaletteItem = if (s.palette.isShown()) s.paletteItems(c) else &.{};
 //!     if (controls.commandPalette(c, &s.palette, items, .{ .placeholder = "Go to or do…" })) |i| s.run(i);
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
+const editor = @import("editor.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const labels = @import("labels.zig");
@@ -193,26 +193,23 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
 
     // The keys, before the query takes them. While an input method
     // composes, Return, Escape, Up and Down are its own.
+    const previous = editor.id(&palette.query);
     var intent: ?keys_mod.Intent = null;
     if (live) {
-        if (!palette.composition.begin(c, palette.query.last_id)) intent = keys_mod.keys(c, palette.query.last_id);
+        if (!palette.composition.begin(c, previous)) intent = keys_mod.keys(c, previous);
         // Return may have just submitted the field that opened us.
         if (opening) intent = null;
-        keepTab(c, palette.query.last_id);
+        keepTab(c, previous);
     }
 
-    const dim = ui.motion.present(c, "command-palette-dim", live, .{ .initial = .{ .opacity = 0 }, .exit = .{ .opacity = 0 }, .transition = .{ .tween = .{ .duration = design.motion.dim } } });
+    const dim = design.motion.shade(c, live);
     if (dim) |f| {
         const d = ui.div(c).fixed().offset(0, 0).w(c.size.w).h(c.size.h).layer(layer_dim).bg(t.overlay).occlude().motion(f);
         const it = parts.still(c, d);
         d.end();
         if (it.clicked and live) palette.open = false;
     }
-    const f = ui.motion.present(c, "command-palette", live, .{
-        .initial = .{ .opacity = 0, .scale = 0.96, .y = -8 * k },
-        .exit = .{ .opacity = 0, .scale = 0.98 },
-        .transition = .{ .spring = design.motion.move },
-    }) orelse {
+    const f = design.motion.palette(c, live, k) orelse {
         palette.drawn = false;
         return null;
     };
@@ -242,8 +239,8 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
         defer row.end();
         ui.icon(c, "magnifyingglass", .{ .size = text * k, .color = t.muted });
         // The keyboard stays in the query while it is open.
-        if (live and (palette.query.last_id == 0 or c.focusedId() != palette.query.last_id)) palette.query.focus();
-        _ = ui.textField(c, &palette.query, .{ .placeholder = opts.placeholder, .label = opts.label, .width = .fill, .size = text + 1, .bare = true });
+        if (live and (previous == 0 or c.focusedId() != previous)) palette.query.focus();
+        _ = editor.draw(c, &palette.query, .{ .placeholder = opts.placeholder, .label = opts.label, .size = text + 1 });
         if (live) palette.composition.end(c, &palette.query);
     }
     rule(c);
@@ -316,7 +313,7 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
         if (listed.more > 0) content += more_h;
         ui.key(c, "command-palette-list");
         const box = ui.div(c).column().wFull().scrollY().p(pad);
-        const box_id = c.node(box.index).id;
+        const box_id = box.id();
         // The room the window leaves under what else is in the panel.
         const chrome = if (panel_size) |ps| if (measure.lastSize(c, box.index)) |ls| ps.h - ls.h else 110 * k else 110 * k;
         const room = @max(row_h, c.size.h - top - margin - chrome - 2 * pad);
@@ -377,7 +374,7 @@ pub fn commandPalette(c: *ui.Context, palette: *CommandPalette, items: []const I
             ui.text(c, moreText(c, opts.more_text, listed.more), .{ .size = text - 1.5, .color = t.muted });
         }
         box.end();
-        if (live) ui.access.controls(c, palette.query.last_id, box_id);
+        if (live) ui.access.controls(c, editor.id(&palette.query), box_id);
     }
 
     if (opts.move_text.len > 0 or opts.choose_text.len > 0 or opts.close_text.len > 0) {
@@ -403,7 +400,7 @@ fn settle(c: *ui.Context, palette: *CommandPalette) void {
     if (!palette.was_open or palette.open) return;
     c.changed = true;
     const there = c.wasFocusable(palette.before);
-    if (there) c.focusId(palette.before) else if (c.focusedId() == palette.query.last_id) c.focusId(0);
+    if (there) c.focusId(palette.before) else if (c.focusedId() == editor.id(&palette.query)) c.focusId(0);
 }
 
 /// Keeps Tab and Shift-Tab in the query, whose id is `query`: as a key, a

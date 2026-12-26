@@ -13,8 +13,8 @@
 //!     if (l.current_slot) |i| if (l.reading(0, i)) |r| l.tooltip(c.print("{d:.1} MB/s", .{r}));
 //!     l.end();
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
+const core = @import("core.zig");
 const theme = @import("theme.zig");
 const chart = @import("chart.zig");
 const ticks_mod = @import("ticks.zig");
@@ -213,7 +213,7 @@ pub const Line = struct {
     pub fn end(l: *Line) void {
         const c = l.c;
         const tip = l.current_slot != null and l.tip.len > 0;
-        if (tip) if (c.rects.get(c.node(l.plot.index).id)) |r| {
+        if (tip) if (core.lastRect(c, l.plot.id())) |r| {
             const n = l.opts.capacity;
             const pad = inset(l.opts);
             const x = pad + (if (n <= 1) 1 else @as(f32, @floatFromInt(l.current_slot.?)) / @as(f32, @floatFromInt(n - 1))) * (r.w - 2 * pad);

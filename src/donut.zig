@@ -10,8 +10,7 @@
 //!         .value_text = "71% used",
 //!     });
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const theme = @import("theme.zig");
 const chart = @import("chart.zig");
 

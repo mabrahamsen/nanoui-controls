@@ -2,8 +2,7 @@
 //! rows, branches and headings they move between, folding and choosing,
 //! and scrolling the row they reach into view.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const core = @import("core.zig");
 const focus = @import("focus.zig");
 const letters = @import("letters.zig");
@@ -136,9 +135,9 @@ pub fn keys(sb: anytype) void {
 /// Scrolls the sidebar so box `index`, as last laid out, is in view.
 pub fn reveal(sb: anytype, index: u32) void {
     const c = sb.c;
-    const box_id = c.node(sb.outer.index).id;
-    const view = c.rects.get(box_id) orelse return;
-    const r = c.rects.get(c.node(index).id) orelse return;
+    const box_id = sb.outer.id();
+    const view = core.lastRect(c, box_id) orelse return;
+    const r = core.lastRect(c, c.node(index).id) orelse return;
     const offset = ui.scrollOffset(c, box_id, .y);
     if (r.y < view.y) {
         ui.setScrollOffset(c, box_id, .y, offset - (view.y - r.y));
