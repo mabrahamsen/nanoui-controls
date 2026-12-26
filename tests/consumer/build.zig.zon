@@ -7,8 +7,8 @@
         .nanoui_controls = .{ .path = "../.." },
         // The same nanoui release as the library's.
         .nanoui = .{
-            .url = "git+https://github.com/justrach/nanoui?ref=v0.16.1#43c4c00452ef8d404c4616294339558087853155",
-            .hash = "nanoui-0.16.1-we0KMXpijQBNaTxL7z_CV4m-rbG9RmCz_3OerDnH93mZ",
+            .url = "git+https://github.com/justrach/nanoui?ref=v0.16.2#c34e7dd8aac741fd4bcf2c6527f3ecd4069a76b1",
+            .hash = "nanoui-0.16.2-we0KMRa5jQCvqX-FIFiOKhZk_UoWtr0o5jXpsEYHsKCM",
         },
     },
     .paths = .{ "build.zig", "build.zig.zon", "src" },
