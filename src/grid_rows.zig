@@ -3,8 +3,7 @@
 //! opens, following the selection as groups fold, two lines in a cell,
 //! and a status on a row's edge.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
@@ -272,7 +271,7 @@ pub fn fadeFrom(g: *Grid, o: Opening) void {
     const u: f32 = if (core.reducedMotion(c)) 1 else @floatCast(std.math.clamp((c.time - o.at) / fade_time, 0, 1));
     if (u >= 1) return;
     g.fade_group = group;
-    g.fade = ui.motion.Easing.sample(.ease_out, u)[0];
+    g.fade = design.motion.easeOut(u);
     c.animationFrame();
 }
 

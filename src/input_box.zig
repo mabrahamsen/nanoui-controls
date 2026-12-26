@@ -14,8 +14,8 @@
 //!
 //!     _ = controls.inputBox(c, &s.password, .{ .icon = "lock", .label = "Password", .shown = &s.show });
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
+const editor = @import("editor.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const focus = @import("focus.zig");
@@ -110,7 +110,7 @@ pub fn inputBox(c: *ui.Context, buffer: *ui.TextBuffer, opts: Options) Result {
         ui.access.describe(c, at, .{ .role = .text_field, .label = name, .value = if (hidden) "" else text, .enabled = false });
         return .{};
     }
-    const field = ui.textField(c, buffer, .{ .placeholder = opts.placeholder, .label = opts.label, .width = .fill, .size = size, .mono = opts.mono, .password = hidden, .spelling = opts.spelling and opts.shown == null, .bare = true, .caret_color = col });
+    const field = editor.draw(c, buffer, .{ .placeholder = opts.placeholder, .label = opts.label, .size = size, .mono = opts.mono, .password = hidden, .spelling = opts.spelling and opts.shown == null, .caret_color = col });
     if (field.focused != had.on) {
         had.on = field.focused;
         c.frameIn(0);

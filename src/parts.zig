@@ -3,8 +3,7 @@
 //! tooltip, a message said once, one line cut short, and a paragraph
 //! centered under a title. Not a control of its own.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const core = @import("core.zig");
 const theme = @import("theme.zig");
 const measure = @import("measure.zig");

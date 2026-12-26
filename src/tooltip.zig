@@ -10,8 +10,7 @@
 //!
 //!     tips.show(c, parts.still(c, box), "Saved at 10:42", .{});
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const core = @import("core.zig");
 const measure = @import("measure.zig");
 const theme = @import("theme.zig");
@@ -195,7 +194,7 @@ fn draw(ptr: *const anyopaque, c: *ui.Context) void {
     }
     const size: ui.Size = .{ .w = width + 2 * pad_x, .h = measure.lineHeight(c, s) * lines + 2 * pad_y };
     const at = place(h.anchor, size, c.size, h.placement);
-    const f = ui.motion.present(c, c.print("hint-{x}", .{h.id}), true, .{ .initial = .{ .opacity = 0, .scale = 0.96 }, .transition = .{ .tween = .{ .duration = design.motion.quick } } }) orelse return;
+    const f = design.motion.hint(c, h.id) orelse return;
     var d = ui.div(c).fixed().offset(at.x, at.y).layer(design.layer.tooltip).px(pad_x).py(pad_y).rounded(shape_mod.corner(6)).bg(t.foreground).shadow(design.floating.of(t, 1)).motion(f);
     if (s.wrap) d = d.w(size.w);
     defer d.end();

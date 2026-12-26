@@ -10,8 +10,7 @@
 //! reduced motion read once.
 //! Not a control of its own.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 
 /// The topmost box that handles the wheel's x at the pointer, as last
 /// painted. The hit rectangles already take clipping into account.
@@ -24,6 +23,18 @@ pub fn horizontalWheel(c: *const ui.Context, id: u64) bool {
         if (hit.occlude or hit.wheel or hit.scroll_x) return hit.id == id;
     }
     return false;
+}
+
+/// Where the last frame laid out a box, or null before its first layout.
+pub fn lastRect(c: *const ui.Context, id: u64) ?ui.Rect {
+    return c.rects.get(id);
+}
+
+/// Requests a new frame if this box changes size.
+pub fn watchSize(c: *ui.Context, index: u32) ?ui.Rect {
+    const n = c.node(index);
+    n.layout_dependent = true;
+    return lastRect(c, n.id);
 }
 
 // The boxes being built (`c.nodes`).
@@ -47,15 +58,9 @@ pub fn children(c: *ui.Context, index: u32) Children {
     return .{ .c = c, .at = c.node(index).first_child };
 }
 
-/// The index the next box made will have: before a call that makes one
-/// (`ui.textField`, `ui.text`), to find it after.
+/// The index the next box made will have.
 pub fn nextIndex(c: *const ui.Context) u32 {
     return @intCast(c.nodes.items.len);
-}
-
-/// Whether a box was made at `at` (from `nextIndex`) since.
-pub fn made(c: *const ui.Context, at: u32) bool {
-    return at < c.nodes.items.len;
 }
 
 /// A box with `id` has been made this frame, at `from` or after it.

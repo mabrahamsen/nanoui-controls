@@ -3,8 +3,7 @@
 //! fitting columns to their contents, and going back to the columns' own
 //! widths.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const grid_mod = @import("grid.zig");
 const Grid = grid_mod.Grid;
 const Column = grid_mod.Column;

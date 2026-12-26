@@ -2,8 +2,7 @@
 //! progress bar over rows sketched in its columns, so the list's shape
 //! shows before its data; with rows in, a thin progress line under the
 //! titles. Not a control of its own.
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const loading = @import("loading.zig");

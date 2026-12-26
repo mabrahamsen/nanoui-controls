@@ -2,8 +2,7 @@
 //! how far they scroll sideways and which one stays in place, and how wide
 //! a cell's contents would be uncut.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const core = @import("core.zig");
 const measure = @import("measure.zig");
 const theme = @import("theme.zig");
@@ -149,7 +148,7 @@ pub fn layout(c: *ui.Context, columns: []const Column, opts: Options, box: ui.Di
     };
     const w = a.alloc(f32, columns.len) catch @panic("grid: out of memory");
     const x = a.alloc(f32, columns.len) catch @panic("grid: out of memory");
-    const box_rect = c.rects.get(c.node(box.index).id);
+    const box_rect = core.lastRect(c, box.id());
     const width = if (box_rect) |r| r.w else c.size.w;
     // Before the grid has a width, every column shows.
     const grid_w = if (box_rect) |r| r.w else std.math.inf(f32);
@@ -196,7 +195,7 @@ pub fn layout(c: *ui.Context, columns: []const Column, opts: Options, box: ui.Di
         const area = ui.div(c).absolute().sizeFull();
         c.node(area.index).style.scroll_x = true;
         area.end();
-        if (c.input.scroll.x != 0 and core.horizontalWheel(c, c.node(area.index).id)) s -= c.input.scroll.x;
+        if (c.input.scroll.x != 0 and core.horizontalWheel(c, area.id())) s -= c.input.scroll.x;
         l.sx = std.math.clamp(s, 0, l.maxScroll());
     }
     return l;

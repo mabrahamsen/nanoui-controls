@@ -11,8 +11,7 @@
 //!     defer box.end();
 //!     const it = controls.custom.button(c, box.index, .{ .disabled = opts.disabled });
 //!     if (controls.custom.showRing(c, it.focused)) box = box.border(controls.custom.ring(c)).borderW(controls.custom.ringWidth(c));
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const focus = @import("focus.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");

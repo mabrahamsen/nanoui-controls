@@ -65,9 +65,8 @@
 //!     g.end();
 const std = @import("std");
 const builtin = @import("builtin");
-const nanoui = @import("nanoui");
 const shape_mod = @import("shape.zig");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const keys = @import("grid_keys.zig");
@@ -76,6 +75,7 @@ const Layout = lay_mod.Layout;
 const header = @import("grid_header.zig").header;
 const groups_mod = @import("grid_groups.zig");
 const loading_mod = @import("grid_loading.zig");
+const viewport = @import("grid_view.zig");
 const rows = @import("grid_rows.zig");
 const cells = @import("grid_cells.zig");
 const widths_mod = @import("grid_widths.zig");
@@ -176,7 +176,7 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
     if (opts.header and opts.header_line) ui.div(c).wFull().h(1).bg(t.border).end();
     // Keyed by the row at the keys, as the keyboard moves with them: the
     // first box is what `c.focusNext` just before names.
-    const own = keys.take(c, c.node((card orelse box).index).id, opts.selected != null, if (opts.selected) |s| s.* else null);
+    const own = keys.take(c, (card orelse box).id(), opts.selected != null, if (opts.selected) |s| s.* else null);
     // A list of options to a screen reader, its titles and rows elements
     // of their own.
     ui.access.describe(c, box.index, .{ .role = .listbox, .label = opts.label });
@@ -189,14 +189,12 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
     if (by.moved) g.anchor = by.at;
     if (moved) g.anchor = opts.selected.?.*;
     rows.fadeFrom(&g, opening);
-    const row_gap = lay_mod.rowGap(opts);
     if (g.anchor) |a| if (a >= opts.count) {
         g.anchor = null;
     };
     if (g.anchor == null) if (opts.selected) |s| {
         g.anchor = s.*;
     };
-    const pitch = (lay_mod.rowHeight(opts) + row_gap) * k;
     const before = if (opts.selected) |s| s.* else null;
     rows.groupKeys(&g);
     keys.otherKeys(&g);
@@ -206,19 +204,12 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
         g.rows_end = @min(n, opts.count);
         g.last = g.rows_end;
         select.useKeys(&g, before, keys.useKeys(c, own.focused, opts.selected, g.rows_end, n, 0));
-        g.plain = ui.div(c).column().wFull().gap(row_gap * k).pt(row_gap * k);
+        const gap = lay_mod.rowGap(opts) * k;
+        g.plain = ui.div(c).column().wFull().gap(gap).pt(gap);
         sketched = n;
     } else {
-        // The list's scroll and height as the last frame left them, to
-        // page by a view, keep a row in it and say which rows it shows.
-        // The loading line can come and go before the list.
-        const list_key = "grid-rows";
-        const id = c.peekId(list_key);
-        const view_h = if (c.rects.get(id)) |r| r.h else c.size.h;
-        const pad = row_gap * k;
-        // With none selected, the keys start at the first row in view.
-        const in_view: usize = @intFromFloat(@floor(@max(0, ui.scrollOffset(c, id, .y) - pad) / pitch));
-        select.useKeys(&g, before, keys.useKeys(c, own.focused, opts.selected, opts.count, @max(1, @as(usize, @intFromFloat(view_h / pitch))), in_view));
+        const view = viewport.previous(c, opts);
+        select.useKeys(&g, before, keys.useKeys(c, own.focused, opts.selected, opts.count, view.page(), view.first()));
         var want = opts.scroll_to;
         if (kept.jump_to) |i| want = i;
         if (by.moved) if (by.at) |i| {
@@ -226,7 +217,7 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
         };
         // Until the view is laid out, its height is a guess: the selected
         // row is scrolled to again in the next frame, once it is.
-        if (by.moved or kept.jump_to != null) if (want) |i| if (c.rects.get(id) == null) {
+        if (by.moved or kept.jump_to != null) if (want) |i| if (!view.measured) {
             g.jump_to = i;
             c.frameIn(0);
         };
@@ -236,21 +227,11 @@ pub fn grid(c: *ui.Context, columns: []const Column, given: Options) Grid {
         // Enter must build the row that reports the open, even when a
         // wheel scroll left the selection outside the list's overscan.
         if (g.opened) |i| want = i;
-        const count: f32 = @floatFromInt(opts.count);
-        var offset = ui.scrollOffset(c, id, .y);
-        var scroll_to: ?f32 = null;
-        if (want) |i| if (i < opts.count) {
-            const top = @as(f32, @floatFromInt(i)) * pitch;
-            const bottom = top + pitch + row_gap * k;
-            if (top < offset) scroll_to = top else if (bottom > offset + view_h) scroll_to = bottom - view_h;
-        };
-        if (scroll_to) |y| offset = y;
-        offset = std.math.clamp(offset, 0, @max(0, pitch * count - view_h));
-        g.first = @min(opts.count, @as(usize, @intFromFloat(@floor(@max(0, offset - pad) / pitch))));
-        g.last = @min(opts.count, @as(usize, @intFromFloat(@ceil(@max(0, offset + view_h - pad) / pitch))));
-        ui.key(c, list_key);
-        g.list = ui.list(c, .{ .count = opts.count, .row_height = lay_mod.rowHeight(opts) * k, .gap = row_gap * k, .padding = .{ .top = pad, .right = lay_mod.scrollbar_gutter }, .scroll_to = scroll_to });
-        sketched = @max(1, @as(usize, @intFromFloat(@ceil(view_h / pitch))));
+        const range = view.open(c, opts.count, want);
+        g.first = range.first;
+        g.last = range.last;
+        g.list = range.rows;
+        sketched = view.sketches();
     }
     g.typed = keys.useTyping(c, own.focused, lay_mod.state(c, keys.Typing), opts.count);
     if (opts.count == 0) {
@@ -326,7 +307,7 @@ pub const Grid = struct {
     press: select.Press,
     /// The rows built; null with `opts.max_rows`, which builds them in
     /// `plain` from `next` up to `rows_end`.
-    list: ?ui.ListRows = null,
+    list: ?viewport.Rows = null,
     plain: ?ui.Div = null,
     next_row: usize = 0,
     rows_end: usize = 0,
@@ -538,7 +519,7 @@ pub const Grid = struct {
         // A press in the grid that left nothing with the keyboard (on a
         // row, a title, the scrollbar) gives the keyboard to the grid.
         const c = g.c;
-        if (g.own != 0 and c.input.pressed and c.focusedId() == 0) if (c.rects.get(c.node(g.box.index).id)) |r| if (r.contains(c.input.mouse)) {
+        if (g.own != 0 and c.input.pressed and c.focusedId() == 0) if (core.lastRect(c, g.box.id())) |r| if (r.contains(c.input.mouse)) {
             c.focusId(g.own);
         };
         g.box.end();

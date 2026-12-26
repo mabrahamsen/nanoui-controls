@@ -4,8 +4,7 @@
 //! with the pointer and the keys, with a tooltip. Not a control of its
 //! own.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const measure = @import("measure.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
@@ -139,7 +138,7 @@ pub fn easeParts(c: *ui.Context, parts: []const Part, out: *[max_eased]f32) f32 
     var sum: f32 = 0;
     for (parts, 0..) |p, i| {
         const v = partShare(p.value);
-        const e = if (i < max_eased) ui.motion.number(c, c.print("part-{d}", .{i}), v, .{ .tween = .{ .duration = design.motion.settle } }) else v;
+        const e = if (i < max_eased) design.motion.reading(c, c.print("part-{d}", .{i}), v) else v;
         if (i < max_eased) out[i] = e;
         sum += e;
     }

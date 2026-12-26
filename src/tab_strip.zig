@@ -19,8 +19,7 @@
 //! the chosen tab is scrolled into view as it changes, or the strip
 //! narrows.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
@@ -121,7 +120,7 @@ pub fn tabStripOpen(c: *ui.Context, tabs: []const Choice, index: *usize, opts: O
     c.node(view.index).style.scroll_x = true;
     c.node(view.index).style.scroll_bar = false;
     if (kept.over) view = view.wheel();
-    const view_id = c.node(view.index).id;
+    const view_id = view.id();
     const offset = ui.scrollOffset(c, view_id, .x);
     const tabs_row = ui.div(c).row().gap(2 * k).itemsCenter();
     var chosen: ?ui.Rect = null;
@@ -132,7 +131,7 @@ pub fn tabStripOpen(c: *ui.Context, tabs: []const Choice, index: *usize, opts: O
         ui.keyInt(c, i);
         const col = ui.div(c).column();
         defer col.end();
-        if (on) chosen = c.rects.get(c.node(col.index).id);
+        if (on) chosen = core.lastRect(c, col.id());
         var head = ui.div(c).row().itemsCenter().gap(7 * k).px(12 * k).py(7 * k).rounded(shape_mod.corner(@max(0, t.radius - 1)) * k).control();
         if (!on and !off) head = head.hover(t.surface_hover);
         if (tab.disabled and !opts.disabled) head = head.opacity(focus.dimmed);
@@ -154,7 +153,7 @@ pub fn tabStripOpen(c: *ui.Context, tabs: []const Choice, index: *usize, opts: O
     }
     // Where the tabs start, and how wide they and their room are, as the
     // last frame laid them out.
-    const tabs_at = c.rects.get(c.node(tabs_row.index).id);
+    const tabs_at = core.lastRect(c, tabs_row.id());
     const tabs_size = measure.lastSize(c, tabs_row.index);
     tabs_row.end();
     const room = measure.lastSize(c, view.index);

@@ -1,6 +1,6 @@
 //! The point under inspection, shared by line, bars and trend.
 const std = @import("std");
-const ui = @import("nanoui").ui;
+const ui = @import("ui.zig");
 const core = @import("core.zig");
 const focus = @import("focus.zig");
 const tips = @import("tooltip.zig");

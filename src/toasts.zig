@@ -19,8 +19,7 @@
 //! an action, a tag and a payload to tell them apart, and the same
 //! message shown twice shown once.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const core = @import("core.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
@@ -257,11 +256,11 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
     const top = opts.corner == .top_right or opts.corner == .top_center or opts.corner == .top_left;
     // They come from the side they sit at, or from below or above when
     // centered.
-    const from: ui.motion.Target = switch (opts.corner) {
-        .bottom_right, .top_right => .{ .x = 40 * k, .opacity = 0 },
-        .bottom_left, .top_left => .{ .x = -40 * k, .opacity = 0 },
-        .bottom_center => .{ .y = 24 * k, .opacity = 0 },
-        .top_center => .{ .y = -24 * k, .opacity = 0 },
+    const from: design.motion.Offset = switch (opts.corner) {
+        .bottom_right, .top_right => .{ .x = 40 * k },
+        .bottom_left, .top_left => .{ .x = -40 * k },
+        .bottom_center => .{ .y = 24 * k },
+        .top_center => .{ .y = -24 * k },
     };
     // A layer over that part that takes no pointer itself, the toasts at
     // the corner's edge of it.
@@ -313,12 +312,7 @@ pub fn toasts(c: *ui.Context, list: *Toasts, opts: Options) ?Hit {
         toast.shown = shown;
         const counted = @max(toast.height, 1);
         if (shown) used += before + counted;
-        const f: ?ui.motion.Frame = if (shown) ui.motion.present(c, c.print("toast-{d}", .{toast.id}), !toast.leaving, .{
-            .initial = from,
-            .exit = from,
-            .layout = true,
-            .transition = .{ .spring = design.motion.move },
-        }) else null;
+        const f = if (shown) design.motion.toast(c, toast.id, !toast.leaving, from) else null;
         if (f == null and (shown or toast.leaving)) {
             gone = gone orelse toast.id;
             continue;

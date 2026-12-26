@@ -35,28 +35,33 @@ test "horizontal wheel ownership follows the clipped box" {
     try std.testing.expect(!x.over);
 }
 
-test "the next index is the box a call makes, and the last the box it made" {
+test "a box can read its previous rectangle or ask to follow its size" {
     const T = struct {
-        buf: ui.TextBuffer = .{},
-        at: u32 = 0,
-        made: bool = false,
+        rect: ?ui.Rect = null,
+        watched: ?ui.Rect = null,
+        watching: bool = false,
         last_is_text: bool = false,
         fn view(x: *@This(), c: *ui.Context) void {
-            x.at = core.nextIndex(c);
-            _ = ui.textField(c, &x.buf, .{ .width = .{ .px = 100 } });
-            x.made = core.made(c, x.at);
+            const box = ui.div(c).w(80).h(30);
+            defer box.end();
+            x.rect = core.lastRect(c, box.id());
+            const passive = !c.node(box.index).layout_dependent;
+            x.watched = core.watchSize(c, box.index);
+            x.watching = passive and c.node(box.index).layout_dependent;
             ui.text(c, "words", .{});
             x.last_is_text = c.node(core.lastIndex(c)).content == .text;
         }
     };
     var x: T = .{};
-    defer x.buf.deinit();
     var t: ui.Tester = undefined;
     try t.init(std.testing.allocator, .init(&x, T.view), .{ .width = 200, .height = 80 });
     defer t.deinit();
     t.settle(1);
-    try std.testing.expect(x.made and x.last_is_text);
-    try std.testing.expect(t.ctx.nodes.items[x.at].text_input);
+    try std.testing.expect(x.last_is_text);
+    try std.testing.expect(x.watching);
+    try std.testing.expectEqual(x.rect, x.watched);
+    try std.testing.expectEqual(@as(f32, 80), x.rect.?.w);
+    try std.testing.expectEqual(@as(f32, 30), x.rect.?.h);
 }
 
 test "taking a screen reader's press for the palette clears actions on the previous tree" {
@@ -136,9 +141,8 @@ test "an input method's text taken from a field doesn't reach it" {
         fn view(x: *@This(), c: *ui.Context) void {
             // The field's id from the last frame, as `editableText` keeps it.
             if (x.take) core.takeTyping(c, x.field);
-            const at = core.nextIndex(c);
             _ = ui.textField(c, &x.buf, .{ .width = .{ .px = 100 } });
-            if (core.made(c, at)) x.field = c.node(at).id;
+            x.field = @import("editor.zig").id(&x.buf);
         }
     };
     var x: T = .{};

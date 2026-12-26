@@ -3,8 +3,7 @@
 //! option does. Shared by `segmented` and `tabStrip`; not a control of
 //! its own.
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const measure = @import("measure.zig");
 const theme = @import("theme.zig");
 const shape_mod = @import("shape.zig");
@@ -121,7 +120,7 @@ pub const Group = struct {
             changed = to != index.*;
             index.* = to;
         }
-        return .{ .own = focus.takeAt(c, c.node(box.index).id, !disabled and usable, index.*), .index = index, .choices = choices, .disabled = disabled, .changed = changed };
+        return .{ .own = focus.takeAt(c, box.id(), !disabled and usable, index.*), .index = index, .choices = choices, .disabled = disabled, .changed = changed };
     }
 
     /// Makes the element just described for option `i`'s box `index` the

@@ -13,8 +13,7 @@
 //!     controls.meter(c, load, .{ .ramp = &heat, .glow = 0.6, .label = "CPU load" });
 //!     controls.meter(c, 1, .{ .ramp = &hues, .gap = 0, .radius = 0 });
 const std = @import("std");
-const nanoui = @import("nanoui");
-const ui = nanoui.ui;
+const ui = @import("ui.zig");
 const theme = @import("theme.zig");
 const design = @import("design.zig");
 const chart = @import("chart.zig");
@@ -92,7 +91,7 @@ pub fn meter(c: *ui.Context, value: f32, opts: Options) void {
     chart.describe(c, r.index, opts.label, said, false, "");
     // An unknown reading lights none at once, as a gauge shows none,
     // rather than falling to empty as if to zero.
-    const tweened = ui.motion.number(c, "meter", v, .{ .tween = .{ .duration = design.motion.settle } });
+    const tweened = design.motion.reading(c, "meter", v);
     const shown = if (known) tweened else 0;
     var run: ?ui.Div = null;
     var zone: usize = 0;
